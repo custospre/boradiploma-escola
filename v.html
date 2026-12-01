@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>📄 PDF compartilhado pelo BoraDiploma Escola</title>
+<meta property="og:title" content="📄 PDF compartilhado pelo BoraDiploma Escola"><meta property="og:description" content="Toque para ler">
+<style>body{margin:0;background:#3a3a3a;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:40px 16px}</style>
+</head><body><div id="m">Abrindo PDF…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// 01/12/2026: link curto -> busca o link do PDF e abre o leitor (ver.html)
+var k=new URLSearchParams(location.search).get('k'), m=document.getElementById('m');
+function falha(){ m.textContent='Este link expirou ou não existe. Peça um novo link para quem enviou.'; }
+if(!k || !window.supabase) falha(); else {
+  var sb=supabase.createClient('https://epumhsiqdxvcboisurvu.supabase.co','sb_publishable_JW7iq8Kayqkp3OL--TCccg_aTBKOs_S',{auth:{persistSession:false,autoRefreshToken:false,storageKey:'bd-link'}});
+  sb.rpc('pdf_link',{k:k}).then(function(r){ var d=r&&r.data&&r.data[0]; if(!d||!d.url) return falha();
+    location.replace('ver.html#n='+encodeURIComponent(d.nome||'PDF')+'&u='+encodeURIComponent(d.url)); },falha);
+}
+</script></body></html>

@@ -5,7 +5,7 @@
   "lang": "pt-BR",
   "id": "./app.html",
   "start_url": "./app.html",
-  "scope": "./",
+  "scope": "./app",
   "launch_handler": { "client_mode": ["focus-existing", "auto"] },
   "display": "standalone",
   "orientation": "portrait",
