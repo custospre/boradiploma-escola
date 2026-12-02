@@ -11,7 +11,7 @@
 try{ var P='esc:', S=Storage.prototype, g=S.getItem, st=S.setItem, r=S.removeItem;
   S.getItem=function(k){ return g.call(this,P+k); }; S.setItem=function(k,v){ return st.call(this,P+k,v); }; S.removeItem=function(k){ return r.call(this,P+k); }; }catch(e){}
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <style>
   :root{--bg:#f5f3ee;--surface:#fffdf8;--fg:#1f1b16;--muted:#6b6459;--line:#e2ddd2;--accent:#1f4e8c}
   @media (prefers-color-scheme:dark){:root{--bg:#17150f;--surface:#211e17;--fg:#ece7dc;--muted:#a79f90;--line:#352f25;--accent:#9cc0ef;color-scheme:dark}}
