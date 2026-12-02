@@ -1183,6 +1183,29 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
    s.innerHTML=P[id]; b.insertBefore(s,t); b.setAttribute('data-ico','1'); }); }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',poe); else poe();
 })();</script>
+<script>/* 02/12/2026: Salvo, Ouvir e Aula tambem com icone desenhado; o app troca o texto deles, entao o icone e refeito a cada troca */
+(function(){ var IC={
+ salvo:'<path d="M5 12l5 5L20 7"/>',
+ salvar:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/>',
+ ouvir:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/>',
+ pausar:'<path d="M8 5v14M16 5v14"/>',
+ continuar:'<path d="M7 4l13 8-13 8z"/>',
+ aula:'<path d="M5 3h14v18H5z"/><path d="M9 7h6M9 11h6M9 15h4"/>' };
+ var tira=/^[^A-Za-z0-9À-ſ]+/;
+ function qual(id,t){ t=t.toLowerCase(); if(id==='saveBtn') return /salvar/.test(t)?'salvar':'salvo'; if(id==='ttsBtn') return /pausar/.test(t)?'pausar':(/continuar/.test(t)?'continuar':'ouvir'); return 'aula'; }
+ function arruma(b){ if(!b||b._icoOcupado) return; b._icoOcupado=1;
+   try{ var t=''; for(var n=b.firstChild;n;n=n.nextSibling){ if(n.nodeType===3) t+=n.nodeValue; }
+     var limpo=t.replace(tira,''), k=qual(b.id,limpo), s=b.querySelector('svg[data-ic]');
+     if(!s||s.getAttribute('data-ic')!==k||t!==limpo){
+       [].slice.call(b.childNodes).forEach(function(n){ if(n.nodeType===3||(n.nodeName&&n.nodeName.toLowerCase()==='svg')) b.removeChild(n); });
+       s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true'); s.setAttribute('data-ic',k);
+       s.setAttribute('style','width:16px;height:16px;flex:none;vertical-align:-3px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round');
+       s.innerHTML=IC[k]; b.insertBefore(s,b.firstChild); b.appendChild(document.createTextNode(limpo)); }
+   }catch(e){} b._icoOcupado=0; }
+ function liga(){ ['saveBtn','ttsBtn','aulaBtn'].forEach(function(id){ var b=document.getElementById(id); if(!b) return; arruma(b);
+   if(window.MutationObserver) new MutationObserver(function(){ arruma(b); }).observe(b,{childList:true,characterData:true,subtree:true}); }); }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',liga); else liga();
+})();</script>
 <script>(function(){ function go(){ var bi=document.querySelector('.bar-in'), fb=document.getElementById('fmtbar'); if(!bi) return;
   var NOMES=[['inicio','Início'],['formatar','Formatar'],['inserir','Inserir'],['pagina','Página'],['ouvir','Ouvir']];
   var tabs=document.createElement('div'); tabs.id='ribTabs'; tabs.setAttribute('role','tablist');
