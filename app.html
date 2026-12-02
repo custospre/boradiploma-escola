@@ -2391,8 +2391,9 @@ html.rib-tudo body:has(#view-note:not([hidden])) .ribSep{display:block;width:2px
     // 02/12/2026 (teste): manda o PRÓPRIO ARQUIVO PDF (em 30/11 o WhatsApp não abriu arquivo vindo do celular na Faculdade; o 🔗 segue mandando link)
     function enviaArquivo(){
       var nm=nomePdf(nome), arq=null; try{ arq=new File([blob],nm,{type:'application/pdf',lastModified:Date.now()}); }catch(e){}
-      if(arq&&navigator.canShare&&navigator.canShare({files:[arq]})){ navigator.share({files:[arq]}).catch(function(){}); return; }
-      baixarBlob(blob,nm); toast('Este aparelho não compartilha arquivo; cópia salva em Downloads');
+      // no computador a janela de compartilhar do Windows atrapalha (não fecha com Esc e reabre o WhatsApp): lá o 📎 só BAIXA o arquivo
+      if(EH_CEL&&arq&&navigator.canShare&&navigator.canShare({files:[arq]})){ navigator.share({files:[arq]}).catch(function(){}); return; }
+      baixarBlob(blob,nm); toast(EH_CEL?'Este aparelho não compartilha arquivo; cópia salva em Downloads':'PDF baixado em Downloads. Arraste o arquivo para a conversa do WhatsApp.');
     }
     ov.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
       if(b.getAttribute('data-fx')){ fecha(); return; }
