@@ -2350,7 +2350,7 @@ html.rib-tudo body:has(#view-note:not([hidden])) .ribSep{display:block;width:2px
     var botao=function(dado,rot,txt){ return '<button type="button" class="plb" '+dado+' title="'+rot+'" aria-label="'+rot+'">'+txt+'</button>'; };
     var ov=document.createElement('div'); ov.id='bdPdfLeitor'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Leitor de PDF');
     ov.innerHTML='<div class="plbar"><button type="button" class="plvoltar" data-fx="1">← Voltar</button><span class="plnome"></span>'
-      +(opc.semCompartilhar?'':botao('data-sh="1"','Compartilhar','🔗'))+botao('data-pr="1"','Imprimir','🖨')+botao('data-zm="-1"','Diminuir','−')+botao('data-zm="1"','Aumentar','+')
+      +(opc.semCompartilhar?'':botao('data-sh="1"','Compartilhar','🔗')+botao('data-ar="1"','Enviar o arquivo PDF','📎'))+botao('data-pr="1"','Imprimir','🖨')+botao('data-zm="-1"','Diminuir','−')+botao('data-zm="1"','Aumentar','+')
       +'</div><div class="plpags">Abrindo PDF…</div>';
     ov.querySelector('.plnome').textContent=nome||'PDF';
     var cor=window.BD_ESC&&window.BD_ESC.cor; if(cor) ov.querySelector('.plbar').style.background=cor;
@@ -2388,9 +2388,16 @@ html.rib-tudo body:has(#view-note:not([hidden])) .ribSep{display:block;width:2px
       if(EH_CEL&&arq&&navigator.canShare&&navigator.canShare({files:[arq]})){ navigator.share({files:[arq]}).catch(function(){}); return; }
       baixarBlob(blob,nm); toast('Cópia salva na pasta de downloads');
     }
+    // 02/12/2026 (teste): manda o PRÓPRIO ARQUIVO PDF (em 30/11 o WhatsApp não abriu arquivo vindo do celular na Faculdade; o 🔗 segue mandando link)
+    function enviaArquivo(){
+      var nm=nomePdf(nome), arq=null; try{ arq=new File([blob],nm,{type:'application/pdf',lastModified:Date.now()}); }catch(e){}
+      if(arq&&navigator.canShare&&navigator.canShare({files:[arq]})){ navigator.share({files:[arq]}).catch(function(){}); return; }
+      baixarBlob(blob,nm); toast('Este aparelho não compartilha arquivo; cópia salva em Downloads');
+    }
     ov.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
       if(b.getAttribute('data-fx')){ fecha(); return; }
       if(b.getAttribute('data-sh')){ compartilha(); return; }
+      if(b.getAttribute('data-ar')){ enviaArquivo(); return; }
       if(b.getAttribute('data-pr')){ imprime(); return; }
       var z=parseInt(b.getAttribute('data-zm'),10); if(z&&doc){ var novo=Math.min(3,Math.max(.5,zoom+z*.25)); if(novo!==zoom){ zoom=novo; desenha(); } } });
     ov.bdFecha=fecha;
