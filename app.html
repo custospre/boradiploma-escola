@@ -7890,13 +7890,13 @@ if ('serviceWorker' in navigator) {
     } else if(pend){
       h+='<p>Seu simulado de <b>'+E(pend.materia)+'</b> está pronto: '+pend.total+' questões.</p><button type="button" class="escbtn" data-ea="simabrir" data-id="'+pend.id+'">▶ Responder agora</button>';
     } else if(esta){
-      h+='<p>✅ Você acertou <b>'+esta.acertos+' de '+esta.total+'</b> em <b>'+E(esta.materia)+'</b>. O próximo simulado libera na segunda-feira.</p><button type="button" class="escbtn2" data-ea="simabrir" data-id="'+esta.id+'">Ver a correção</button>';
+      h+='<p>✅ Você acertou <b>'+esta.acertos+' de '+esta.total+'</b> em <b>'+E(esta.materia)+'</b> · nota <b>'+String(Math.round(100*esta.acertos/esta.total)/10).replace('.',',')+'</b>. O próximo simulado libera na segunda-feira.</p><button type="button" class="escbtn2" data-ea="simabrir" data-id="'+esta.id+'">Ver a correção</button>';
     } else {
       h+='<p>Você já usou os simulados liberados. O próximo libera na segunda-feira.</p>';
     }
     h+='</div>';
     if(velhos.length) h+='<div class="escgrupos">'+velhos.map(function(s){
-      return '<button type="button" class="escgrupo" data-ea="simabrir" data-id="'+s.id+'"><span class="escgi">📝</span><span class="escgt"><b>'+E(s.materia)+'</b><small>Semana de '+dmY(s.semana)+(s.respondido?' · acertou '+s.acertos+' de '+s.total:' · não respondido')+'</small></span></button>'; }).join('')+'</div>';
+      return '<button type="button" class="escgrupo" data-ea="simabrir" data-id="'+s.id+'"><span class="escgi">📝</span><span class="escgt"><b>'+E(s.materia)+'</b><small>Semana de '+dmY(s.semana)+(s.respondido?' · acertou '+s.acertos+' de '+s.total+' · nota '+String(Math.round(100*s.acertos/(s.total||1))/10).replace('.',','):' · não respondido')+'</small></span></button>'; }).join('')+'</div>';
     return h;
   }
   function gerarSimulado(){
@@ -7929,8 +7929,13 @@ if ('serviceWorker' in navigator) {
     var s=simAb.s, feito=s.respondido, r=simAb.resp;
     var h='<div class="escavw"><div class="escchead"><button type="button" class="escbtn2" data-ea="sair">← Voltar</button><div class="escctit"><b>📝 Simulado de '+E(s.materia)+'</b><small>Semana de '+dmY(s.semana)+(feito?' · você acertou '+s.acertos+' de '+s.total:'')+'</small></div></div>';
     if(s.fontes&&s.fontes.length) h+='<p class="escdim" style="margin:0 0 6px">Feito a partir de: '+E(s.fontes.join(' · '))+'</p>';
+    // 03/12/2026: resultado em destaque (nota de 0 a 10, % e um quadrinho por questão; tocar leva à questão)
+    if(feito&&s.total){ var nt=10*s.acertos/s.total, pc=Math.round(100*s.acertos/s.total), cn=nt>=7?'#1f8a4c':(nt>=6?'#b7791f':'#c0392b');
+      if(!document.getElementById('simResCss')){ var st=document.createElement('style'); st.id='simResCss'; st.textContent='.simres{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;border:2px solid var(--c);border-radius:16px;padding:14px 18px;margin:0 0 12px;background:var(--surface,#fff)}.simres .snota{font-size:2.6rem;font-weight:800;line-height:1;color:var(--c);text-align:center}.simres .snota small{display:block;font-size:.75rem;font-weight:600;opacity:.75}.simres .sl{font-weight:700;font-size:1.05rem}.simqs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.simqs a{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;text-decoration:none;color:#fff}.simqs a.ok{background:#1f8a4c}.simqs a.er{background:#c0392b}'; document.head.appendChild(st); }
+      h+='<div class="simres" style="--c:'+cn+'"><div class="snota">'+String(Math.round(nt*10)/10).replace('.',',')+'<small>nota (0 a 10)</small></div><div><div class="sl">Você acertou '+s.acertos+' de '+s.total+' questões ('+pc+'%)</div><span class="escdim">'+(nt>=7?'Muito bem! 👏':(nt>=6?'Na média. Reveja as que errou.':'Vale revisar o conteúdo e tentar outro simulado.'))+' Toque num quadrinho para ir à questão.</span>'
+        +'<div class="simqs">'+(s.questoes||[]).map(function(q,i){ var ok=r[i]===q.correta; return '<a href="javascript:void 0" data-ea="simq" data-i="'+i+'" class="'+(ok?'ok':'er')+'" title="Questão '+(i+1)+(ok?' certa':' errada')+'">'+(i+1)+'</a>'; }).join('')+'</div></div></div>'; }
     (s.questoes||[]).forEach(function(q,i){
-      h+='<div class="esccard escq"><div class="escqn">Questão '+(i+1)+(q.assunto?' <span class="escdim">· '+E(q.assunto)+'</span>':'')+'</div><div class="esctxt">'+linkify(q.enunciado)+'</div>';
+      h+='<div class="esccard escq" id="simq'+i+'"><div class="escqn">Questão '+(i+1)+(q.assunto?' <span class="escdim">· '+E(q.assunto)+'</span>':'')+'</div><div class="esctxt">'+linkify(q.enunciado)+'</div>';
       (q.alternativas||[]).forEach(function(a,k){
         var cls='', marca='';
         if(feito){ if(k===q.correta){ cls=' ok'; marca='✔ '; } else if(r[i]===k){ cls=' err'; marca='✖ '; } }
@@ -10489,6 +10494,7 @@ if ('serviceWorker' in navigator) {
     if(a==='simtodos'||a==='simnenhum'||a==='simdaqui'){ var it=simItens(simMatSel), mk=simEsc[sem(simMatSel)]={}, de=a==='simdaqui'?+b.getAttribute('data-i'):0;
       if(a!=='simnenhum') it.forEach(function(x,k){ if(k>=de) mk[x.id]=true; }); simRedes(); return; }
     if(a==='simabrir'){ abrirSimulado(id); return; }
+    if(a==='simq'){ var eq0=document.getElementById('simq'+b.getAttribute('data-i')); if(eq0) eq0.scrollIntoView({behavior:'smooth',block:'start'}); return; }
     if(a==='simalt'){ if(!simAb||simAb.s.respondido) return; simAb.resp[+b.getAttribute('data-q')]=+b.getAttribute('data-k'); var y=window.pageYOffset; desenharSimulado(); window.scrollTo(0,y); return; }
     if(a==='simcorrigir'){ corrigirSimulado(); return; }
     if(a==='notas'){ abrirNotas(b.getAttribute('data-t')); return; }
