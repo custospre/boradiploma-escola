@@ -1624,13 +1624,12 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['🏆 Gincana Rumo ao Diploma','Responde a gincana ao vivo, pelo celular, na escola.','p:🏆 Ginc'],
       ['🛟 Disque-denúncia','Relato para a escola, com opção de anônimo.','p:🛟']]]]},
     {p:'responsavel', t:'👨‍👩‍👧 Acesso Pais', g:[['',[
-      ['📅 Agenda da turma','Provas, trabalhos, aulas e eventos marcados pela escola.','p:📅 Agenda'],
+      ['📋 Quadro de Avisos e Prazos','Destaques, avisos da escola e dos professores, tarefas e agenda da turma do filho num lugar só.','@quadro'],
       ['📅 Provas e prazos','Provas e trabalhos que o filho anotou no app dele.','p:📅 Provas'],
       ['📒 Notas','Notas oficiais do filho.','p:📒'],
       ['✅ Frequência','Presenças e faltas do filho.','p:✅'],
       ['📊 Simulados','Acertos do filho nos simulados.','p:📊'],
       ['⏱ Tempo de estudo','Quanto o filho estudou no app na semana.','p:⏱'],
-      ['📢 Avisos da escola','Avisos da coordenação; dá para responder só para a escola.','p:📢 Avisos'],
       ['💬 Linha direta com os professores','Conversa com os professores do filho.','p:💬 Linha'],
       ['💬 Fale com a escola','Mensagem para a coordenação da escola.','p:💬 Fale'],
       ['✍️ Autorizações','Autoriza passeios e saídas pelo app.','p:✍️'],
@@ -4752,21 +4751,41 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var h='';
     var now=new Date();
     var mostra=sortSubs(subs).filter(function(s){ return !prazosSub || s.id===prazosSub; });
+    // 03/12/2026: sincronizado com o Quadro de Avisos e Prazos: o que a escola marcou (agenda da turma e tarefas) aparece aqui também
+    var _du=function(v){ var p=String(v).split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]), t=new Date(); t.setHours(0,0,0,0); return Math.round((d-t)/86400000); };
+    var _nm=function(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); };
+    var escIt=[];
+    try{ (JSON.parse(localStorage.getItem('bd_agenda_turma')||'[]')||[]).forEach(function(x){ if(!x||!x.data||_du(x.data)<-30) return;
+      escIt.push({mat:x.materia||'',label:(x.rot?x.rot+': ':'')+(x.titulo||''),date:x.data,g:x.tipo==='trabalho'?'t':(['prova','recuperacao','simulado'].indexOf(x.tipo)>=0?'a':'o')}); }); }catch(_){}
+    try{ ((JSON.parse(localStorage.getItem('bd_prazos_escola')||'null')||{}).tf||[]).forEach(function(x){ if(!x||!x.pz||_du(x.pz)<-30) return;
+      escIt.push({mat:x.mt||'',label:'📝 Tarefa: '+(x.t||''),date:x.pz,g:'t',ok:x.ok}); }); }catch(_){}
+    var _vz={}; escIt=escIt.filter(function(x){ var k=x.mat+'|'+x.label+'|'+x.date; if(_vz[k]) return false; _vz[k]=1; return true; });
+    var escDe=function(s){ return escIt.filter(function(x){ return x.mat&&_nm(x.mat)===_nm(s.name); }); };
+    if(!prazosSub){ var semM=escIt.filter(function(x){ return !x.mat||!subs.some(function(s){ return _nm(s.name)===_nm(x.mat); }); });
+      if(semM.length) mostra=mostra.concat([{id:'',name:'🏫 Escola (eventos e outras matérias)',avals:[],trabalhos:[],_esc:semM}]); }
+    escIt.forEach(function(x){ x.label='🏫 '+x.label; });
     // Os meses sao calculados uma vez para TODAS as matérias mostradas: assim
     // todas as tabelas tem as mesmas colunas e ficam alinhadas entre si.
     var mset={};
     for(var i=0;i<4;i++){ var dd=new Date(now.getFullYear(), now.getMonth()+i, 1); mset[dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2)]=1; }
     mostra.forEach(function(s){ (s.avals||[]).concat(s.trabalhos||[]).forEach(function(it){ if(it.date) mset[mkey(it.date)]=1; }); });
+    escIt.forEach(function(x){ mset[mkey(x.date)]=1; });
     var months=Object.keys(mset).sort();
     mostra.forEach(function(s){
-      var all=(s.avals||[]).concat(s.trabalhos||[]);
-      var nprox=all.filter(function(it){ return it.date && !it.entregue && daysUntil(it.date)>=0; }).length;
+      var all=(s.avals||[]).concat(s.trabalhos||[]), ei=s._esc||escDe(s);
+      var nprox=all.filter(function(it){ return it.date && !it.entregue && daysUntil(it.date)>=0; }).length+ei.filter(function(x){ return !x.ok&&_du(x.date)>=0; }).length;
       h+='<div class="pcard open"><button class="pchead" type="button" title="Clique para abrir ou fechar">'+esc(s.name||'(matéria)')+'<span class="notemeta" style="font-weight:600;margin-left:8px">'+(nprox?(nprox+' prazo'+(nprox===1?'':'s')+' pela frente'):'sem prazos pela frente')+'</span><span class="dcaret">▶</span></button><div class="pcbody">';
       h+='<table class="ptable"><thead><tr><th></th><th class="pdeliv">Data entrega</th>';
       months.forEach(function(k){ h+='<th>'+mlabel(k)+'</th>'; });
       h+='</tr></thead><tbody>';
-      function grp(title,rows){
+      function grp(title,rows,er){
+        if(!(rows||[]).length&&!(er||[]).length&&rows===undefined) return;
         h+='<tr class="pgrouprow"><td colspan="'+(months.length+2)+'">'+title+'</td></tr>';
+        (er||[]).sort(function(a,b){ return a.date<b.date?-1:1; }).forEach(function(x,ix){ var du=_du(x.date), cls=du<0?'past':(du<=3?'soon':'');
+          var w=du<0?('há '+(-du)+'d'):(du===0?'hoje':(du===1?'amanhã':('em '+du+'d')));
+          h+='<tr class="pesc'+(x.ok?' entregue':'')+(ix%2?'':' zebra')+'"><td class="prowlbl">'+esc(x.label)+'</td><td class="pdeliv"><small>'+(x.ok?'✔ entregue':'da escola')+'</small></td>';
+          months.forEach(function(k){ h+=mkey(x.date)===k?'<td class="pcell filled '+cls+'" title="'+fmtBR(x.date)+' — '+w+'">'+dday(x.date)+'</td>':'<td class="pcell empty">·</td>'; });
+          h+='</tr>'; });
         (rows||[]).forEach(function(it,ix){ var v=it.date;
           var sec=(rows===s.avals)?'avals':'trabalhos';
           h+='<tr class="'+(it.entregue?'entregue ':'')+(ix%2?'':'zebra')+'"><td class="prowlbl">'+esc(it.label||'')+'</td>'
@@ -4782,13 +4801,14 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
           h+='</tr>';
         });
       }
-      grp('Avaliações', s.avals);
-      grp('Trabalhos', s.trabalhos);
+      grp('Avaliações', s.avals||[], ei.filter(function(x){ return x.g==='a'; }));
+      grp('Trabalhos', s.trabalhos||[], ei.filter(function(x){ return x.g==='t'; }));
+      var eo=ei.filter(function(x){ return x.g==='o'; }); if(eo.length) grp('Outros da escola', [], eo);
       h+='</tbody></table><div class="pcrola">↔ Arraste a tabela para o lado para ver todos os meses</div></div></div>';
     });
     prazosBody.innerHTML=h;
     [].slice.call(prazosBody.querySelectorAll('.pchead')).forEach(function(b){ b.addEventListener('click',function(e){ if(e.target.closest('.pcell'))return; b.parentNode.classList.toggle('open'); }); });
-    [].slice.call(prazosBody.querySelectorAll('.pcell.filled')).forEach(function(c){ c.addEventListener('click',function(e){ e.stopPropagation(); openSubject(c.getAttribute('data-sid')); }); });
+    [].slice.call(prazosBody.querySelectorAll('.pcell.filled')).forEach(function(c){ c.addEventListener('click',function(e){ e.stopPropagation(); var sd=c.getAttribute('data-sid'); if(sd) openSubject(sd); else if(window.bdAbrirPrazos) window.bdAbrirPrazos(); }); });
     [].slice.call(prazosBody.querySelectorAll('input.dentrega')).forEach(function(inp){
       inp.addEventListener('click',function(e){ e.stopPropagation(); });
       inp.addEventListener('change',function(){
@@ -8640,7 +8660,7 @@ if ('serviceWorker' in navigator) {
     var ds=destaques.map(function(d){ return {id:d.id,e:d.escola_id,t:d.titulo,q:d.quando||'',p:d.prof?1:0,an:d.autor_nome||'',tu:d.turma||''}; });
     var al=(avisos||[]).filter(function(a){ return a; }).slice(0,8).map(function(a){ return {e:a.escola_id,t:a.titulo,em:a.em||'',n:!a.lido?1:0}; });
     var nv=(avisos||[]).filter(function(a){ return a&&!a.lido; }), av={n:nv.length,t:nv[0]?nv[0].titulo:'',e:nv[0]?nv[0].escola_id:''};
-    var meusE={}; dados.forEach(function(m){ if(m&&m.papel==='aluno'&&!m.bloqueado&&m.escola) meusE[m.escola.id]=1; });
+    var meusE={}; dados.forEach(function(m){ if(m&&(m.papel==='aluno'||m.papel==='responsavel')&&!m.bloqueado&&m.escola) meusE[m.escola.id]=1; });
     var tf=mats.filter(function(x){ return x&&meusE[x.escola_id]&&ehTarefa(x)&&(!x.prazo||diasAte(x.prazo)>=-7); })
       .sort(function(a,b){ return (a.minha?1:0)-(b.minha?1:0)||String(a.prazo||'9999').localeCompare(String(b.prazo||'9999')); }).slice(0,10)
       .map(function(x){ return {t:x.titulo,mt:x.materia||'',pz:x.prazo||'',ok:x.minha?1:0}; });
