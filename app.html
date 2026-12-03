@@ -27,11 +27,13 @@
     return '#' + [16, 8, 0].map(function(sh){ var x = (a >> sh) & 255, y = (b >> sh) & 255; return ('0' + Math.round(x + (y - x) * p).toString(16)).slice(-2); }).join(''); }
   function usaMarca(mk){
     for(var k in ORIG) C[k] = ORIG[k];
-    C.propria = false; C.nomeEscola = ''; C.semNome = false;
+    C.propria = false; C.nomeEscola = ''; C.semNome = false; C.corTexto = ''; C.corBorda = '';
     if(!mk) return;
     // 03/12/2026: colégio com logo própria = abertura com a marca do colégio em destaque e o BoraDiploma discreto no rodapé
     if(mk.logo){ C.propria = true; C.nomeEscola = String(mk.nome || '').trim(); C.semNome = !!mk.semNome; }
-    if(/^#[0-9a-f]{6}$/i.test(mk.cor || '')){ C.cor = mk.cor; C.corEscura = mistura(mk.cor, '#ffffff', .55); C.corSuave = mistura(mk.cor, '#ffffff', .88); C.corSuaveEscura = mistura(mk.cor, '#111111', .78); }
+    if(/^#[0-9a-f]{6}$/i.test(mk.cor || '')){ C.cor = mk.cor; C.corEscura = mistura(mk.cor, '#ffffff', .55); C.corSuave = mistura(mk.cor, '#ffffff', .88); C.corSuaveEscura = mistura(mk.cor, '#111111', .78);
+      // 03/12/2026: texto e borda das sanfonas mais sóbrios (cor viva pura em negrito "treme" e fica ruim de ler)
+      C.corTexto = mistura(mk.cor, '#000000', .42); C.corBorda = mistura(mk.cor, '#ffffff', .5); }
     if(mk.logo) C.logo = mk.logo;
     // o nome da escola de exemplo ("Colégio Modelo...") não aparece embaixo da marca; escola de verdade continua aparecendo
     if(mk.nome && !/^\s*col[eé]gio modelo/i.test(mk.nome)) C.subtitulo = mk.nome;
@@ -68,10 +70,15 @@
     card.appendChild(el);
   }
   function cores(){
-    var st = document.createElement('style');
+    var velho = document.getElementById('escCores'); if(velho) velho.remove();
+    var st = document.createElement('style'); st.id = 'escCores';
     st.textContent = ':root{--accent:' + C.cor + ';--accent-soft:' + (C.corSuave || '#e3ebf6') + '}'
       + '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:' + C.corEscura + ';--accent-soft:' + (C.corSuaveEscura || '#1d2a3a') + '}}'
       + ':root[data-theme="dark"]{--accent:' + C.corEscura + ';--accent-soft:' + (C.corSuaveEscura || '#1d2a3a') + '}'
+      + (C.corTexto ? ':root:not([data-theme="dark"]) .tlvl1 > .trow{border-color:' + C.corBorda + '}'
+        + ':root:not([data-theme="dark"]) .tlvl1 > .trow,:root:not([data-theme="dark"]) .tlvl1 > .trow .tlabel,:root:not([data-theme="dark"]) #view-index .tlvl1 > .trow .tcaret,:root:not([data-theme="dark"]) .tlvl1 > .trow .tcaret{color:' + C.corTexto + '}'
+        + '.tlvl1 > .trow .tlabel{font-weight:600}'
+        + '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tlvl1 > .trow,:root:not([data-theme="light"]) .tlvl1 > .trow .tlabel,:root:not([data-theme="light"]) .tlvl1 > .trow .tcaret{color:var(--accent)}:root:not([data-theme="light"]) .tlvl1 > .trow{border-color:var(--accent)}}' : '')
       + '.esc-sub{display:block;font-size:.5em;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-top:.25em}'
       + '.brandwm b{color:#c9a24a}'
       + '.esc-propria .brandimg{width:min(150px,38vw);aspect-ratio:1;object-fit:contain;background:#fff;border:1px solid #e2ddd2;border-radius:22px;padding:12px;box-sizing:border-box}'
@@ -384,7 +391,7 @@ mark.on{background:var(--mark-on);outline:1px solid var(--accent)}
 .tlabel{flex:1;min-width:0;font-size:.9rem;overflow:hidden;text-overflow:ellipsis}
 .tkids{display:none;margin-left:13px;border-left:1px solid var(--line);padding-left:7px}
 .tnode.open>.tkids{display:block}
-.tlvl1>.trow>.tlabel{font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:.84rem;color:var(--accent)}
+.tlvl1>.trow>.tlabel{font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:.84rem;color:var(--accent);-webkit-font-smoothing:antialiased}
 .tlvl2>.trow>.tlabel{font-weight:700}
 .tlvl3>.trow>.tlabel{font-weight:600}
 .tleaf>.trow:hover{color:var(--accent)}
@@ -402,7 +409,7 @@ mark.on{background:var(--mark-on);outline:1px solid var(--accent)}
 #view-index .trow:hover{background:var(--accent);color:#fff}
 #view-index .trow:hover .tlabel,#view-index .trow:hover .tcaret,#view-index .trow:hover .tdate{color:#fff}
 #view-index .tlabel{font-family:var(--font-head);font-weight:600;font-size:.84rem}
-#view-index .tlvl1>.trow>.tlabel{font-weight:800}
+#view-index .tlvl1>.trow>.tlabel{font-weight:600}
 #view-index .tcaret{color:inherit}
 #view-index .tkids{margin-left:10px;padding-left:8px}
 /* a tela inicial fica encostada a esquerda (as outras seguem centralizadas) */
