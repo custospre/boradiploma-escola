@@ -5890,7 +5890,7 @@ if ('serviceWorker' in navigator) {
     <div class="gi-txt">Instale na sua tela pra abrir com <b>1 toque</b>, como um app de verdade.</div>
     <button class="gi-btn" id="gd-install-ok">📲 Instalar agora</button>
     <div class="gi-passos" id="gd-install-passos" hidden></div>
-    <button class="gi-x" id="gd-install-no">Agora nao</button>
+    <button class="gi-x" id="gd-install-no">Agora não</button>
     <div class="gi-ios" id="gd-install-ios" hidden>No iPhone: toque em <b>Compartilhar</b> ↑ embaixo e depois em <b>"Adicionar a Tela de Inicio"</b>.</div>
   </div>
 </div>
@@ -7280,7 +7280,7 @@ if ('serviceWorker' in navigator) {
     var nm=''; try{ nm=(window.bdUsuario().user_metadata||{}).full_name||''; }catch(_){}
     rpc('escola_criar_modelo',{p_nome:nm||null}).then(function(){ return rpc('escola_painel'); }).then(function(d){
       var mm=(Array.isArray(d)?d:[]).filter(function(x){ return x&&x.escola&&x.escola.modelo; })[0];
-      return mm?rpc('escola_completar_modelo',{p_escola:mm.escola.id}).catch(function(){}):null;
+      return mm?rpc('escola_demo_completa',{p_escola:mm.escola.id}).catch(function(){ return rpc('escola_completar_modelo',{p_escola:mm.escola.id}).catch(function(){}); }):null;
     }).then(function(){ aviso('Escola de exemplo pronta: explore à vontade'); carregouVazio=false; return carregar(); },
       function(){ carregouVazio=false; if(!ocupado()) desenhar(); });
     return true;
@@ -7398,7 +7398,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('profs','🧑‍🏫 Professores',pr.length+' professor'+(pr.length===1?'':'es'),pr.map(function(p){ return linha(p); }).join('')+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="professor">＋ Professor</button>');
     h+=secao('coord','🏫 Coordenação',co.length+' pessoa'+(co.length===1?'':'s'),co.map(function(p){ return linha(p); }).join('')+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="coordenacao">＋ Coordenação</button>');
     h+=comoFuncionaHTML('coordenacao')+segAparelhoHTML();
-    if(m.escola.modelo) h+='<div class="esccard escaviso"><h3>🧪 Esta é a escola de exemplo</h3><p>Os nomes são inventados. Para ver o app como um aluno ou um responsável vê, toque em 📨 ao lado da pessoa, copie o convite e abra com <b>outra conta</b> (outro celular ou janela anônima).</p><div class="escacts"><button type="button" class="escbtn" data-ea="completar">🧪 Completar o exemplo (dados em todas as funções)</button><button type="button" class="escbtn2" data-ea="apagar">🗑 Apagar a escola de exemplo</button></div><p class="escdim" style="font-size:.8rem;margin:6px 0 0">Completar cria notas, chamadas, simulados, avisos, Disque-denúncia, acessos, horários e liberações de exemplo, para todos os relatórios aparecerem cheios. Pode tocar de novo: refaz tudo.</p></div>';
+    if(m.escola.modelo) h+='<div class="esccard escaviso"><h3>🧪 Esta é a escola de exemplo</h3><p>Os nomes são inventados. Para ver o app como um aluno ou um responsável vê, toque em 📨 ao lado da pessoa, copie o convite e abra com <b>outra conta</b> (outro celular ou janela anônima).</p><div class="escacts"><button type="button" class="escbtn" data-ea="completar">🧪 Refazer a demonstração completa</button><button type="button" class="escbtn2" data-ea="apagar">🗑 Apagar a escola de exemplo</button></div><p class="escdim" style="font-size:.8rem;margin:6px 0 0">Completar cria notas, chamadas, simulados, avisos, Disque-denúncia, acessos, horários e liberações de exemplo, para todos os relatórios aparecerem cheios. Pode tocar de novo: refaz tudo.</p></div>';
     return h;
   }
   function embreve(itens){ return '<div class="escbreve">'+itens.map(function(a){ return '<div class="esccard"><span class="escpill">em breve</span><h3>'+a[0]+'</h3><p>'+a[1]+'</p></div>'; }).join('')+'</div>'; }
@@ -10035,8 +10035,8 @@ if ('serviceWorker' in navigator) {
     if(a==='outro'){ var cd=prompt('Digite o código de convite:'); if(cd) entrar(cd); return; }
     if(a==='modelo'){ b.disabled=true; b.textContent='Criando…'; var nm=''; try{ nm=(window.bdUsuario().user_metadata||{}).full_name||''; }catch(_){}
       rpc('escola_criar_modelo',{p_nome:nm||null}).then(function(){ aviso('Escola de exemplo criada'); return carregar(); },function(er){ b.disabled=false; b.textContent='Criar escola de exemplo'; aviso(er.message); }); return; }
-    if(a==='completar'){ if(!confirm('Completar a escola de exemplo com notas, chamadas, simulados, avisos, Disque-denúncia, acessos e horários?\n\nSe já tinha completado antes, esses dados de exemplo são refeitos.')) return; b.disabled=true; b.textContent='Completando…';
-      rpc('escola_completar_modelo',{p_escola:m.escola.id}).then(function(r){ aviso('Exemplo completo: '+r.notas+' notas, '+r.chamadas+' chamadas e '+r.simulados+' simulados'); relDados={}; relat={}; usoCfg={}; chamPend=null; acessos={}; avisosEsc=[]; relatosEsc=[]; return carregar(); },function(er){ b.disabled=false; b.textContent='🧪 Completar o exemplo (dados em todas as funções)'; aviso(er.message); }); return; }
+    if(a==='completar'){ if(!confirm('Refazer a demonstração completa da escola de exemplo?\n\nVolta tudo ao estado de demonstração: 3 turmas de 20 alunos, 4 matérias, notas, chamadas, simulados, avisos, conversas e todas as funções preenchidas.\n\nO que você mudou nos dados de exemplo (notas, chamadas, avisos…) é substituído. O nome e a logo do colégio continuam.')) return; b.disabled=true; b.textContent='Montando a demonstração…';
+      rpc('escola_demo_completa',{p_escola:m.escola.id}).then(function(r){ aviso('Demonstração pronta: '+r.alunos+' alunos, '+r.notas+' notas, '+r.chamadas+' chamadas e '+r.simulados+' simulados'); relDados={}; relat={}; usoCfg={}; chamPend=null; acessos={}; avisosEsc=[]; relatosEsc=[]; return carregar(); },function(er){ b.disabled=false; b.textContent='🧪 Refazer a demonstração completa'; aviso(er.message); }); return; }
     if(a==='apagar'){ if(!confirm('Apagar a escola de exemplo inteira (turmas, alunos, responsáveis e professores)?')) return;
       rpc('escola_apagar_modelo',{p_escola:m.escola.id}).then(function(){ aviso('Escola de exemplo apagada'); sel=0; dados=[]; return carregar(); },function(er){ aviso(er.message); }); return; }
     if(a==='turma'){ formTurma(id?turma(id):null); return; }
