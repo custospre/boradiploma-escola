@@ -1844,6 +1844,21 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   function focaTitulo(){ setTimeout(function(){ var t=document.getElementById('noteTitle'); if(!t||t.closest('[hidden]')) return;
     if(t.offsetParent!==null){ try{ t.focus(); t.select(); }catch(_){} return; }
     var aj=document.getElementById('aulaJump'); if(aj&&aj.offsetParent!==null) aj.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); },350); }
+  // 03/12/2026: o caderno (MATÉRIAS) recebe as matérias da escola do aluno: acrescenta uma vez cada (se apagar, não volta) e acerta acentos
+  window.bdCadernoMaterias=function(lista){ try{
+    var semA=function(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); };
+    var feitos={}; try{ feitos=JSON.parse(localStorage.getItem('bd_cad_mats')||'{}')||{}; }catch(_){ feitos={}; }
+    var a=getSubs(), mudou=false, pers={}, per='';
+    a.forEach(function(x){ if(x&&x.periodo) pers[x.periodo]=(pers[x.periodo]||0)+1; });
+    Object.keys(pers).sort().forEach(function(k){ per=k; });
+    (lista||[]).forEach(function(nome){ nome=String(nome||'').trim(); var k=semA(nome); if(!k) return;
+      var ja=a.filter(function(x){ return x&&x.kind!=='agenda'&&semA(x.name)===k; })[0];
+      if(ja){ if(ja.name!==nome&&!/[À-ſ]/.test(ja.name)){ ja.name=nome; mudou=true; } feitos[k]=1; return; } // "Matematica" vira "Matemática"
+      if(feitos[k]) return;
+      var o={id:uid(),name:nome,prof:'',created:Date.now(),aulas:[],estudos:[],escola:true}; if(per) o.periodo=per; var no=nextOrd(a); if(no!=null) o.ord=no; a.push(o); feitos[k]=1; mudou=true; });
+    try{ localStorage.setItem('bd_cad_mats',JSON.stringify(feitos)); }catch(_){}
+    if(mudou){ saveSubs(a); if(window.bdRenderTree) window.bdRenderTree(); }
+  }catch(e){ try{ console.warn('bdCadernoMaterias', e); }catch(_){} } };
   function newSubject(per){ var a=getSubs(); var o={id:uid(),name:'',prof:'',created:Date.now(),aulas:[],estudos:[]}; if(per) o.periodo=per; var no=nextOrd(a); if(no!=null)o.ord=no; a.unshift(o); saveSubs(a); setActSub(o.id); return o; }
   function newAula(sid){ var a=getSubs(); var s=findSub(a,sid); if(!s){ s=newSubject(); a=getSubs(); sid=getActSub(); s=findSub(a,sid); } var o={id:uid(),title:'Aula '+new Date().toLocaleDateString('pt-BR'),body:'',created:Date.now(),updated:Date.now()}; var no=nextOrd(s.aulas); if(no!=null)o.ord=no; s.aulas.unshift(o); saveSubs(a); setActSub(sid); setActAula(o.id); return o; }
 
@@ -4966,7 +4981,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       h+='<div class="prz'+(x.du<=3?' soon':'')+'"><div>'+esc(x.sub)+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+(x.escola?' · marcado pela escola':'')+'</small></div><div class="pwhen">'+w+'</div></div>';
     });
     if(atualiza&&!prazoModal.hidden){ prazoBody.innerHTML=h; return; }
-    prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(document.activeElement) document.activeElement.blur(); prazoClose.focus(); }catch(e){}
+    prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(!document.querySelector('.esctrava')){ if(document.activeElement) document.activeElement.blur(); prazoClose.focus(); } }catch(e){}
   }
   if(prazoClose) prazoClose.addEventListener('click',function(){ prazoModal.hidden=true; prazoFechado=true; });
   document.addEventListener('keydown',function(e){ if(prazoModal && !prazoModal.hidden && (e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); e.stopPropagation(); prazoModal.hidden=true; prazoFechado=true; } },true);
@@ -7780,6 +7795,7 @@ if ('serviceWorker' in navigator) {
   function sem(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
   function guardaMats(l){
     var antes=JSON.stringify(mats.map(function(x){ return x.id; })); mats=l||[];
+    if(window.bdCadernoMaterias){ var _ms={}; mats.forEach(function(x){ if(x&&x.materia) _ms[x.materia]=1; }); window.bdCadernoMaterias(Object.keys(_ms)); }
     if(JSON.stringify(mats.map(function(x){ return x.id; }))!==antes&&window.bdRenderTree) window.bdRenderTree();
   }
   // usado pela árvore: quantos materiais da escola há para uma matéria (pelo nome)
@@ -8466,6 +8482,10 @@ if ('serviceWorker' in navigator) {
     document.body.appendChild(d); var inp=d.querySelector('.escpinin');
     setTimeout(function(){ try{ inp.focus(); }catch(_){} },80);
     d.addEventListener('click',function(e){ if(!e.target.closest('button')) inp.focus(); });
+    // 03/12/2026: enquanto a tela do PIN estiver aberta, nada por trás (aviso de prazos, cartões) tira o cursor do PIN
+    var segura=function(e){ if(!document.body.contains(d)){ document.removeEventListener('focusin',segura,true); return; }
+      if(!d.contains(e.target)) setTimeout(function(){ if(document.body.contains(d)) try{ inp.focus(); }catch(_){} },0); };
+    document.addEventListener('focusin',segura,true);
     return d;
   }
   function erroPin(d,msg){ var i=d.querySelector('.escpinin'); i.value=''; i.classList.add('err'); setTimeout(function(){ i.classList.remove('err'); },400); d.querySelector('.escpinmsg').textContent=msg; }
