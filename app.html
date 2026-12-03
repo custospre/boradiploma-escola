@@ -7910,10 +7910,14 @@ if ('serviceWorker' in navigator) {
     if(ctd) anot.unshift({titulo:'CONTEÚDO PEDIDO PELO ALUNO (faça TODAS as questões sobre isto)',texto:'As 10 questões devem ser sobre: '+ctd+' (dentro da matéria '+mat+').'});
     if(esc.length&&!anot.filter(function(x){ return x.titulo.indexOf('CONTEÚDO PEDIDO')<0; }).length&&!ctd&&!confirm('As aulas marcadas estão vazias. Fazer o simulado só com o material dos professores e o conteúdo da matéria?')) return;
     simGerando=true; desenhar(); simRelogio(true);
-    window.bdSb.functions.invoke('gerar-simulado',{body:{materia:mat,escolheu:esc.length>0||!!ctd,anotacoes:anot}}).then(function(r){
-      if(r.error){ var c=r.error.context; return (c&&c.json?c.json().catch(function(){ return {}; }):Promise.resolve({})).then(function(j){ throw new Error((j&&j.erro)||'Não consegui gerar o simulado agora. Tente de novo mais tarde.'); }); }
-      return r.data;
-    }).then(function(d){ simGerando=false; simRelogio(false); return carregar().then(function(){ if(d&&d.id){ aviso('✅ Seu simulado está pronto!'); abrirSimulado(d.id); } else desenhar(); }); },
+    // 03/12/2026: a IA às vezes devolve menos de 10 questões; o app tenta de novo sozinho (até 3 vezes) antes de mostrar erro
+    var tentaSim=function(n){ return window.bdSb.functions.invoke('gerar-simulado',{body:{materia:mat,escolheu:esc.length>0||!!ctd,anotacoes:anot}}).then(function(r){
+      if(r.error){ var c=r.error.context, st=c&&c.status; return (c&&c.json?c.json().catch(function(){ return {}; }):Promise.resolve({})).then(function(j){
+        var msg=(j&&j.erro)||'Não consegui gerar o simulado agora. Tente de novo mais tarde.';
+        if(n<3&&(st===502||/tente de novo/i.test(msg))&&!/crédito|chave|já usou|Responda primeiro/i.test(msg)) return tentaSim(n+1);
+        throw new Error(msg); }); }
+      return r.data; }); };
+    tentaSim(1).then(function(d){ simGerando=false; simRelogio(false); return carregar().then(function(){ if(d&&d.id){ aviso('✅ Seu simulado está pronto!'); abrirSimulado(d.id); } else desenhar(); }); },
       function(er){ simGerando=false; simRelogio(false); aviso(er.message); desenhar(); });
   }
   function abrirSimulado(id){
@@ -9180,10 +9184,19 @@ if ('serviceWorker' in navigator) {
   // aluno: minha frequência · pais: frequência do filho (só chamadas liberadas)
   function freqResumoHTML(l,vazio){
     if(!l.length) return '<div class="escdim" style="padding:2px 2px 6px">'+vazio+'</div>';
-    var por={}; l.forEach(function(x){ var o=por[x.materia]=por[x.materia]||{n:0,F:0,A:0,f:[]}; o.n++; if(x.status==='F'){ o.F++; o.f.push(dmY(x.data)); } if(x.status==='A') o.A++; });
-    return '<div class="esccard escpzc">'+Object.keys(por).sort(function(x,y){ return x.localeCompare(y); }).map(function(k){ var o=por[k], p=Math.round(100*(o.n-o.F)/o.n);
-      return '<div class="escpz"><span class="escpzt"><b>'+E(k)+'</b><br><small class="escdim">'+o.n+' aula'+(o.n===1?'':'s')+' · '+o.F+' falta'+(o.F===1?'':'s')+(o.A?' · '+o.A+' atraso'+(o.A===1?'':'s'):'')+(o.f.length?'<br>Faltas: '+o.f.slice(0,6).join(', ')+(o.f.length>6?'…':''):'')+'</small></span><span class="escpzq'+(p<75?' rl-red':'')+'">'+p+'% presença</span></div>'; }).join('')
-      +'<p class="escdim" style="margin-top:8px;font-size:.8rem">A lei pede pelo menos 75% de presença no ano (LDB, art. 24). Só aparecem as chamadas que o professor já liberou.</p></div>';
+    var por={}; l.forEach(function(x){ var o=por[x.materia]=por[x.materia]||{n:0,F:0,A:0,f:[],m:{}}; o.n++; if(x.status==='F'){ o.F++; o.f.push(dmY(x.data)); } if(x.status==='A') o.A++;
+      var mk=String(x.data||'').slice(0,7); if(mk){ var q=o.m[mk]=o.m[mk]||{n:0,F:0,A:0,f:[]}; q.n++; if(x.status==='F'){ q.F++; q.f.push(dmY(x.data)); } if(x.status==='A') q.A++; } });
+    // 03/12/2026: quadrinhos por mês (na horizontal) com as faltas de cada matéria dentro de cada mês
+    var MS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'], meses={}; Object.keys(por).forEach(function(k){ Object.keys(por[k].m).forEach(function(mk){ meses[mk]=1; }); });
+    meses=Object.keys(meses).sort();
+    if(!document.getElementById('frqCss')){ var st=document.createElement('style'); st.id='frqCss'; st.textContent='.frqwrap{overflow-x:auto}.frqtab{border-collapse:separate;border-spacing:6px;min-width:100%}.frqtab th{font-size:.78rem;font-weight:700;text-transform:uppercase;opacity:.7;text-align:center;padding:0 2px}.frqtab th.frqm{text-align:left}.frqtab td.frqn{font-weight:700;white-space:nowrap;padding-right:6px}.frqq{min-width:70px;border:1px solid color-mix(in srgb,var(--accent) 18%,transparent);border-radius:10px;padding:6px 4px;text-align:center;background:var(--surface,#fff)}.frqq b{display:block;font-size:1.15rem;line-height:1.1}.frqq small{display:block;font-size:.7rem;opacity:.75}.frqq.f0 b{color:#1f8a4c}.frqq.f1 b{color:#b7791f}.frqq.f2 b{color:#c0392b}.frqq.fv{opacity:.35}.frqq small.frqd{color:#c0392b;opacity:1;font-weight:600}.frqp{font-weight:800;text-align:center;white-space:nowrap}.frqp.rl-red{color:#c0392b}'; document.head.appendChild(st); }
+    var mats=Object.keys(por).sort(function(x,y){ return x.localeCompare(y); });
+    var tab='<div class="esccard"><div class="frqwrap"><table class="frqtab"><thead><tr><th class="frqm">Matéria</th>'+meses.map(function(mk){ var p=mk.split('-'); return '<th>'+MS[+p[1]-1]+'/'+p[0].slice(2)+'</th>'; }).join('')+'<th>Presença</th></tr></thead><tbody>'
+      +mats.map(function(k){ var o=por[k], p=Math.round(100*(o.n-o.F)/o.n);
+        return '<tr><td class="frqn">'+E(k)+'</td>'+meses.map(function(mk){ var q=o.m[mk]; if(!q) return '<td><div class="frqq fv"><b>–</b><small>sem aula</small></div></td>';
+          return '<td><div class="frqq '+(q.F?(q.F>1?'f2':'f1'):'f0')+'" title="'+q.n+' aula(s)'+(q.f.length?' · faltas: '+q.f.join(', '):'')+'"><b>'+q.F+'</b><small>falta'+(q.F===1?'':'s')+(q.A?' · '+q.A+' atraso'+(q.A===1?'':'s'):'')+'</small>'+(q.f.length?'<small class="frqd">dia '+q.f.map(function(x){ return x.split('/')[0]; }).join(', ')+'</small>':'')+'</div></td>'; }).join('')
+          +'<td class="frqp'+(p<75?' rl-red':'')+'">'+p+'%</td></tr>'; }).join('')+'</tbody></table></div></div>';
+    return tab.replace('</table></div></div>','</table></div><p class="escdim" style="margin:8px 0 0;font-size:.8rem">Embaixo do número aparece o dia de cada falta. A lei pede pelo menos 75% de presença no ano (LDB, art. 24). Só aparecem as chamadas que o professor já liberou.</p></div>');
   }
   function minhaFreqHTML(m){
     var h='<h2 class="esch2">✅ Minha frequência</h2>';
@@ -9395,10 +9408,11 @@ if ('serviceWorker' in navigator) {
     var BCOR=['#4f6bed','#1f8a4c','#d08a1f','#8e44ad','#c0392b','#16a085'];
     if(bims.length) h+='<div class="blres blbimres">'+bims.map(function(b,i){ var ant=i?mb[bims[i-1]]:null, df=ant==null?'':(mb[b]-ant);
       return '<div class="bltile" style="border-top:4px solid '+BCOR[i%BCOR.length]+'"><small>'+E(b)+' · média</small><b class="'+cor(mb[b])+'">'+nf(mb[b])+'</b><small>'+(df===''?(l.filter(function(n){ return String(n.avaliacao||'')===b; }).length+' nota(s)'):(df>0?'▲ subiu '+nf(df):(df<0?'▼ caiu '+nf(-df):'= igual')))+'</small></div>'; }).join('')+'</div>';
-    h+='<div class="blgrid">'+mats.map(function(k){ var md=med[k], ns=por[k].slice().sort(function(a,b){ return String(a.avaliacao).localeCompare(String(b.avaliacao)); });
-      return '<div class="blcard"><div class="blhead"><span class="blmat">'+E(k)+'</span><span class="blmed '+cor(md)+'">'+nf(md)+'</span></div>'
-        +'<div class="blbar"><i class="'+cor(md)+'" style="width:'+Math.max(4,Math.min(100,md*10))+'%"></i></div>'
-        +'<div class="blbims">'+ns.map(function(n){ var v=dez(n); return '<div class="blbim"><small>'+E(String(n.avaliacao).replace(/Bimestre/i,'Bim.'))+'</small><b class="'+cor(v)+'">'+nf(n.nota)+(+n.nota_max!==10?'<i>/'+nf(n.nota_max)+'</i>':'')+'</b></div>'; }).join('')+'</div></div>'; }).join('')+'</div>';
+    h+='<div class="blgrid bllist">'+mats.map(function(k){ var md=med[k], ns=por[k].slice().sort(function(a,b){ return String(a.avaliacao).localeCompare(String(b.avaliacao)); });
+      // 03/12/2026: uma matéria por linha (horizontal), em ordem alfabética
+      return '<div class="blcard blrow"><span class="blmat">'+E(k)+'</span>'
+        +'<div class="blbims">'+ns.map(function(n){ var v=dez(n); return '<div class="blbim"><small>'+E(String(n.avaliacao).replace(/Bimestre/i,'Bim.'))+'</small><b class="'+cor(v)+'">'+nf(n.nota)+(+n.nota_max!==10?'<i>/'+nf(n.nota_max)+'</i>':'')+'</b></div>'; }).join('')+'</div>'
+        +'<div class="blbar"><i class="'+cor(md)+'" style="width:'+Math.max(4,Math.min(100,md*10))+'%"></i></div><span class="blmed '+cor(md)+'" title="Média da matéria">'+nf(md)+'</span></div>'; }).join('')+'</div>';
     // 03/12/2026: gráfico no fim: barras de cada bimestre por matéria, com a linha da média 6
     if(mats.length&&bims.length){ var gw=Math.max(1,bims.length), bw=Math.min(22,Math.floor(56/gw)), gpx=bw*gw+18, W=Math.max(520,mats.length*gpx+60), H=230, y0=190, esc=function(v){ return y0-Math.max(0,Math.min(10,v))*16; };
       var g='<svg class="blgraf" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMinYMin meet" role="img" aria-label="Gráfico das notas por matéria e bimestre">';
@@ -9409,7 +9423,7 @@ if ('serviceWorker' in navigator) {
         g+='<text x="'+(x0+(bw*gw)/2)+'" y="'+(y0+16)+'" font-size="11" text-anchor="middle" fill="#3a352d">'+E(k.length>10?k.slice(0,9)+'.':k)+'</text>'; });
       g+='<line x1="40" x2="'+(W-6)+'" y1="'+esc(6)+'" y2="'+esc(6)+'" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="'+(W-8)+'" y="'+(esc(6)-4)+'" font-size="10" text-anchor="end" fill="#c0392b">média 6</text></svg>';
       h+='<div class="esccard blgcard"><h3>📊 Gráfico das notas</h3><div class="blleg">'+bims.map(function(b,i){ return '<span><i style="background:'+BCOR[i%BCOR.length]+'"></i>'+E(b)+'</span>'; }).join('')+'</div><div class="blgscroll">'+g+'</div></div>'; }
-    return h+(evo?'<div class="esccard" style="margin-top:10px">'+evo+'</div>':'');
+    return h;   // 03/12/2026: o gráfico de linhas (Evolução das notas) saiu: o de barras acima é mais legível
   }
   function cssBoletim(){ if(document.getElementById('blCss')) return; var st=document.createElement('style'); st.id='blCss';
     st.textContent='.blres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}.bltile{background:var(--surface,#fff);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 3px rgba(0,0,0,.05)}.bltile small{font-size:.74rem;opacity:.75}.bltile b{font-size:1.6rem;line-height:1.15}.bltile b.bltxt{font-size:1.05rem;padding:6px 0 2px}'
@@ -9417,6 +9431,7 @@ if ('serviceWorker' in navigator) {
       +'.blhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.blmat{font-weight:700;font-size:1rem}.blmed{font-weight:800;font-size:1.15rem;border-radius:10px;padding:2px 10px;background:color-mix(in srgb,currentColor 12%,transparent)}'
       +'.blbar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--accent) 10%,transparent);margin:8px 0 10px;overflow:hidden}.blbar i{display:block;height:100%;border-radius:99px;background:currentColor}'
       +'.blbims{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.blbim{border:1px solid color-mix(in srgb,var(--accent) 15%,transparent);border-radius:10px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}.blbim small{font-size:.7rem;opacity:.75}.blbim b{font-size:1.1rem}.blbim b i{font-style:normal;font-size:.7rem;opacity:.6}'
+      +'.blgrid .blrow{display:grid;grid-template-columns:150px auto 1fr 64px;align-items:center;gap:14px;padding:10px 14px}.blgrid.bllist{grid-template-columns:1fr;gap:8px}.blrow .blbims{display:flex;gap:6px}.blrow .blbim{min-width:64px}.blrow .blbar{margin:0}.blrow .blmed{text-align:center}@media(max-width:620px){.blgrid .blrow{grid-template-columns:1fr auto;}.blrow .blbims{grid-column:1/-1;order:3}.blrow .blbar{display:none}}'
       +'.blbimres{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.blgcard{margin-top:12px}.blgcard h3{margin:0 0 6px}.blleg{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;margin:0 0 6px}.blleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.blgscroll{overflow-x:auto}.blgraf{width:100%;min-width:480px;height:auto;display:block}'
       +'.bl-ok{color:#1f8a4c}.bl-ama{color:#b7791f}.bl-red{color:#c0392b}@media(max-width:520px){.blres{grid-template-columns:1fr 1fr}.blres .bltile:first-child{grid-column:1/-1}}';
     document.head.appendChild(st); }
