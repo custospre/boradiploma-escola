@@ -4546,6 +4546,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     crumb.innerHTML='<span class="dim">Início ›</span> Manual'; window.scrollTo({top:0});
   }
   function openFora(){
+    // 02/12/2026: a lista "O que não está no app" só existe na versão Faculdade; aqui a tela ficava em branco
+    if(!document.getElementById('view-fora')){ toast('Essa lista é da versão Faculdade.'); return; }
     flushAll(); active=null; curFolder=null; curNoteId=null; curSubjectId=null;
     hideViews(); document.getElementById('view-fora').hidden=false; hideControls();
     backBtn.hidden=false; backBtn.textContent='← Página anterior';
