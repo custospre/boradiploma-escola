@@ -9332,10 +9332,32 @@ if ('serviceWorker' in navigator) {
     if(!l.length) return '<div class="escdim" style="padding:2px 2px 6px">'+vazio+'</div>';
     var evo=window.BDGraficos?window.BDGraficos.evolucaoAluno(l):'';
     if(!window.BDGraficos&&!boletimGraf){ boletimGraf=true; carregaRelJs().then(function(){ if(!ocupado()) desenhar(); },function(){}); }
+    // 03/12/2026: boletim em quadrinhos (um cartão por matéria, média em destaque e cada bimestre num quadrinho)
+    cssBoletim();
     var por={}; l.forEach(function(n){ (por[n.materia]=por[n.materia]||[]).push(n); });
-    return '<div class="esccard escpzc">'+Object.keys(por).sort(function(x,y){ return x.localeCompare(y); }).map(function(k){ var vs=por[k].map(function(n){ return +n.nota/(+n.nota_max||10)*10; }), md=vs.reduce(function(p,c){ return p+c; },0)/vs.length;
-      return '<div class="escpz"><span class="escpzt"><b>'+E(k)+'</b><br><small class="escdim">'+por[k].map(function(n){ return E(n.avaliacao)+': <b>'+nf(n.nota)+'</b>'+(+n.nota_max!==10?'/'+nf(n.nota_max):''); }).join(' · ')+'</small></span><span class="escpzq'+(md<6?' rl-red':'')+'">média '+nf(md)+'</span></div>'; }).join('')+'</div>'+(evo?'<div class="esccard" style="margin-top:8px">'+evo+'</div>':'');
+    var mats=Object.keys(por).sort(function(x,y){ return x.localeCompare(y); });
+    var dez=function(n){ return +n.nota/(+n.nota_max||10)*10; }, cor=function(v){ return v<6?'bl-red':(v<7?'bl-ama':'bl-ok'); };
+    var med={}; mats.forEach(function(k){ var vs=por[k].map(dez); med[k]=vs.reduce(function(p,c){ return p+c; },0)/vs.length; });
+    var todas=mats.map(function(k){ return med[k]; }), geral=todas.reduce(function(p,c){ return p+c; },0)/(todas.length||1);
+    var melhor=mats.slice().sort(function(a,b){ return med[b]-med[a]; })[0], abaixo=mats.filter(function(k){ return med[k]<6; }).length;
+    var h='<div class="blres">'
+      +'<div class="bltile"><small>Média geral</small><b class="'+cor(geral)+'">'+nf(geral)+'</b></div>'
+      +'<div class="bltile"><small>Melhor matéria</small><b class="bl-ok bltxt">'+E(melhor||'—')+'</b><small>'+(melhor?'média '+nf(med[melhor]):'')+'</small></div>'
+      +'<div class="bltile"><small>Abaixo da média (6)</small><b class="'+(abaixo?'bl-red':'bl-ok')+'">'+abaixo+'</b><small>'+(abaixo?'matéria'+(abaixo===1?'':'s'):'tudo em dia 👏')+'</small></div></div>';
+    h+='<div class="blgrid">'+mats.map(function(k){ var md=med[k], ns=por[k].slice().sort(function(a,b){ return String(a.avaliacao).localeCompare(String(b.avaliacao)); });
+      return '<div class="blcard"><div class="blhead"><span class="blmat">'+E(k)+'</span><span class="blmed '+cor(md)+'">'+nf(md)+'</span></div>'
+        +'<div class="blbar"><i class="'+cor(md)+'" style="width:'+Math.max(4,Math.min(100,md*10))+'%"></i></div>'
+        +'<div class="blbims">'+ns.map(function(n){ var v=dez(n); return '<div class="blbim"><small>'+E(String(n.avaliacao).replace(/Bimestre/i,'Bim.'))+'</small><b class="'+cor(v)+'">'+nf(n.nota)+(+n.nota_max!==10?'<i>/'+nf(n.nota_max)+'</i>':'')+'</b></div>'; }).join('')+'</div></div>'; }).join('')+'</div>';
+    return h+(evo?'<div class="esccard" style="margin-top:10px">'+evo+'</div>':'');
   }
+  function cssBoletim(){ if(document.getElementById('blCss')) return; var st=document.createElement('style'); st.id='blCss';
+    st.textContent='.blres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}.bltile{background:var(--surface,#fff);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 3px rgba(0,0,0,.05)}.bltile small{font-size:.74rem;opacity:.75}.bltile b{font-size:1.6rem;line-height:1.15}.bltile b.bltxt{font-size:1.05rem;padding:6px 0 2px}'
+      +'.blgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.blcard{background:var(--surface,#fff);border:1px solid color-mix(in srgb,var(--accent) 18%,transparent);border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}'
+      +'.blhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.blmat{font-weight:700;font-size:1rem}.blmed{font-weight:800;font-size:1.15rem;border-radius:10px;padding:2px 10px;background:color-mix(in srgb,currentColor 12%,transparent)}'
+      +'.blbar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--accent) 10%,transparent);margin:8px 0 10px;overflow:hidden}.blbar i{display:block;height:100%;border-radius:99px;background:currentColor}'
+      +'.blbims{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.blbim{border:1px solid color-mix(in srgb,var(--accent) 15%,transparent);border-radius:10px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}.blbim small{font-size:.7rem;opacity:.75}.blbim b{font-size:1.1rem}.blbim b i{font-style:normal;font-size:.7rem;opacity:.6}'
+      +'.bl-ok{color:#1f8a4c}.bl-ama{color:#b7791f}.bl-red{color:#c0392b}@media(max-width:520px){.blres{grid-template-columns:1fr 1fr}.blres .bltile:first-child{grid-column:1/-1}}';
+    document.head.appendChild(st); }
   function minhasNotasHTML(m){
     var h='<h2 class="esch2">📒 Minhas notas</h2>';
     if(notasMinhas==null){ notasMinhas=false; rpc('notas_minhas').then(function(l){ notasMinhas=Array.isArray(l)?l:[]; },function(){ notasMinhas=[]; }).then(function(){ if(!ocupado()) desenhar(); }); return h+'<div class="escdim">Carregando…</div>'; }
