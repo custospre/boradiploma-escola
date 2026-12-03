@@ -27,7 +27,10 @@
     return '#' + [16, 8, 0].map(function(sh){ var x = (a >> sh) & 255, y = (b >> sh) & 255; return ('0' + Math.round(x + (y - x) * p).toString(16)).slice(-2); }).join(''); }
   function usaMarca(mk){
     for(var k in ORIG) C[k] = ORIG[k];
+    C.propria = false; C.nomeEscola = '';
     if(!mk) return;
+    // 03/12/2026: colégio com logo própria = abertura com a marca do colégio em destaque e o BoraDiploma discreto no rodapé
+    if(mk.logo){ C.propria = true; C.nomeEscola = String(mk.nome || '').trim(); }
     if(/^#[0-9a-f]{6}$/i.test(mk.cor || '')){ C.cor = mk.cor; C.corEscura = mistura(mk.cor, '#ffffff', .55); C.corSuave = mistura(mk.cor, '#ffffff', .88); C.corSuaveEscura = mistura(mk.cor, '#111111', .78); }
     if(mk.logo) C.logo = mk.logo;
     // o nome da escola de exemplo ("Colégio Modelo...") não aparece embaixo da marca; escola de verdade continua aparecendo
@@ -41,8 +44,16 @@
     if(!root || !root.querySelectorAll) return;
     var sub = C.subtitulo ? '<span class="esc-sub">' + esc(C.subtitulo) + '</span>' : '';
     [].forEach.call(root.querySelectorAll('.bd-nome:not([data-esc])'), function(e){ e.setAttribute('data-esc', '1'); e.innerHTML = C.marcaHTML + sub; });
-    [].forEach.call(root.querySelectorAll('.brandwm:not([data-esc])'), function(e){ e.setAttribute('data-esc', '1'); e.innerHTML = C.marcaHTML + sub; });
-    [].forEach.call(root.querySelectorAll('.brandtag2:not([data-esc])'), function(e){ e.setAttribute('data-esc', '1'); e.textContent = C.slogan || ''; });
+    var pr = C.propria && C.nomeEscola, partes = pr ? C.nomeEscola.split(/\s+[-–—|·]\s+/) : [];
+    [].forEach.call(root.querySelectorAll('.brandwm:not([data-esc])'), function(e){ e.setAttribute('data-esc', '1');
+      var card = e.closest ? e.closest('.brandcard') : null; if(card) card.classList.toggle('esc-propria', !!pr);
+      e.innerHTML = pr ? '<span class="esc-tit">' + esc(partes[0]) + '</span>' + (partes.length > 1 ? '<span class="esc-rede">' + esc(partes.slice(1).join(' · ')) + '</span>' : '') + '<span class="esc-traco"></span>'
+                       : C.marcaHTML + sub; });
+    [].forEach.call(root.querySelectorAll('.brandtag2:not([data-esc])'), function(e){ e.setAttribute('data-esc', '1');
+      var card = e.closest ? e.closest('.brandcard') : null;
+      if(pr && card){ e.innerHTML = ''; var r = card.querySelector('.esc-rodape') || document.createElement('div'); r.className = 'esc-rodape';
+        r.innerHTML = esc(C.slogan || 'App do estudante') + ' · por <b>Bora</b><b class="esc-dip">Diploma</b>'; card.appendChild(r); }
+      else { var r0 = card && card.querySelector('.esc-rodape'); if(r0) r0.remove(); e.textContent = C.slogan || ''; } });
     if(C.logo) [].forEach.call(root.querySelectorAll('.brandimg:not([data-esc]), .bd-marca img:not([data-esc])'), function(e){ if(!e.hasAttribute('data-esc-src')) e.setAttribute('data-esc-src', e.getAttribute('src') || ''); e.setAttribute('data-esc', '1'); e.src = C.logo; });
   }
   // 4) cursinho: contagem regressiva para a prova (ENEM/vestibular) na tela inicial
@@ -63,6 +74,12 @@
       + ':root[data-theme="dark"]{--accent:' + C.corEscura + ';--accent-soft:' + (C.corSuaveEscura || '#1d2a3a') + '}'
       + '.esc-sub{display:block;font-size:.5em;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-top:.25em}'
       + '.brandwm b{color:#c9a24a}'
+      + '.esc-propria .brandimg{width:min(150px,38vw);aspect-ratio:1;object-fit:contain;background:#fff;border:1px solid #e2ddd2;border-radius:22px;padding:12px;box-sizing:border-box}'
+      + '.esc-propria .brandwm{letter-spacing:0;font-size:26px;font-weight:700;line-height:1.15;margin-top:12px}'
+      + '.esc-tit{display:block;color:#1f1b16}.esc-rede{display:block;font-size:15px;font-weight:600;color:#6b6459;margin-top:4px}'
+      + '.esc-traco{display:block;width:48px;height:4px;border-radius:2px;background:var(--accent);margin:12px auto 0}'
+      + '.esc-propria .brandtag2{display:none}'
+      + '.esc-rodape{font-family:var(--font-head);font-size:12px;color:#8a8275;margin-top:12px}.esc-rodape b{color:#1f1b16;font-weight:800}.esc-rodape b.esc-dip{color:#b08a3a}'
       + '.esc-prova{margin-top:14px;padding:10px 16px;border-radius:12px;background:var(--accent);color:#fff;font-family:var(--font-head);font-weight:700;font-size:1.05rem;text-align:center}'
       + ':root[data-theme="dark"] .esc-prova{color:#111}'
       + '#searchControls,#noteControls .pickwrap,#insCode,#insLei,#insNum,#insParts,#insDo{display:none!important}';
