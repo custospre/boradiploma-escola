@@ -5109,19 +5109,32 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     // 📅 o que a escola marcou na Agenda da turma (guardado quando o app busca a agenda)
     var ag=[]; try{ ag=JSON.parse(localStorage.getItem('bd_agenda_turma')||'[]')||[]; }catch(_){}
     ag.forEach(function(x){ if(!x||!x.data) return; var du=daysUntil(x.data); if(du>=0&&du<=30) list.push({sub:'🏫 '+(x.materia||x.turma||'Escola'),label:(x.rot||'')+': '+x.titulo+(x.hora?' · '+x.hora:''),date:x.data,du:du,escola:1}); });
-    if(!list.length)return;
-    // 03/12/2026: quem vê várias turmas (coordenação, professor) recebia o mesmo item repetido: junta os iguais
+    // destaques e avisos novos da escola (guardados pela parte da escola)
+    var pe={d:[],a:{n:0}}; try{ pe=JSON.parse(localStorage.getItem('bd_prazos_escola')||'null')||pe; }catch(_){}
+    var dst=(pe.d||[]).filter(function(x){ if(!x.q) return true; var dd=new Date(x.q), t=new Date(); t.setHours(0,0,0,0); dd.setHours(0,0,0,0); return dd>=t; });
+    if(!list.length&&!dst.length&&!(pe.a&&pe.a.n)) return;
+    // quem vê várias turmas (coordenação, professor) recebia o mesmo item repetido: junta os iguais
     var _vis={}; list=list.filter(function(x){ var k=x.sub+'|'+x.label+'|'+x.date; if(_vis[k]) return false; _vis[k]=1; return true; });
     list.sort(function(a,b){return a.du-b.du;});
-    var h='';
-    list.forEach(function(x){
-      var w=x.du===0?'HOJE':(x.du===1?'amanhã':('em '+x.du+' dias'));
-      h+='<div class="prz'+(x.du<=3?' soon':'')+'"><div>'+esc(x.sub)+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+(x.escola?' · marcado pela escola':'')+'</small></div><div class="pwhen">'+w+'</div></div>';
-    });
+    var quando=function(du){ return du===0?'HOJE':(du===1?'amanhã':('em '+du+' dias')); };
+    var h='', sec=function(t){ return '<div class="przsec">'+t+'</div>'; };
+    if(dst.length||(pe.a&&pe.a.n)){ h+=sec('📌 Destaques da escola');
+      if(pe.a&&pe.a.n) h+='<div class="prz przdst" data-avesc="'+esc(pe.a.e||'')+'"><div>📢 '+pe.a.n+' aviso'+(pe.a.n===1?' novo':'s novos')+' da escola<small>'+esc(pe.a.t||'')+' · toque para ler</small></div><div class="pwhen">novo</div></div>';
+      dst.forEach(function(x){ var du=null, dtx='';
+        if(x.q){ var dd=new Date(x.q), t=new Date(); t.setHours(0,0,0,0); var d0=new Date(dd); d0.setHours(0,0,0,0); du=Math.round((d0-t)/86400000);
+          dtx=('0'+dd.getDate()).slice(-2)+'/'+('0'+(dd.getMonth()+1)).slice(-2)+((dd.getHours()||dd.getMinutes())?' · '+dd.getHours()+'h'+(dd.getMinutes()?('0'+dd.getMinutes()).slice(-2):''):''); }
+        h+='<div class="prz przdst'+(du!==null&&du<=3?' soon':'')+'" data-avesc="'+esc(x.e||'')+'"><div>📌 '+esc(x.t)+'<small>'+(dtx||'aviso da escola')+' · toque para ver</small></div><div class="pwhen">'+(du===null?'':quando(du))+'</div></div>'; }); }
+    var esc1=list.filter(function(x){ return x.escola; }), meus=list.filter(function(x){ return !x.escola; });
+    if(esc1.length){ h+=sec('🏫 Marcado pela escola');
+      esc1.forEach(function(x){ h+='<div class="prz'+(x.du<=3?' soon':'')+'"><div>'+esc(x.sub.replace(/^🏫\s*/,''))+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'; }); }
+    if(meus.length){ h+=sec('📒 Meus prazos');
+      meus.forEach(function(x){ h+='<div class="prz'+(x.du<=3?' soon':'')+'"><div>'+esc(x.sub)+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'; }); }
+    if(!document.getElementById('przCss')){ var st=document.createElement('style'); st.id='przCss'; st.textContent='.przsec{font:700 .74rem var(--font-head,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 2px;padding-top:4px}.przsec:first-child{margin-top:0}.prz.przdst{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding-left:8px;padding-right:8px;cursor:pointer}'; document.head.appendChild(st); }
     if(atualiza&&!prazoModal.hidden){ prazoBody.innerHTML=h; return; }
     prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(!document.querySelector('.esctrava')){ if(document.activeElement) document.activeElement.blur(); prazoClose.focus(); } }catch(e){}
   }
   if(prazoClose) prazoClose.addEventListener('click',function(){ prazoModal.hidden=true; prazoFechado=true; });
+  if(prazoBody) prazoBody.addEventListener('click',function(e){ var r=e.target.closest('[data-avesc]'); if(!r) return; prazoModal.hidden=true; prazoFechado=true; if(window.bdDstAbrirAvisos) window.bdDstAbrirAvisos(r.getAttribute('data-avesc')); });
   document.addEventListener('keydown',function(e){ if(prazoModal && !prazoModal.hidden && (e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); e.stopPropagation(); prazoModal.hidden=true; prazoFechado=true; } },true);
   if(prazoModal) prazoModal.addEventListener('click',function(e){ if(e.target===prazoModal){ prazoModal.hidden=true; prazoFechado=true; } });
   window.bdCheckPrazos=checkPrazos;
@@ -8595,7 +8608,14 @@ if ('serviceWorker' in navigator) {
       destEdit=destEdit&&destEdit.escola===m.escola.id?destEdit:{escola:m.escola.id,d:null}; destEdit.img=url; aviso('Imagem pronta: agora toque em Publicar'); if(!ocupado()) desenhar(); }; im.src=rd.result; }; rd.readAsDataURL(f); };
     inp.click();
   }
-  function carregaDestaques(){ return rpc('escola_destaques_meus').then(function(d){ destaques=Array.isArray(d)?d:[]; desenhaDestaques(); },function(){}); }
+  function carregaDestaques(){ return rpc('escola_destaques_meus').then(function(d){ destaques=Array.isArray(d)?d:[]; desenhaDestaques(); guardaParaPrazos(); },function(){}); }
+  // 03/12/2026: o aviso "Prazos próximos" mostra em cima os destaques e os avisos novos da escola
+  function guardaParaPrazos(){
+    var ds=destaques.map(function(d){ return {id:d.id,e:d.escola_id,t:d.titulo,q:d.quando||''}; });
+    var nv=(avisos||[]).filter(function(a){ return a&&!a.lido; }), av={n:nv.length,t:nv[0]?nv[0].titulo:'',e:nv[0]?nv[0].escola_id:''};
+    var a=JSON.stringify({d:ds,a:av}), antes=''; try{ antes=localStorage.getItem('bd_prazos_escola')||''; localStorage.setItem('bd_prazos_escola',a); }catch(_){}
+    if(a!==antes&&window.bdCheckPrazos) window.bdCheckPrazos(true); }
+  window.bdDstAbrirAvisos=function(escId){ dstAbrirAvisos(escId); };
   function dstQuando(q){ if(!q) return ''; var d=new Date(q), S=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
     var h=d.getHours(), mi=d.getMinutes(); return S[d.getDay()].replace(/^./,function(c){ return c.toUpperCase(); })+', '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+(h||mi?' · '+h+'h'+(mi?('0'+mi).slice(-2):''):''); }
   function dstFalta(q){ if(!q) return ''; var a=new Date(); a.setHours(0,0,0,0); var b=new Date(q); b.setHours(0,0,0,0); var n=Math.round((b-a)/86400000);
