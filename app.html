@@ -407,7 +407,7 @@ mark.on{background:var(--mark-on);outline:1px solid var(--accent)}
 #view-index .trow{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);
   border-radius:8px;padding:8px 10px;margin:0 0 6px;min-height:38px;box-sizing:border-box}
 #view-index .trow:hover{background:var(--accent);color:#fff}
-#view-index .trow:hover .tlabel,#view-index .trow:hover .tcaret,#view-index .trow:hover .tdate{color:#fff}
+#view-index .trow:hover .tlabel,#view-index .trow:hover .tcaret,#view-index .trow:hover .tdate{color:#fff}#view-index .trow:hover .tdesc,#view-index .trow:focus-visible .tdesc{color:#fff;opacity:.92}
 #view-index .tlabel{font-family:var(--font-head);font-weight:600;font-size:.84rem}
 #view-index .tlvl1>.trow>.tlabel{font-weight:600}
 #view-index .tcaret{color:inherit}
@@ -5101,7 +5101,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   function fmtBR(v){ var p=String(v).split('-'); return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):v; }
   function daysUntil(v){ var p=String(v).split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); var t=new Date(); t.setHours(0,0,0,0); d.setHours(0,0,0,0); return Math.round((d-t)/86400000); }
   var prazoFechado=false;
-  function checkPrazos(atualiza){
+  function checkPrazos(atualiza,forcar){
     if(!prazoModal)return;
     if(atualiza&&prazoFechado) return;   // a pessoa já fechou o aviso: não abre de novo
     var subs=getSubs(), list=[];
@@ -5112,7 +5112,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     // destaques e avisos novos da escola (guardados pela parte da escola)
     var pe={d:[],a:{n:0}}; try{ pe=JSON.parse(localStorage.getItem('bd_prazos_escola')||'null')||pe; }catch(_){}
     var dst=(pe.d||[]).filter(function(x){ if(!x.q) return true; var dd=new Date(x.q), t=new Date(); t.setHours(0,0,0,0); dd.setHours(0,0,0,0); return dd>=t; });
-    if(!list.length&&!dst.length&&!(pe.a&&pe.a.n)) return;
+    if(!list.length&&!dst.length&&!(pe.a&&pe.a.n)&&!forcar) return;
     // quem vê várias turmas (coordenação, professor) recebia o mesmo item repetido: junta os iguais
     var _vis={}; list=list.filter(function(x){ var k=x.sub+'|'+x.label+'|'+x.date; if(_vis[k]) return false; _vis[k]=1; return true; });
     list.sort(function(a,b){return a.du-b.du;});
@@ -5129,6 +5129,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       esc1.forEach(function(x){ h+='<div class="prz'+(x.du<=3?' soon':'')+'"><div>'+esc(x.sub.replace(/^🏫\s*/,''))+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'; }); }
     if(meus.length){ h+=sec('📒 Meus prazos');
       meus.forEach(function(x){ h+='<div class="prz'+(x.du<=3?' soon':'')+'"><div>'+esc(x.sub)+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'; }); }
+    if(!h) h='<div style="padding:10px 2px;opacity:.8">Nenhum prazo nos próximos dias. 🎉</div>';
     if(!document.getElementById('przCss')){ var st=document.createElement('style'); st.id='przCss'; st.textContent='.przsec{font:700 .74rem var(--font-head,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 2px;padding-top:4px}.przsec:first-child{margin-top:0}.prz.przdst{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding-left:8px;padding-right:8px;cursor:pointer}'; document.head.appendChild(st); }
     if(atualiza&&!prazoModal.hidden){ prazoBody.innerHTML=h; return; }
     prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(!document.querySelector('.esctrava')){ if(document.activeElement) document.activeElement.blur(); prazoClose.focus(); } }catch(e){}
@@ -5138,6 +5139,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   document.addEventListener('keydown',function(e){ if(prazoModal && !prazoModal.hidden && (e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); e.stopPropagation(); prazoModal.hidden=true; prazoFechado=true; } },true);
   if(prazoModal) prazoModal.addEventListener('click',function(e){ if(e.target===prazoModal){ prazoModal.hidden=true; prazoFechado=true; } });
   window.bdCheckPrazos=checkPrazos;
+  // 03/12/2026: o aluno reabre o quadro de prazos depois de fechar (botão ⏰ Meus prazos)
+  window.bdAbrirPrazos=function(){ prazoFechado=false; checkPrazos(false,true); };
 
   // ---- seletor de código em sanfona (página da aula) ----
   var insPick=document.getElementById('insPick'), insPanel=document.getElementById('insPanel');
@@ -6015,7 +6018,7 @@ if ('serviceWorker' in navigator) {
       <input id="gd-pedir-wa" type="tel" autocomplete="tel" placeholder="(00) 00000-0000">
       <label for="gd-pedir-inst">Sua escola ou faculdade <span style="font-weight:400;opacity:.7">(opcional)</span></label>
       <input id="gd-pedir-inst" type="text" autocomplete="organization" maxlength="150" placeholder="nome da instituição">
-      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:10px;cursor:pointer"><input id="gd-pedir-indicar" type="checkbox" style="width:auto;margin-top:3px"> <span>Quero que apresentem o BoraDiploma para a minha escola/faculdade. 🎁 <small style="opacity:.75">Se ela fechar com a gente, você ganha um presente especial.</small></span></label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:10px;cursor:pointer"><input id="gd-pedir-indicar" type="checkbox" style="width:auto;margin-top:3px"> <span>Quero que apresentem o BoraDiploma para a minha escola/faculdade. 🎁 <small style="opacity:.75">Se ela fechar com a gente, você ganha um Brinde BoraDiploma surpresa.</small></span></label>
       <button class="primary" id="gd-pedir-enviar">Pedir acesso pelo WhatsApp</button>
       <button class="link" id="gd-btn-entrar-ja">Já tenho acesso? Entrar</button>
       <div id="gd-login-area" hidden>
@@ -7852,8 +7855,9 @@ if ('serviceWorker' in navigator) {
   function dataHora(iso){ return dia(iso)+' '+hhmm(iso); }
   function alvoTexto(a){ return ALVO[a.alvo]+(a.turma?' '+a.turma:'')+(a.aluno?(a.alvo==='aluno'?': ':' ')+a.aluno:''); }
   function destAvisosHTML(m){ cssDest();
-    var l=destaques.filter(function(d){ return d.escola_id===m.escola.id; }); if(!l.length) return '';
-    return '<div class="dstav"><h3 class="esch4" style="margin:0">📌 Destaques da escola</h3>'+l.map(function(d){
+    var l=destaques.filter(function(d){ return d.escola_id===m.escola.id; }), pz='<button type="button" class="escbtn2" data-ea="przab" style="margin:0 0 10px">⏰ Ver meus prazos</button>';
+    if(!l.length) return pz;
+    return pz+'<div class="dstav"><h3 class="esch4" style="margin:0">📌 Destaques da escola</h3>'+l.map(function(d){
       return '<div class="dsta"><b>'+E(d.titulo)+'</b>'+(d.quando?'<small>'+dstQuando(d.quando)+' · '+dstFalta(d.quando)+'</small>':'')
         +(d.texto?'<div class="dstx">'+E(d.texto)+'</div>':'')+(d.imagem?'<img class="dsti" src="'+E(d.imagem)+'" alt="">':'')
         +(d.quando?'<div class="dstb">'+dstBotao(d,'data-ea="dstag" data-id="'+d.id+'"')+'</div>':'')+'</div>'; }).join('')+'</div>';
@@ -8579,16 +8583,18 @@ if ('serviceWorker' in navigator) {
     l=destLista[m.escola.id]||[];
     var ed=destEdit&&destEdit.escola===m.escola.id?destEdit:null, v=(ed&&ed.d)||{};
     var q=v.quando?new Date(v.quando):null, dIni=q?(q.getFullYear()+'-'+('0'+(q.getMonth()+1)).slice(-2)+'-'+('0'+q.getDate()).slice(-2)):'', hIni=q?(('0'+q.getHours()).slice(-2)+':'+('0'+q.getMinutes()).slice(-2)):'';
-    var h='<p class="escdim" style="margin:0 0 8px">Aparece logo abaixo da logo, na tela inicial de todos. O primeiro (ou o fixado) fica grande, com contagem regressiva e o botão <b>Agendar</b>. Some sozinho depois da data.</p>';
-    h+=l.length?l.map(function(d){ return '<div class="escpz"><span class="escpzd">'+(d.quando?dstQuando(d.quando):'sem data')+'</span><span class="escpzt">'+(d.fixado?'📌 ':'')+E(d.titulo)+' <span class="escdim">· '+({todos:'toda a escola',alunos:'alunos',pais:'pais',professores:'professores'}[d.publico]||'')+'</span></span>'
+    var prof=m.papel==='professor', turOk=(m.turmas||[]).filter(function(t){ return t.id; });
+    var h=prof?'<p class="escdim" style="margin:0 0 8px">Publique eventos e recados em destaque para <b>as suas turmas</b> (alunos e/ou pais). Aparece na tela inicial deles e some sozinho depois da data. Aqui aparecem só os destaques que você publicou.</p>'
+      :'<p class="escdim" style="margin:0 0 8px">Aparece logo abaixo da logo, na tela inicial de todos. O primeiro (ou o fixado) fica grande, com contagem regressiva e o botão <b>Agendar</b>. Some sozinho depois da data.'+(window.BD_DEST_PROF?' Os professores também podem publicar destaques para as turmas deles; eles aparecem aqui com o nome de quem publicou.':'')+'</p>';
+    h+=l.length?l.map(function(d){ return '<div class="escpz"><span class="escpzd">'+(d.quando?dstQuando(d.quando):'sem data')+'</span><span class="escpzt">'+(d.fixado?'📌 ':'')+E(d.titulo)+' <span class="escdim">· '+({todos:prof||d.turma_id?'alunos e pais':'toda a escola',alunos:'alunos',pais:'pais',professores:'professores'}[d.publico]||'')+(d.turma_id?' · '+E(((m.turmas||[]).filter(function(t){ return t.id===d.turma_id; })[0]||{}).nome||'turma'):'')+(!prof&&d.autor_nome&&!d.meu?' · por '+E(d.autor_nome):'')+'</span></span>'
       +'<span><button type="button" class="esclink" data-ea="dstedit" data-id="'+d.id+'">editar</button> <button type="button" class="esclink" data-ea="dstdel" data-id="'+d.id+'">apagar</button></span></div>'; }).join(''):'<div class="escdim">Nenhum destaque ainda.</div>';
     h+='<div class="esccard" style="margin-top:10px"><h3>'+(v.id?'✏️ Editar destaque':'➕ Novo destaque')+'</h3>'
       +'<div class="escf"><span>Título</span><input id="dstTit" maxlength="90" value="'+E(v.titulo||'')+'" placeholder="Ex.: Gincana Rumo ao Diploma"></div>'
       +'<div class="escf"><span>Texto</span><textarea id="dstTxt" rows="3" maxlength="600" placeholder="Onde, como participar, o que levar…">'+E(v.texto||'')+'</textarea></div>'
       +'<div class="escrow"><div class="escf"><span>Data do evento</span><input id="dstData" type="date" value="'+dIni+'"></div><div class="escf"><span>Hora</span><input id="dstHora" type="time" value="'+hIni+'"></div><div class="escf"><span>Mostrar até (opcional)</span><input id="dstAte" type="date" value="'+E(v.ate||'')+'"></div></div>'
-      +'<div class="escrow"><div class="escf"><span>Para quem</span><select id="dstPub">'+[['todos','Toda a escola'],['alunos','Só alunos'],['pais','Só pais'],['professores','Só professores']].map(function(o){ return '<option value="'+o[0]+'"'+((v.publico||'todos')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
-      +'<div class="escf"><span>Turma</span><select id="dstTurma"><option value="">Todas as turmas</option>'+(m.turmas||[]).map(function(t){ return '<option value="'+E(t.id)+'"'+(v.turma_id===t.id?' selected':'')+'>'+E(t.nome)+'</option>'; }).join('')+'</select></div></div>'
-      +'<label class="escchk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="dstFix"'+(v.fixado?' checked':'')+'> Fixar no topo (fica grande na tela inicial)</label>'
+      +'<div class="escrow"><div class="escf"><span>Para quem</span><select id="dstPub">'+(prof?[['todos','Alunos e pais'],['alunos','Só alunos'],['pais','Só pais']]:[['todos','Toda a escola'],['alunos','Só alunos'],['pais','Só pais'],['professores','Só professores']]).map(function(o){ return '<option value="'+o[0]+'"'+((v.publico||'todos')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
+      +'<div class="escf"><span>Turma</span><select id="dstTurma">'+(prof?'':'<option value="">Todas as turmas</option>')+(prof?turOk:(m.turmas||[])).map(function(t){ return '<option value="'+E(t.id)+'"'+(v.turma_id===t.id?' selected':'')+'>'+E(t.nome)+'</option>'; }).join('')+'</select></div></div>'
+      +(prof?'':'<label class="escchk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="dstFix"'+(v.fixado?' checked':'')+'> Fixar no topo (fica grande na tela inicial)</label>')
       +'<div class="escf"><span>Imagem (opcional)</span><div class="escrow"><button type="button" class="escbtn2" data-ea="dstimg">'+((ed&&ed.img)||v.imagem?'Trocar imagem':'Enviar cartaz ou foto')+'</button>'+((ed&&ed.img)||v.imagem?'<button type="button" class="esclink" data-ea="dstimg0">tirar imagem</button>':'')+'</div></div>'
       +'<div class="escacts"><button type="button" class="escbtn" data-ea="dstsalvar">'+(v.id?'Salvar alterações':'Publicar no mural')+'</button>'+(v.id?'<button type="button" class="escbtn2" data-ea="dstnovo">Cancelar</button>':'')+'</div></div>';
     return h;
@@ -8655,19 +8661,21 @@ if ('serviceWorker' in navigator) {
     var box=document.getElementById('escDest');
     if(!box){ box=document.createElement('div'); box.id='escDest'; cssDest(); posDest(box);
       box.addEventListener('click',function(e){
+        if(e.target.closest('[data-przab]')){ if(window.bdAbrirPrazos) window.bdAbrirPrazos(); return; }
         var t=e.target.closest('[data-dst]'); if(!t) return; var id=+t.getAttribute('data-dst'), d=destaques.filter(function(x){ return x.id===id; })[0]; if(!d) return;
         if(t.hasAttribute('data-agenda')){ dstAgendar(d); return; }
         if(t.hasAttribute('data-avisos')){ dstAbrirAvisos(d.escola_id); return; }
         destAberto[id]=!destAberto[id]; desenhaDestaques(); });
     }
-    if(!destaques.length){ box.innerHTML=''; box.hidden=true; return; } box.hidden=false;
+    var przBt='<button type="button" class="dstlk" data-przab="1">⏰ Meus prazos ›</button>';
+    if(!destaques.length){ box.innerHTML=przBt; box.hidden=false; posDest(box); return; } box.hidden=false;
     var pri=destaques[0], h='', ab=destAberto[pri.id];
     h+='<div class="dstm"><div class="dsth">📌 Em destaque'+(pri.quando?' · '+dstFalta(pri.quando):'')+'</div><div class="dstc"><div class="dstt">'+E(pri.titulo)+'</div>'
       +(pri.quando?'<div class="dstq">'+dstQuando(pri.quando)+(pri.turma?' · '+E(pri.turma):'')+'</div>':'')
       +(pri.texto?'<div class="dstx'+(ab?'':' curto')+'">'+E(pri.texto)+'</div>':'')+(ab&&pri.imagem?'<img class="dsti" src="'+E(pri.imagem)+'" alt="">':'')
       +'<div class="dstb">'+(pri.quando?dstBotao(pri,'data-dst="'+pri.id+'" data-agenda="1"'):'')
       +((pri.texto&&pri.texto.length>90)||pri.imagem?'<button type="button" data-dst="'+pri.id+'">'+(ab?'Fechar':'Ver detalhes')+'</button>':'')+'</div></div></div>';
-    h+='<button type="button" class="dstlk" data-dst="'+pri.id+'" data-avisos="1">📢 Ver avisos da escola'+(destaques.length>1?' (+'+(destaques.length-1)+' destaque'+(destaques.length>2?'s':'')+')':'')+' ›</button>';
+    h+='<button type="button" class="dstlk" data-dst="'+pri.id+'" data-avisos="1">📢 Ver avisos da escola'+(destaques.length>1?' (+'+(destaques.length-1)+' destaque'+(destaques.length>2?'s':'')+')':'')+' ›</button>'+przBt;
     box.innerHTML=h; posDest(box);
   }
   window.bdDesenhaDestaques=function(l){ if(Array.isArray(l)) destaques=l; desenhaDestaques(); };
@@ -10049,6 +10057,7 @@ if ('serviceWorker' in navigator) {
   function extAluno(m){ return agendaHTML(m,false)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   function extResp(m){ return agendaHTML(m,false)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   function extProf(m){ var h=ldHTML(m)+faleHTML(m);
+    if(window.BD_DEST_PROF) h+=secao('dest','📌 Destaques para as suas turmas',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' publicado'+(destLista[m.escola.id].length===1?'':'s'):'aparecem na tela inicial dos alunos e pais'),destCoordHTML(m));
     h+=secao('xagenda','📅 Agenda das turmas',agendaConta(m),agendaHTML(m,true));
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
     h+=secao('xautz','✍️ Autorizações','passeios e saídas',autzHTML(m));
@@ -10350,6 +10359,7 @@ if ('serviceWorker' in navigator) {
     if(a==='dstag'){ var dg=destaques.filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; if(!dg||!dg.quando) return; dstAgendar(dg); return;
       var qq=new Date(dg.quando), rr=window.bdAgendaAdd?window.bdAgendaAdd({titulo:dg.titulo,data:qq.getFullYear()+'-'+('0'+(qq.getMonth()+1)).slice(-2)+'-'+('0'+qq.getDate()).slice(-2),hora:('0'+qq.getHours()).slice(-2)+':'+('0'+qq.getMinutes()).slice(-2),obs:'Destaque da escola'}):'erro';
       aviso(rr==='ok'?'📅 Guardado na sua agenda pessoal (com aviso 1 hora antes)':(rr==='ja'?'Já está na sua agenda':'Não consegui guardar na agenda')); return; }
+    if(a==='przab'){ if(window.bdAbrirPrazos) window.bdAbrirPrazos(); return; }
     if(a==='dstsalvar'){ destSalvar(m); return; }
     if(a==='dstimg'){ destImagem(m); return; }
     if(a==='dstimg0'){ destEdit=destEdit&&destEdit.escola===m.escola.id?destEdit:{escola:m.escola.id,d:null}; destEdit.img=''; desenhar(); return; }
