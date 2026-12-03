@@ -1960,7 +1960,10 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         if(!Array.isArray(s.aulas)) s.aulas=[]; if(!Array.isArray(s.estudos)) s.estudos=[];
         // 03/12/2026: aula completa (quadro, comentário, imagem, PDF) + 3 materiais de estudo (PDF do professor, texto do professor, resumo da aula do dia)
         var temAula=s.aulas.filter(function(x){ return x&&x.exemplo; })[0], temMat=s.estudos.some(function(x){ return x&&x.exemplo===2; });
-        if(temAula&&temMat) return;   // já tem o exemplo completo
+        // aulas em branco criadas sozinhas ao abrir a matéria ("Aula 03/12/2026" sem nada escrito) saem, para o exemplo aparecer primeiro
+        var nAntes=s.aulas.length;
+        s.aulas=s.aulas.filter(function(x){ return !(x&&!x.exemplo&&/^Aula \d{2}\/\d{2}\/\d{4}$/.test(String(x.title||''))&&!String(x.body||'').replace(/<[^>]*>|&nbsp;|\s/g,'')); });
+        if(temAula&&temMat){ if(s.aulas.length<nAntes) n++; return; }   // já tem o exemplo completo
         var E=function(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
         var img=cadImg(nome,d), t0=Date.now()-(i+1)*86400000, dAula=new Date(t0), dm=('0'+dAula.getDate()).slice(-2)+'/'+('0'+(dAula.getMonth()+1)).slice(-2);
         var prof=s.prof||('Professor(a) de '+nome), nid=function(){ return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); };
@@ -7490,7 +7493,7 @@ if ('serviceWorker' in navigator) {
 /* ===== 🏫 Minha escola: turmas, alunos, responsáveis, professores e coordenação =====
    Dados no Supabase (tabelas escolas/turmas/membros), sempre pelas funções escola_* (SQL em _montagem/turmas-escola.sql). */
 (function(){
-  var box=null, dados=[], sel=0, aberto={}, codPre='';
+  var box=null, dados=[], sel=0, aberto={}, codPre=''; var cadAutoFeito=false;
   var grupos=[], denuncias=[], chat=null, chatTimer=null, exemploOk={}, pendChat=null;
   var avisos=[], avisosEsc=[], avAb=null, avisoTimer=null, pendAviso=null;
   var mats=[], matAb=null, pendMat=null;
@@ -7515,8 +7518,9 @@ if ('serviceWorker' in navigator) {
       reds=Array.isArray(r[8])?r[8]:[]; aulasOn=Array.isArray(r[9])?r[9]:[]; minhasT=Array.isArray(r[10])?r[10]:[]; quadros={}; rkMud={}; xLimpa(); painelR={}; gincs={}; evas={};
       dados=Array.isArray(r[0])?r[0]:[]; carregouVazio=Array.isArray(r[0])&&!r[0].length; try{ mapaPapeis(dados); }catch(_){} grupos=Array.isArray(r[1])?r[1]:[]; avisos=Array.isArray(r[2])?r[2]:[]; if(Array.isArray(r[3])) guardaMats(r[3]); sims=Array.isArray(r[4])?r[4]:[]; relatos=Array.isArray(r[5])?r[5]:[]; if(sel>=dados.length) sel=0;
       if(Array.isArray(r[6])){ marcas=r[6]; aplicarMarca(); } carregaDestaques();
-      try{ if(dados.some(function(x){ return x&&x.escola&&x.escola.modelo; })&&window.bdCadernoExemplo&&!localStorage.getItem('bd_cad_auto2')){ localStorage.setItem('bd_cad_auto2',String(Date.now()));
-        window.bdCadernoExemplo(function(rs){ if(/^ok/.test(String(rs))) aviso('📚 Caderno de exemplo preenchido: abra Matérias para ver as aulas e os materiais'); }); } }catch(_){}
+      // 03/12/2026: escola de exemplo: confere o caderno a cada abertura (depois que a nuvem termina de sincronizar); só acrescenta o que faltar
+      try{ if(dados.some(function(x){ return x&&x.escola&&x.escola.modelo; })&&window.bdCadernoExemplo&&!cadAutoFeito){ cadAutoFeito=true;
+        [8000,30000].forEach(function(ms){ setTimeout(function(){ window.bdCadernoExemplo(function(rs){ if(/^ok/.test(String(rs))) aviso('📚 Caderno de exemplo preenchido: abra Matérias para ver as aulas e os materiais'); }); },ms); }); } }catch(_){}
       termos=Array.isArray(r[7])?r[7]:null;
       var m=atual(); if(m&&m.papel==='aluno') rpc('simulado_saldo').then(function(n){ if(typeof n==='number'){ simSaldo=n; if(!ocupado()) desenhar(); } },function(){}); estudoFilho={}; credFilho={}; denuncias=[]; avisosEsc=[]; filhoRes={}; relatosEsc=[]; acessos={}; relat={}; simProf=null; relDados={}; notasMinhas=null; notasFilho={}; chamPend=null; freqMinha=null; freqFilho={}; usoCfg={}; usoCarrega(false);
       if(!m||m.papel!=='coordenacao') return;
