@@ -1847,7 +1847,24 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(t.offsetParent!==null){ try{ t.focus(); t.select(); }catch(_){} return; }
     var aj=document.getElementById('aulaJump'); if(aj&&aj.offsetParent!==null) aj.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); },350); }
   // 03/12/2026: o caderno (MATÉRIAS) recebe as matérias da escola do aluno: acrescenta uma vez cada (se apagar, não volta) e acerta acentos
-  window.bdCadernoMaterias=function(lista){ try{
+  // 03/12/2026 (v125): matérias repetidas (mesmo nome e ano letivo, criadas em aparelhos diferentes antes da nuvem sincronizar) viram uma só; nada se perde
+  window.bdDedupMaterias=function(){ try{
+    var semA=function(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); };
+    var a=getSubs(), grp={}, ordem=[], tam=function(x){ var n=0; ['aulas','estudos','avals','trabalhos'].forEach(function(k){ n+=(x[k]||[]).length; }); (x.aulas||[]).forEach(function(au){ if(String(au.body||'').replace(/<[^>]*>|&nbsp;|\s/g,'')) n+=100; }); return n; };
+    a.forEach(function(x){ if(!x||x.kind==='agenda'||!semA(x.name)) return; var k=semA(x.name)+'|'+(x.periodo||''); if(!grp[k]){ grp[k]=[]; ordem.push(k); } grp[k].push(x); });
+    var tirar={}, mudou=false;
+    ordem.forEach(function(k){ var g=grp[k]; if(g.length<2) return;
+      var fica=g.slice().sort(function(p,q){ return tam(q)-tam(p); })[0];
+      g.forEach(function(x){ if(x===fica) return; mudou=true; tirar[x.id]=1;
+        ['aulas','estudos','avals','trabalhos'].forEach(function(c){ var ids={}; (fica[c]=fica[c]||[]).forEach(function(it){ if(it) ids[it.id]=1; });
+          (x[c]||[]).forEach(function(it){ if(it&&!ids[it.id]){ fica[c].push(it); ids[it.id]=1; } }); });
+        ['prof','fone','email'].forEach(function(c){ if(!fica[c]&&x[c]) fica[c]=x[c]; }); }); });
+    if(!mudou) return 0;
+    var n=Object.keys(tirar).length; a=a.filter(function(x){ return !(x&&tirar[x.id]); }); saveSubs(a);
+    try{ if(tirar[getActSub()]) setActSub(''); }catch(_){}
+    if(window.bdRenderTree) window.bdRenderTree(); return n;
+  }catch(e){ return 0; } };
+  window.bdCadernoMaterias=function(lista){ try{ window.bdDedupMaterias();
     var semA=function(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); };
     var feitos={}; try{ feitos=JSON.parse(localStorage.getItem('bd_cad_mats')||'{}')||{}; }catch(_){ feitos={}; }
     var a=getSubs(), mudou=false, pers={}, per='';
@@ -1951,7 +1968,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     saveAgenda(ag); return 'ok'; }catch(e){ return 'erro'; } };
   window.bdCadernoExemplo=function(cb){
     cb=cb||function(){};
-    try{
+    try{ window.bdDedupMaterias();
       var semA=function(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); };
       var nomes=Object.keys(CAD_EX);
       if(window.bdCadernoMaterias) window.bdCadernoMaterias(nomes);
@@ -6548,6 +6565,7 @@ if ('serviceWorker' in navigator) {
   function editing(){ var a = document.activeElement; return !!(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))); }
   // mostra o conteudo novo (recarrega a tela), mas nunca no meio de uma digitacao
   function refreshView(force){
+    try{ if(window.bdDedupMaterias) window.bdDedupMaterias(); }catch(e){}
     if(!force && editing()){ cloudStatus('atualizado de outro aparelho'); setTimeout(function(){ cloudStatus(''); }, 4000); return; }
     // sem recarregar o app (antes ele abria, fechava e abria de novo): redesenha a tela atual; se ela não dá para redesenhar (ex.: uma aula aberta), o conteúdo novo aparece na próxima vez que abrir a página
     if(!force){ if(typeof window.bdRefreshTela === 'function') window.bdRefreshTela(); cloudStatus('atualizado de outro aparelho'); setTimeout(function(){ cloudStatus(''); }, 4000); return; }
