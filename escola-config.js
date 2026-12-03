@@ -17,5 +17,5 @@ window.BD_ESC = {
   corSuave: '#e3ebf6',        // fundo clarinho dos botoes (modo claro)
   corSuaveEscura: '#1d2a3a',  // fundo dos botoes no modo escuro
   logo: '',
-  prova: { nome: 'ENEM', data: '' }   // data vazia = sem contagem. Colocar a data do ENEM 2027 (AAAA-MM-DD) quando o Inep publicar o edital
+  prova: { nome: 'ENEM', data: '2027-02-20' }   // data vazia = sem contagem. Colocar a data do ENEM 2027 (AAAA-MM-DD) quando o Inep publicar o edital
 };
