@@ -27,10 +27,10 @@
     return '#' + [16, 8, 0].map(function(sh){ var x = (a >> sh) & 255, y = (b >> sh) & 255; return ('0' + Math.round(x + (y - x) * p).toString(16)).slice(-2); }).join(''); }
   function usaMarca(mk){
     for(var k in ORIG) C[k] = ORIG[k];
-    C.propria = false; C.nomeEscola = '';
+    C.propria = false; C.nomeEscola = ''; C.semNome = false;
     if(!mk) return;
     // 03/12/2026: colégio com logo própria = abertura com a marca do colégio em destaque e o BoraDiploma discreto no rodapé
-    if(mk.logo){ C.propria = true; C.nomeEscola = String(mk.nome || '').trim(); }
+    if(mk.logo){ C.propria = true; C.nomeEscola = String(mk.nome || '').trim(); C.semNome = !!mk.semNome; }
     if(/^#[0-9a-f]{6}$/i.test(mk.cor || '')){ C.cor = mk.cor; C.corEscura = mistura(mk.cor, '#ffffff', .55); C.corSuave = mistura(mk.cor, '#ffffff', .88); C.corSuaveEscura = mistura(mk.cor, '#111111', .78); }
     if(mk.logo) C.logo = mk.logo;
     // o nome da escola de exemplo ("Colégio Modelo...") não aparece embaixo da marca; escola de verdade continua aparecendo
@@ -46,7 +46,7 @@
     [].forEach.call(root.querySelectorAll('.bd-nome:not([data-esc])'), function(e){ e.setAttribute('data-esc', '1'); e.innerHTML = C.marcaHTML + sub; });
     var pr = C.propria && C.nomeEscola, partes = pr ? C.nomeEscola.split(/\s+[-–—|·]\s+/) : [];
     [].forEach.call(root.querySelectorAll('.brandwm:not([data-esc])'), function(e){ e.setAttribute('data-esc', '1');
-      var card = e.closest ? e.closest('.brandcard') : null; if(card) card.classList.toggle('esc-propria', !!pr);
+      var card = e.closest ? e.closest('.brandcard') : null; if(card){ card.classList.toggle('esc-propria', !!pr); card.classList.toggle('esc-sem-nome', !!(pr && C.semNome)); }
       e.innerHTML = pr ? '<span class="esc-tit">' + esc(partes[0]) + '</span>' + (partes.length > 1 ? '<span class="esc-rede">' + esc(partes.slice(1).join(' · ')) + '</span>' : '') + '<span class="esc-traco"></span>'
                        : C.marcaHTML + sub; });
     [].forEach.call(root.querySelectorAll('.brandtag2:not([data-esc])'), function(e){ e.setAttribute('data-esc', '1');
@@ -79,6 +79,7 @@
       + '.esc-tit{display:block;color:#1f1b16}.esc-rede{display:block;font-size:15px;font-weight:600;color:#6b6459;margin-top:4px}'
       + '.esc-traco{display:block;width:48px;height:4px;border-radius:2px;background:var(--accent);margin:12px auto 0}'
       + '.esc-propria .brandtag2{display:none}'
+      + '.esc-sem-nome .brandimg{width:min(190px,46vw)}.esc-sem-nome .esc-tit,.esc-sem-nome .esc-rede{display:none}.esc-sem-nome .brandwm{margin-top:0}'
       + '.esc-rodape{font-family:var(--font-head);font-size:12px;color:#8a8275;margin-top:12px}.esc-rodape b{color:#1f1b16;font-weight:800}.esc-rodape b.esc-dip{color:#b08a3a}'
       + '.esc-prova{margin-top:14px;padding:10px 16px;border-radius:12px;background:var(--accent);color:#fff;font-family:var(--font-head);font-weight:700;font-size:1.05rem;text-align:center}'
       + ':root[data-theme="dark"] .esc-prova{color:#111}'
@@ -87,7 +88,7 @@
   }
   // o app chama quando a coordenação muda a marca (ou a pessoa troca de escola)
   C.aplicarMarca = function(mk){
-    var novo = JSON.stringify(mk ? { nome: mk.nome || '', cor: mk.cor || '', logo: mk.logo || '' } : null), antes = null;
+    var novo = JSON.stringify(mk ? { nome: mk.nome || '', cor: mk.cor || '', logo: mk.logo || '', semNome: !!mk.semNome } : null), antes = null;
     try{ antes = localStorage.getItem('esc_marca') || 'null'; if(mk) localStorage.setItem('esc_marca', novo); else localStorage.removeItem('esc_marca'); }catch(e){}
     if(antes === novo) return;
     usaMarca(mk ? JSON.parse(novo) : null); cores();
@@ -8387,7 +8388,7 @@ if ('serviceWorker' in navigator) {
     var m=atual(), mk=m?marcaDe(m.escola.id):(marcas.filter(function(x){ return x.cor||x.logo; })[0]||marcas[0]);
     var pin=marcas.some(function(x){ return x.exigir_pin; }), sair=marcas.reduce(function(n,x){ var v=+x.sair_min||0; return v>0&&(!n||v<n)?v:n; },0);
     try{ localStorage.setItem('esc_regras',JSON.stringify({pin:pin,sair:sair})); }catch(_){}
-    if(window.BD_ESC&&window.BD_ESC.aplicarMarca) window.BD_ESC.aplicarMarca(mk&&mk.escola_id?{nome:mk.nome,cor:mk.cor||'',logo:mk.logo||''}:null);
+    if(window.BD_ESC&&window.BD_ESC.aplicarMarca) window.BD_ESC.aplicarMarca(mk&&mk.escola_id?{nome:mk.nome,cor:mk.cor||'',logo:mk.logo||'',semNome:mk.logo_nome===false}:null);
     if(pin&&!temPin()&&!travado) pedirCriarPin(true);
   }
   function acessosHTML(m){
@@ -8409,6 +8410,7 @@ if ('serviceWorker' in navigator) {
     var h='<div class="escf"><span>🏫 Nome do colégio</span><div class="escrow"><input id="mkNome" maxlength="80" value="'+E(m.escola.nome||'')+'"><button type="button" class="escbtn2" data-ea="mknome">Salvar nome</button></div></div>'
       +'<div class="escf"><span>🎨 Cor do colégio</span><div class="escrow"><input type="color" id="mkCor" value="'+E(mk.cor||'#1f4e8c')+'"><button type="button" class="escbtn2" data-ea="mkcor">Salvar cor</button>'+(mk.cor?'<button type="button" class="esclink" data-ea="mkcor0">voltar à cor padrão</button>':'')+'</div></div>'
       +'<div class="escf"><span>🖼 Logo do colégio</span><div class="escrow">'+(mk.logo?'<img src="'+E(mk.logo)+'" alt="Logo" class="esclogo">':'')+'<button type="button" class="escbtn2" data-ea="mklogo">'+(mk.logo?'Trocar logo':'Enviar logo')+'</button>'+(mk.logo?'<button type="button" class="esclink" data-ea="mklogo0">tirar logo</button>':'')+'</div>'
+      +(mk.logo?'<label class="escchk" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="mkLogoNome"'+(mk.logo_nome===false?'':' checked')+'> Mostrar o nome do colégio embaixo da logo na abertura <span class="escdim">(desmarque se a logo já tem o nome escrito)</span></label>':'')
       +'<small class="escdim">A cor e o logo aparecem no app de todos os alunos, responsáveis e professores da escola.</small></div>'
       +'<div class="escf escflin"><label class="escsw"><input type="checkbox" data-ea="mkpin"'+(mk.exigir_pin?' checked':'')+'><span></span></label><span><b>🔒 Exigir PIN ou digital ao abrir o app</b><small class="escdim">Todo mundo da escola cria um PIN de 4 números (ou usa a digital) no aparelho. Protege as conversas se alguém pegar o celular.</small></span></div>'
       +campo('⏱ Sair sozinho depois de parado','<select id="mkSair">'+opts([['0','Nunca'],['15','15 minutos'],['30','30 minutos'],['60','1 hora'],['240','4 horas'],['1440','1 dia']],String(mk.sair_min||0))+'</select><small class="escdim">Se ninguém mexer no app por esse tempo, a conta sai e é preciso entrar de novo. Bom para computador compartilhado.</small>');
@@ -10091,7 +10093,7 @@ if ('serviceWorker' in navigator) {
 
   window.bdEscola={ abrir:function(el,modo){ if(!focoNovo) foco=null; focoNovo=false; modoRel=modo==='rel'; if(box!==el){ box=el; box.addEventListener('click',clique);
     box.addEventListener('input',function(e){ if(chamAb&&(e.target.id==='chCont'||e.target.id==='chObs')){ chamAb[e.target.id==='chCont'?'cont':'obs']=e.target.value; chamAb.dmudou=true; } });
-    box.addEventListener('change',function(e){ if(e.target.hasAttribute&&e.target.hasAttribute('data-gfoto')){ gabFoto(e.target); return; } if(e.target.id==='qhPer'){ var mq=atual(); if(mq) quadroCarrega(mq,e.target.value); return; } if(e.target.id==='rkDias'){ var mr=atual(); if(mr) rkCarrega(mr,+e.target.value); return; } if(e.target.id==='agTur'){ agTur=e.target.value; desenhar(); return; } if(e.target.id==='evDias'){ evDias=+e.target.value||30; desenhar(); return; } if(e.target.id==='xCIni'||e.target.id==='xCFim'){ var mh=atual(), ini=box.querySelector('#xCIni').value, fim=box.querySelector('#xCFim').value; if(!ini||!fim) return; if(fim<=ini){ aviso('O fim precisa ser depois do início.'); return; }
+    box.addEventListener('change',function(e){ if(e.target.hasAttribute&&e.target.hasAttribute('data-gfoto')){ gabFoto(e.target); return; } if(e.target.id==='mkLogoNome'){ salvarMarca({logo_nome:!!e.target.checked}, e.target.checked?'O nome aparece embaixo da logo':'Só a logo na abertura'); return; } if(e.target.id==='qhPer'){ var mq=atual(); if(mq) quadroCarrega(mq,e.target.value); return; } if(e.target.id==='rkDias'){ var mr=atual(); if(mr) rkCarrega(mr,+e.target.value); return; } if(e.target.id==='agTur'){ agTur=e.target.value; desenhar(); return; } if(e.target.id==='evDias'){ evDias=+e.target.value||30; desenhar(); return; } if(e.target.id==='xCIni'||e.target.id==='xCFim'){ var mh=atual(), ini=box.querySelector('#xCIni').value, fim=box.querySelector('#xCFim').value; if(!ini||!fim) return; if(fim<=ini){ aviso('O fim precisa ser depois do início.'); return; }
       rpc('escola_opcoes_salvar',{p_escola:mh.escola.id,p:{conversa_ini:ini,conversa_fim:fim}}).then(function(){ aviso('Salvo: conversas das '+hTxt(ini)+' às '+hTxt(fim)); xLimpa(); desenhar(); },function(er){ aviso(novErro(er)); }); return; }
     if(e.target.id==='xQLim'){ var mx=atual(), lv=+e.target.value; rpc('escola_opcoes_salvar',{p_escola:mx.escola.id,p:{queda_limite:lv}}).then(function(){ aviso('Salvo: aviso a partir de '+String(lv).replace('.',',')+' ponto'); xLimpa(); desenhar(); },function(er){ aviso(novErro(er)); }); return; } if(e.target.id==='qhNT'||e.target.id==='qhNC'){ var mq2=atual(), vq=+e.target.value; rpc('quadro_config',{p_escola:mq2.escola.id,p_on:null,p_turma:e.target.id==='qhNT'?vq:null,p_colegio:e.target.id==='qhNC'?vq:null}).then(function(){ aviso('Salvo: '+vq+' primeiros '+(e.target.id==='qhNT'?'de cada turma':'do colégio')); quadros={}; desenhar(); },function(er){ aviso(novErro(er)); }); return; } if(chamAb&&/^ch(Mat|Dia|Aula)$/.test(e.target.id)){ var cv=e.target.value.trim();
         if(e.target.id==='chMat'&&(!cv||cv===chamAb.materia)) return;
