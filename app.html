@@ -5099,7 +5099,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   // ---- alerta de prazos (ao abrir) ----
   function fmtBR(v){ var p=String(v).split('-'); return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):v; }
   function daysUntil(v){ var p=String(v).split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); var t=new Date(); t.setHours(0,0,0,0); d.setHours(0,0,0,0); return Math.round((d-t)/86400000); }
-  var prazoFechado=false;
+  var prazoFechado=false, przFiltro='tudo';
   function checkPrazos(atualiza,forcar){
     if(!prazoModal)return;
     if(atualiza&&prazoFechado) return;   // a pessoa já fechou o aviso: não abre de novo
@@ -5123,40 +5123,44 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
           dtx=('0'+dd.getDate()).slice(-2)+'/'+('0'+(dd.getMonth()+1)).slice(-2)+((dd.getHours()||dd.getMinutes())?' · '+dd.getHours()+'h'+(dd.getMinutes()?('0'+dd.getMinutes()).slice(-2):''):''); }
         var info=[dtx, x.p?(x.an||'professor'):'', x.tu||''].filter(Boolean).join(' · ');
         return '<div class="prz przdst'+(du!==null&&du<=3?' soon':'')+'" data-avesc="'+esc(x.e||'')+'"><div>'+ic+' '+esc(x.t)+'<small>'+esc(info||'aviso da escola')+' · toque para ver</small></div><div class="pwhen">'+(du===null?'':quando(du))+'</div></div>'; };
-    // 📌 destaques da escola
-    h+=sec('📌 Destaques da escola')+(dEsc.length?dEsc.map(function(x){ return linhaDst(x,'📌'); }).join(''):vazio('Nenhum destaque no momento.'));
-    // 📢 avisos da escola (os mais recentes)
-    h+=sec('📢 Avisos da escola','avisos');
-    if(avl.length) avl.forEach(function(a){ var dd=a.em?new Date(a.em):null;
-        h+='<div class="prz przav'+(a.n?' przn':'')+'" data-avesc="'+esc(a.e||'')+'"><div>📢 '+esc(a.t)+'<small>'+(dd?('0'+dd.getDate()).slice(-2)+'/'+('0'+(dd.getMonth()+1)).slice(-2)+' · ':'')+'toque para ler</small></div><div class="pwhen">'+(a.n?'novo':'')+'</div></div>'; });
-    else if(pe.a&&pe.a.n) h+='<div class="prz przav przn" data-avesc="'+esc(pe.a.e||'')+'"><div>📢 '+pe.a.n+' aviso'+(pe.a.n===1?' novo':'s novos')+' da escola<small>'+esc(pe.a.t||'')+' · toque para ler</small></div><div class="pwhen">novo</div></div>';
-    else h+=vazio('Nenhum aviso da escola.');
-    // 🧑‍🏫 avisos dos professores (destaques publicados pelos professores para a turma)
-    h+=sec('🧑‍🏫 Avisos dos professores')+(dProf.length?dProf.map(function(x){ return linhaDst(x,'🧑‍🏫'); }).join(''):vazio('Nenhum aviso dos professores no momento.'));
-    // 📝 tarefas da escola (pendentes primeiro)
-    h+=sec('📝 Tarefas da escola','tarefas');
-    if(tfs.length) tfs.forEach(function(x){ var du=x.pz?daysUntil(x.pz):null;
-        h+='<div class="prz przav'+(!x.ok&&du!==null&&du<=3?' soon':'')+'" data-ir="tarefas"><div>📝 '+esc(x.mt?x.mt+' · ':'')+esc(x.t)+'<small>'+(x.pz?'entrega até '+fmtBR(x.pz)+' · ':'')+(x.ok?'✔ entregue':(du!==null&&du<0?'⚠️ atrasada':'pendente'))+'</small></div><div class="pwhen">'+(x.ok||du===null?'':(du<0?'atrasada':quando(du)))+'</div></div>'; });
-    else h+=vazio('Nenhuma tarefa no momento.');
-    // 📅 agenda da turma (o que a escola marcou) e 📒 o que o aluno anotou no caderno
-    var agL=list.filter(function(x){ return x.escola; }), meus=list.filter(function(x){ return !x.escola; });
-    h+=sec('📅 Agenda da turma','agenda');
-    if(agL.length) agL.forEach(function(x){ h+='<div class="prz przav'+(x.du<=3?' soon':'')+'" data-ir="agenda"><div>'+esc(x.sub.replace(/^🏫\s*/,''))+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'; });
-    else h+=vazio('Nada marcado pela escola nos próximos 30 dias.');
-    h+=sec('📒 Meus prazos');
-    if(meus.length) meus.forEach(function(x){ h+='<div class="prz'+(x.du<=3?' soon':'')+'"><div>'+esc(x.sub)+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'; });
-    else h+=vazio('Nenhum prazo anotado no seu caderno. 🎉');
-    if(!document.getElementById('przCss')){ var st=document.createElement('style'); st.id='przCss'; st.textContent='.przsec{display:flex;align-items:center;gap:8px}.przir{margin-left:auto;background:none;border:0;color:var(--accent);font:600 .78rem inherit;text-transform:none;letter-spacing:0;cursor:pointer;padding:2px 0}.przvz{padding:6px 2px 2px;opacity:.7;font-size:.88rem}.prz.przav{cursor:pointer}.prz.przn .pwhen{color:var(--accent);font-weight:700}.przsec{font:700 .74rem var(--font-head,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 2px;padding-top:4px}.przsec:first-child{margin-top:0}.prz.przdst{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding-left:8px;padding-right:8px;cursor:pointer}'; document.head.appendChild(st); }
+    // 03/12/2026: em cima os avisos (escola e professores, sem data); embaixo TUDO numa lista única por data; botões filtram pela origem
+    var F=przFiltro, ve=function(o){ return F==='tudo'||F===o; };
+    var FL=[['tudo','Tudo'],['escola','🏫 Escola'],['prof','🧑‍🏫 Professores'],['tarefa','📝 Tarefas'],['agenda','📅 Agenda'],['meu','📒 Meus']];
+    h+='<div class="przfil">'+FL.map(function(f){ return '<button type="button" data-f="'+f[0]+'"'+(F===f[0]?' class="on"':'')+'>'+f[1]+'</button>'; }).join('')+'</div>';
+    // 1ª camada: avisos da escola e dos professores (os que não têm data ficam sempre aqui, em destaque)
+    if(ve('escola')){ h+=sec('📢 Avisos da escola','avisos'); var n1=0;
+      dEsc.filter(function(x){ return !x.q; }).forEach(function(x){ h+=linhaDst(x,'📌'); n1++; });
+      avl.forEach(function(a){ var dd=a.em?new Date(a.em):null; n1++;
+        h+='<div class="prz przav'+(a.n?' przn':'')+'" data-avesc="'+esc(a.e||'')+'"><div>📢 '+esc(a.t)+'<small>'+(dd?'enviado em '+('0'+dd.getDate()).slice(-2)+'/'+('0'+(dd.getMonth()+1)).slice(-2)+' · ':'')+'toque para ler</small></div><div class="pwhen">'+(a.n?'novo':'')+'</div></div>'; });
+      if(!avl.length&&pe.a&&pe.a.n){ n1++; h+='<div class="prz przav przn" data-avesc="'+esc(pe.a.e||'')+'"><div>📢 '+pe.a.n+' aviso'+(pe.a.n===1?' novo':'s novos')+' da escola<small>'+esc(pe.a.t||'')+' · toque para ler</small></div><div class="pwhen">novo</div></div>'; }
+      if(!n1) h+=vazio('Nenhum aviso da escola.'); }
+    if(ve('prof')){ var dp0=dProf.filter(function(x){ return !x.q; });
+      h+=sec('🧑‍🏫 Avisos dos professores')+(dp0.length?dp0.map(function(x){ return linhaDst(x,'🧑‍🏫'); }).join(''):vazio('Nenhum aviso dos professores sem data.')); }
+    // 2ª camada: lista única por data
+    var tl=[], dDe=function(q){ var dd=new Date(q), t=new Date(); t.setHours(0,0,0,0); var d0=new Date(dd); d0.setHours(0,0,0,0); return Math.round((d0-t)/86400000); };
+    if(ve('escola')) dEsc.filter(function(x){ return x.q; }).forEach(function(x){ tl.push({du:dDe(x.q),k:x.q,h:linhaDst(x,'📌')}); });
+    if(ve('prof')) dProf.filter(function(x){ return x.q; }).forEach(function(x){ tl.push({du:dDe(x.q),k:x.q,h:linhaDst(x,'🧑‍🏫')}); });
+    if(ve('tarefa')) tfs.filter(function(x){ return !x.ok; }).forEach(function(x){ var du=x.pz?daysUntil(x.pz):null;
+      tl.push({du:du,k:x.pz||'',h:'<div class="prz przav'+(du!==null&&du<=3?' soon':'')+'" data-ir="tarefas"><div>📝 '+esc(x.mt?x.mt+' · ':'')+esc(x.t)+'<small>Tarefa'+(x.pz?' · entrega até '+fmtBR(x.pz):'')+(du!==null&&du<0?' · ⚠️ atrasada':' · pendente')+'</small></div><div class="pwhen">'+(du===null?'':(du<0?'atrasada':quando(du)))+'</div></div>'}); });
+    list.forEach(function(x){ if(x.escola?!ve('agenda'):!ve('meu')) return;
+      tl.push({du:x.du,k:x.date,h:x.escola?'<div class="prz przav'+(x.du<=3?' soon':'')+'" data-ir="agenda"><div>📅 '+esc(x.sub.replace(/^🏫\s*/,''))+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'
+        :'<div class="prz'+(x.du<=3?' soon':'')+'"><div>📒 '+esc(x.sub)+'<small>Meu prazo · '+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'}); });
+    tl.sort(function(a,b){ var x=a.du===null?99999:a.du, y=b.du===null?99999:b.du; return x-y||String(a.k).localeCompare(String(b.k)); });
+    var grp=function(du){ return du===null?'Sem data':(du<0?'⚠️ Atrasados':(du===0?'Hoje':(du===1?'Amanhã':(du<=7?'Próximos 7 dias':'Mais adiante')))); };
+    h+=sec('🗓️ Tudo por data');
+    if(tl.length){ var g0=''; tl.forEach(function(x){ var g=grp(x.du); if(g!==g0){ h+='<div class="przdia">'+g+'</div>'; g0=g; } h+=x.h; }); }
+    else h+=vazio(F==='tudo'?'Nada marcado nos próximos dias. 🎉':'Nada desta origem nos próximos dias.');
+    if(!document.getElementById('przCss')){ var st=document.createElement('style'); st.id='przCss'; st.textContent='.przfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.przfil button{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:4px 10px;font:600 .8rem inherit;cursor:pointer}.przfil button.on{background:var(--accent);color:#fff}.przdia{font-weight:700;font-size:.82rem;margin:10px 0 2px;opacity:.85}.przsec{display:flex;align-items:center;gap:8px}.przir{margin-left:auto;background:none;border:0;color:var(--accent);font:600 .78rem inherit;text-transform:none;letter-spacing:0;cursor:pointer;padding:2px 0}.przvz{padding:6px 2px 2px;opacity:.7;font-size:.88rem}.prz.przav{cursor:pointer}.prz.przn .pwhen{color:var(--accent);font-weight:700}.przsec{font:700 .74rem var(--font-head,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 2px;padding-top:4px}.przsec:first-child{margin-top:0}.prz.przdst{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding-left:8px;padding-right:8px;cursor:pointer}'; document.head.appendChild(st); }
     if(atualiza&&!prazoModal.hidden){ prazoBody.innerHTML=h; return; }
     prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(!document.querySelector('.esctrava')){ if(document.activeElement) document.activeElement.blur(); prazoClose.focus(); } }catch(e){}
   }
   if(prazoClose) prazoClose.addEventListener('click',function(){ prazoModal.hidden=true; prazoFechado=true; });
-  if(prazoBody) prazoBody.addEventListener('click',function(e){ var ir=e.target.closest('[data-ir]'); if(ir){ prazoModal.hidden=true; prazoFechado=true; if(window.bdIrParte) window.bdIrParte(ir.getAttribute('data-ir')); return; } var r=e.target.closest('[data-avesc]'); if(!r) return; prazoModal.hidden=true; prazoFechado=true; if(window.bdDstAbrirAvisos) window.bdDstAbrirAvisos(r.getAttribute('data-avesc')); });
+  if(prazoBody) prazoBody.addEventListener('click',function(e){ var bf=e.target.closest('[data-f]'); if(bf){ przFiltro=bf.getAttribute('data-f'); var y=prazoBody.scrollTop; checkPrazos(true,true); prazoBody.scrollTop=0; return; } var ir=e.target.closest('[data-ir]'); if(ir){ prazoModal.hidden=true; prazoFechado=true; if(window.bdIrParte) window.bdIrParte(ir.getAttribute('data-ir')); return; } var r=e.target.closest('[data-avesc]'); if(!r) return; prazoModal.hidden=true; prazoFechado=true; if(window.bdDstAbrirAvisos) window.bdDstAbrirAvisos(r.getAttribute('data-avesc')); });
   document.addEventListener('keydown',function(e){ if(prazoModal && !prazoModal.hidden && (e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); e.stopPropagation(); prazoModal.hidden=true; prazoFechado=true; } },true);
   if(prazoModal) prazoModal.addEventListener('click',function(e){ if(e.target===prazoModal){ prazoModal.hidden=true; prazoFechado=true; } });
   window.bdCheckPrazos=checkPrazos;
   // 03/12/2026: o aluno reabre o quadro de prazos depois de fechar (botão ⏰ Meus prazos)
-  window.bdAbrirPrazos=function(){ prazoFechado=false; checkPrazos(false,true); };
+  window.bdAbrirPrazos=function(){ prazoFechado=false; przFiltro='tudo'; checkPrazos(false,true); };
 
   // ---- seletor de código em sanfona (página da aula) ----
   var insPick=document.getElementById('insPick'), insPanel=document.getElementById('insPanel');
