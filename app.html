@@ -1537,12 +1537,13 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ordP.forEach(function(p,i){ var kids=grp[p];
         kids.push({label:'＋ Nova matéria', act:'newsub:'+encodeURIComponent(p).replace(/:/g,'%3A'), vz:''});
         kids.push({label:'↔ Mudar matéria de ano letivo', act:'mudaper:'+encodeURIComponent(p).replace(/:/g,'%3A'), vz:''});
-        if(i===ordP.length-1) kids.push({label:'＋ Novo ano letivo', act:'newper', vz:''});
+        if(i===ordP.length-1){ kids.push({label:'＋ Novo ano letivo', act:'newper', vz:''}); kids.push({label:'📚 Preencher com exemplos', act:'cadex', vz:''}); }
         perKids.push({label:p?('📆 '+perCurto(p)):'📆 Matérias sem ano letivo', children:kids, vz:p?('Abrir '+p):''}); });
       t.push({label:'Ano letivo', children:perKids, vz:'Abrir matérias'});
     } else {
       matKids.push({label:'＋ Nova matéria', act:'newsub', vz:'Nova matéria (nome da matéria)'});
       matKids.push({label:'＋ Novo ano letivo', act:'newper', vz:''});
+      matKids.push({label:'📚 Preencher com exemplos', act:'cadex', vz:''});
       t.push({label:'Matérias', children:matKids, vz:'Abrir matérias'});
     }
     var pk=[{label:'Todas as matérias', act:'prazos', vz:'Abrir painel de prazos de todas as matérias'}];
@@ -1739,6 +1740,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(act==='agenda'){ openAgenda(); return; }
     if(act==='site'){ openFacSite(); return; }
     if(act==='matdir'){ window.open(MAT_DIR,'_blank'); return; }
+    if(act==='cadex'){ window.bdCadernoExemplo(function(r){ r=String(r||''); if(window.bdRenderTree) window.bdRenderTree();
+        alert(/^ok/.test(r)?'Pronto! Em cada matéria entrou uma aula de exemplo (quadro, comentário, imagem e PDF) e 3 materiais de estudo (PDF do professor, texto do professor e resumo da aula). Abra a matéria e veja em Aulas e em Material de Estudo.':(/já estava/.test(r)?'As aulas e os materiais de exemplo já estão em todas as matérias. Abra a matéria e veja em Aulas e em Material de Estudo.':r)); }); return; }
     if(act==='newsub'){ var nm0=pedeNomeMateria(); if(nm0===null) return; var o=newSubject(); nomeiaMateria(o.id,nm0); openSubject(o.id); return; }
     if(act==='simulado'){ abrirSimulados(); return; }
     if(act==='sugestao'){ openExtra('view-sug','Sugerir melhoria'); if(window.bdSugAbrir) window.bdSugAbrir(); return; }
@@ -2025,7 +2028,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   }
   function renderSubjects(){
     var a=getSubs();
-    var h='<div class="rowbtns"><button class="act" id="btnNewSub">＋ Nova matéria</button>'+
+    var h='<div class="rowbtns"><button class="act" id="btnNewSub">＋ Nova matéria</button><button class="notesbtn" id="btnCadEx">📚 Preencher com exemplos</button>'+
           (a.length?'<button class="notesbtn" id="btnLevar">📦 Levar meus estudos</button>':'')+
           (a.length?'<button class="notesbtn" id="btnExport">⬇ Baixar backup</button>':'')+
           '<label class="notesbtn" style="cursor:pointer">⬆ Restaurar backup<input type="file" id="fileImport" accept="application/json,.json" style="display:none"></label>'+
@@ -2039,6 +2042,9 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     notesBody.innerHTML=h;
     var bn=document.getElementById('btnNewSub'); if(bn) bn.addEventListener('click',function(){ var o=newSubject(); openSubject(o.id); });
     var bc=document.getElementById('btnLevar'); if(bc) bc.addEventListener('click',function(){ levarEstudos(); });
+    var bx=document.getElementById('btnCadEx'); if(bx) bx.addEventListener('click',function(){ bx.disabled=true; bx.textContent='Preenchendo…';
+      window.bdCadernoExemplo(function(r){ r=String(r||''); renderSubjects(); if(window.bdRenderTree) window.bdRenderTree();
+        alert(/^ok/.test(r)?'Pronto! Em cada matéria entrou uma aula de exemplo (quadro, comentário, imagem e PDF) e 3 materiais de estudo (PDF do professor, texto do professor e resumo da aula).':(/já estava/.test(r)?'As aulas e os materiais de exemplo já estão em todas as matérias. Abra uma matéria e veja em "Ir para aula" e em "Material de Estudo".':r)); }); });
     var be=document.getElementById('btnExport'); if(be) be.addEventListener('click',exportBackup);
     var fi=document.getElementById('fileImport'); if(fi) fi.addEventListener('change',function(){ if(fi.files&&fi.files[0]) importBackup(fi.files[0]); fi.value=''; });
     [].slice.call(notesBody.querySelectorAll('.subopen')).forEach(function(b){ b.addEventListener('click',function(){ openSubject(b.dataset.id); }); });
