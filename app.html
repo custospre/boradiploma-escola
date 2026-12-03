@@ -4756,9 +4756,9 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var _nm=function(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); };
     var escIt=[];
     try{ (JSON.parse(localStorage.getItem('bd_agenda_turma')||'[]')||[]).forEach(function(x){ if(!x||!x.data||_du(x.data)<-30) return;
-      escIt.push({mat:x.materia||'',label:(x.rot?x.rot+': ':'')+(x.titulo||''),date:x.data,g:x.tipo==='trabalho'?'t':(['prova','recuperacao','simulado'].indexOf(x.tipo)>=0?'a':'o')}); }); }catch(_){}
+      escIt.push({mat:x.materia||'',label:(x.titulo||''),date:x.data,g:x.tipo==='trabalho'?'t':(['prova','recuperacao','simulado'].indexOf(x.tipo)>=0?'a':'o')}); }); }catch(_){}
     try{ ((JSON.parse(localStorage.getItem('bd_prazos_escola')||'null')||{}).tf||[]).forEach(function(x){ if(!x||!x.pz||_du(x.pz)<-30) return;
-      escIt.push({mat:x.mt||'',label:'📝 Tarefa: '+(x.t||''),date:x.pz,g:'t',ok:x.ok}); }); }catch(_){}
+      escIt.push({mat:x.mt||'',label:(x.t||''),date:x.pz,g:'t',ok:x.ok}); }); }catch(_){}
     var _vz={}; escIt=escIt.filter(function(x){ var k=x.mat+'|'+x.label+'|'+x.date; if(_vz[k]) return false; _vz[k]=1; return true; });
     var escDe=function(s){ return escIt.filter(function(x){ return x.mat&&_nm(x.mat)===_nm(s.name); }); };
     if(!prazosSub){ var semM=escIt.filter(function(x){ return !x.mat||!subs.some(function(s){ return _nm(s.name)===_nm(x.mat); }); });
@@ -5119,15 +5119,15 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   // ---- alerta de prazos (ao abrir) ----
   function fmtBR(v){ var p=String(v).split('-'); return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):v; }
   function daysUntil(v){ var p=String(v).split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); var t=new Date(); t.setHours(0,0,0,0); d.setHours(0,0,0,0); return Math.round((d-t)/86400000); }
-  var prazoFechado=false, przFiltro='tudo';
+  var prazoFechado=false, przFiltro='tudo', przMat='', przAb={};
   function checkPrazos(atualiza,forcar){
     if(!prazoModal)return;
     if(atualiza&&prazoFechado) return;   // a pessoa já fechou o aviso: não abre de novo
     var subs=getSubs(), list=[];
-    subs.forEach(function(s){ (s.avals||[]).concat(s.trabalhos||[]).forEach(function(it){ if(!it.date || it.entregue)return; var du=daysUntil(it.date); if(du>=0) list.push({sub:s.name||'(matéria)',label:it.label,date:it.date,du:du}); }); });
+    subs.forEach(function(s){ (s.avals||[]).concat(s.trabalhos||[]).forEach(function(it){ if(!it.date || it.entregue)return; var du=daysUntil(it.date); if(du>=0) list.push({sub:s.name||'(matéria)',label:it.label,date:it.date,du:du,mat:s.name||''}); }); });
     // 📅 o que a escola marcou na Agenda da turma (guardado quando o app busca a agenda)
     var ag=[]; try{ ag=JSON.parse(localStorage.getItem('bd_agenda_turma')||'[]')||[]; }catch(_){}
-    ag.forEach(function(x){ if(!x||!x.data) return; var du=daysUntil(x.data); if(du>=0&&du<=30) list.push({sub:'🏫 '+(x.materia||x.turma||'Escola'),label:(x.rot||'')+': '+x.titulo+(x.hora?' · '+x.hora:''),date:x.data,du:du,escola:1}); });
+    ag.forEach(function(x){ if(!x||!x.data) return; var du=daysUntil(x.data); if(du>=0&&du<=30) list.push({sub:'🏫 '+(x.materia||x.turma||'Escola'),label:x.titulo||'',date:x.data,du:du,escola:1,mat:x.materia||''}); });
     // destaques e avisos novos da escola (guardados pela parte da escola)
     var pe={d:[],a:{n:0}}; try{ pe=JSON.parse(localStorage.getItem('bd_prazos_escola')||'null')||pe; }catch(_){}
     var dst=(pe.d||[]).filter(function(x){ if(!x.q) return true; var dd=new Date(x.q), t=new Date(); t.setHours(0,0,0,0); dd.setHours(0,0,0,0); return dd>=t; });
@@ -5143,44 +5143,48 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
           dtx=('0'+dd.getDate()).slice(-2)+'/'+('0'+(dd.getMonth()+1)).slice(-2)+((dd.getHours()||dd.getMinutes())?' · '+dd.getHours()+'h'+(dd.getMinutes()?('0'+dd.getMinutes()).slice(-2):''):''); }
         var info=[dtx, x.p?(x.an||'professor'):'', x.tu||''].filter(Boolean).join(' · ');
         return '<div class="prz przdst'+(du!==null&&du<=3?' soon':'')+'" data-avesc="'+esc(x.e||'')+'"><div>'+ic+' '+esc(x.t)+'<small>'+esc(info||'aviso da escola')+' · toque para ver</small></div><div class="pwhen">'+(du===null?'':quando(du))+'</div></div>'; };
-    // 03/12/2026: em cima os avisos (escola e professores, sem data); embaixo TUDO numa lista única por data; botões filtram pela origem
-    var F=przFiltro, ve=function(o){ return F==='tudo'||F===o; };
-    var FL=[['tudo','Tudo'],['escola','🏫 Escola'],['prof','🧑‍🏫 Professores'],['tarefa','📝 Tarefas'],['agenda','📅 Agenda'],['meu','📒 Meus']];
-    h+='<div class="przfil">'+FL.map(function(f){ return '<button type="button" data-f="'+f[0]+'"'+(F===f[0]?' class="on"':'')+'>'+f[1]+'</button>'; }).join('')+'</div>';
-    // 1ª camada: avisos da escola e dos professores (os que não têm data ficam sempre aqui, em destaque)
-    if(ve('escola')){ h+=sec('📢 Avisos da escola','avisos'); var n1=0;
-      dEsc.filter(function(x){ return !x.q; }).forEach(function(x){ h+=linhaDst(x,'📌'); n1++; });
-      avl.forEach(function(a){ var dd=a.em?new Date(a.em):null; n1++;
-        h+='<div class="prz przav'+(a.n?' przn':'')+'" data-avesc="'+esc(a.e||'')+'"><div>📢 '+esc(a.t)+'<small>'+(dd?'enviado em '+('0'+dd.getDate()).slice(-2)+'/'+('0'+(dd.getMonth()+1)).slice(-2)+' · ':'')+'toque para ler</small></div><div class="pwhen">'+(a.n?'novo':'')+'</div></div>'; });
-      if(!avl.length&&pe.a&&pe.a.n){ n1++; h+='<div class="prz przav przn" data-avesc="'+esc(pe.a.e||'')+'"><div>📢 '+pe.a.n+' aviso'+(pe.a.n===1?' novo':'s novos')+' da escola<small>'+esc(pe.a.t||'')+' · toque para ler</small></div><div class="pwhen">novo</div></div>'; }
-      if(!n1) h+=vazio('Nenhum aviso da escola.'); }
-    if(ve('prof')){ var dp0=dProf.filter(function(x){ return !x.q; });
-      h+=sec('🧑‍🏫 Avisos dos professores')+(dp0.length?dp0.map(function(x){ return linhaDst(x,'🧑‍🏫'); }).join(''):vazio('Nenhum aviso dos professores sem data.')); }
-    // 2ª camada: lista única por data
+    // 03/12/2026: em cima os avisos (escola e professores, sem data); embaixo TODOS numa lista única por data; botões filtram pela origem e pela matéria
+    var F=przFiltro, ve=function(o){ return F==='tudo'||F===o; }, _n=function(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); };
+    var FL=[['tudo','Todos'],['escola','🏫 Escola'],['prof','🧑‍🏫 Professores'],['tarefa','📝 Tarefas'],['agenda','📅 Agenda'],['meu','📒 Meus']];
+    var mats0={}; list.forEach(function(x){ if(x.mat) mats0[_n(x.mat)]=x.mat; }); tfs.forEach(function(x){ if(x.mt) mats0[_n(x.mt)]=x.mt; });
+    var matL=Object.keys(mats0).sort().map(function(k){ return mats0[k]; }); if(przMat&&!mats0[_n(przMat)]) przMat='';
+    var vm=function(m){ return !przMat||_n(m)===_n(przMat); };
+    h+='<div class="przfil">'+FL.map(function(f){ return '<button type="button" data-f="'+f[0]+'"'+(F===f[0]?' class="on"':'')+'>'+f[1]+'</button>'; }).join('')
+      +(matL.length?'<select data-fm aria-label="Filtrar por matéria"><option value="">📚 Todas as matérias</option>'+matL.map(function(m){ return '<option'+(_n(m)===_n(przMat)?' selected':'')+'>'+esc(m)+'</option>'; }).join('')+'</select>':'')+'</div>';
+    var grupo=function(k,tit,n,ir,html,abre){ var ab=przAb[k]===undefined?abre:przAb[k];
+      return '<div class="przgrp'+(ab?' open':'')+'" data-g="'+k+'"><div class="przsec"><button type="button" class="przsa" data-sa="'+k+'"><span class="przcar">▶</span>'+tit+' <span class="przcnt">'+n+'</span></button>'+(ir?'<button type="button" class="przir" data-ir="'+ir+'">ver tudo ›</button>':'')+'</div><div class="przgb">'+html+'</div></div>'; };
+    // 1ª camada: avisos da escola e dos professores (os que não têm data ficam sempre aqui, em destaque); somem quando se escolhe uma matéria
+    if(ve('escola')&&!przMat){ var hA='', n1=0, nv1=0;
+      dEsc.filter(function(x){ return !x.q; }).forEach(function(x){ hA+=linhaDst(x,'📌'); n1++; });
+      avl.forEach(function(a){ var dd=a.em?new Date(a.em):null; n1++; if(a.n) nv1++;
+        hA+='<div class="prz przav'+(a.n?' przn':'')+'" data-avesc="'+esc(a.e||'')+'"><div>📢 '+esc(a.t)+'<small>'+(dd?'enviado em '+('0'+dd.getDate()).slice(-2)+'/'+('0'+(dd.getMonth()+1)).slice(-2)+' · ':'')+'toque para ler</small></div><div class="pwhen">'+(a.n?'novo':'')+'</div></div>'; });
+      if(!avl.length&&pe.a&&pe.a.n){ n1++; nv1++; hA+='<div class="prz przav przn" data-avesc="'+esc(pe.a.e||'')+'"><div>📢 '+pe.a.n+' aviso'+(pe.a.n===1?' novo':'s novos')+' da escola<small>'+esc(pe.a.t||'')+' · toque para ler</small></div><div class="pwhen">novo</div></div>'; }
+      h+=grupo('escola','📢 Avisos da escola',nv1?nv1+' novo'+(nv1===1?'':'s'):n1,'avisos',hA||vazio('Nenhum aviso da escola.'),F==='escola'||nv1>0); }
+    if(ve('prof')&&!przMat){ var dp0=dProf.filter(function(x){ return !x.q; });
+      h+=grupo('prof','🧑‍🏫 Avisos dos professores',dp0.length,'',dp0.length?dp0.map(function(x){ return linhaDst(x,'🧑‍🏫'); }).join(''):vazio('Nenhum aviso dos professores sem data.'),F==='prof'||dp0.length>0); }
+    // 2ª camada: todos numa lista única, na sequência das datas
     var tl=[], dDe=function(q){ var dd=new Date(q), t=new Date(); t.setHours(0,0,0,0); var d0=new Date(dd); d0.setHours(0,0,0,0); return Math.round((d0-t)/86400000); };
-    if(ve('escola')) dEsc.filter(function(x){ return x.q; }).forEach(function(x){ tl.push({du:dDe(x.q),k:x.q,h:linhaDst(x,'📌')}); });
-    if(ve('prof')) dProf.filter(function(x){ return x.q; }).forEach(function(x){ tl.push({du:dDe(x.q),k:x.q,h:linhaDst(x,'🧑‍🏫')}); });
-    if(ve('tarefa')) tfs.filter(function(x){ return !x.ok; }).forEach(function(x){ var du=x.pz?daysUntil(x.pz):null;
-      tl.push({du:du,k:x.pz||'',h:'<div class="prz przav'+(du!==null&&du<=3?' soon':'')+'" data-ir="tarefas"><div>📝 '+esc(x.mt?x.mt+' · ':'')+esc(x.t)+'<small>Tarefa'+(x.pz?' · entrega até '+fmtBR(x.pz):'')+(du!==null&&du<0?' · ⚠️ atrasada':' · pendente')+'</small></div><div class="pwhen">'+(du===null?'':(du<0?'atrasada':quando(du)))+'</div></div>'}); });
-    list.forEach(function(x){ if(x.escola?!ve('agenda'):!ve('meu')) return;
+    if(ve('escola')&&!przMat) dEsc.filter(function(x){ return x.q; }).forEach(function(x){ tl.push({du:dDe(x.q),k:x.q,h:linhaDst(x,'📌')}); });
+    if(ve('prof')&&!przMat) dProf.filter(function(x){ return x.q; }).forEach(function(x){ tl.push({du:dDe(x.q),k:x.q,h:linhaDst(x,'🧑‍🏫')}); });
+    if(ve('tarefa')) tfs.filter(function(x){ return !x.ok&&vm(x.mt); }).forEach(function(x){ var du=x.pz?daysUntil(x.pz):null;
+      tl.push({du:du,k:x.pz||'',h:'<div class="prz przav'+(du!==null&&du<=3?' soon':'')+'" data-ir="tarefas"><div>📝 '+esc(x.mt||'Tarefa')+'<small>'+esc(x.t)+(x.pz?' · entrega até '+fmtBR(x.pz):'')+(du!==null&&du<0?' · ⚠️ atrasada':'')+'</small></div><div class="pwhen">'+(du===null?'':(du<0?'atrasada':quando(du)))+'</div></div>'}); });
+    list.forEach(function(x){ if(x.escola?!ve('agenda'):!ve('meu')) return; if(!vm(x.mat)) return;
       tl.push({du:x.du,k:x.date,h:x.escola?'<div class="prz przav'+(x.du<=3?' soon':'')+'" data-ir="agenda"><div>📅 '+esc(x.sub.replace(/^🏫\s*/,''))+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'
-        :'<div class="prz'+(x.du<=3?' soon':'')+'"><div>📒 '+esc(x.sub)+'<small>Meu prazo · '+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'}); });
+        :'<div class="prz'+(x.du<=3?' soon':'')+'"><div>📒 '+esc(x.sub)+'<small>'+esc(x.label)+' · '+fmtBR(x.date)+'</small></div><div class="pwhen">'+quando(x.du)+'</div></div>'}); });
     tl.sort(function(a,b){ var x=a.du===null?99999:a.du, y=b.du===null?99999:b.du; return x-y||String(a.k).localeCompare(String(b.k)); });
-    var grp=function(du){ return du===null?'Sem data':(du<0?'⚠️ Atrasados':(du===0?'Hoje':(du===1?'Amanhã':(du<=7?'Próximos 7 dias':'Mais adiante')))); };
-    h+=sec('🗓️ Tudo por data');
-    if(tl.length){ var g0=''; tl.forEach(function(x){ var g=grp(x.du); if(g!==g0){ h+='<div class="przdia">'+g+'</div>'; g0=g; } h+=x.h; }); }
-    else h+=vazio(F==='tudo'?'Nada marcado nos próximos dias. 🎉':'Nada desta origem nos próximos dias.');
-    if(!document.getElementById('przCss')){ var st=document.createElement('style'); st.id='przCss'; st.textContent='.przfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.przfil button{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:4px 10px;font:600 .8rem inherit;cursor:pointer}.przfil button.on{background:var(--accent);color:#fff}.przdia{font-weight:700;font-size:.82rem;margin:10px 0 2px;opacity:.85}.przsec{display:flex;align-items:center;gap:8px}.przir{margin-left:auto;background:none;border:0;color:var(--accent);font:600 .78rem inherit;text-transform:none;letter-spacing:0;cursor:pointer;padding:2px 0}.przvz{padding:6px 2px 2px;opacity:.7;font-size:.88rem}.prz.przav{cursor:pointer}.prz.przn .pwhen{color:var(--accent);font-weight:700}.przsec{font:700 .74rem var(--font-head,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 2px;padding-top:4px}.przsec:first-child{margin-top:0}.prz.przdst{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding-left:8px;padding-right:8px;cursor:pointer}'; document.head.appendChild(st); }
+    h+=grupo('data','🗓️ Todos por data',tl.length,'',tl.length?tl.map(function(x){ return x.h; }).join(''):vazio(F==='tudo'&&!przMat?'Nada marcado nos próximos dias. 🎉':'Nada com este filtro nos próximos dias.'),true);
+    if(!document.getElementById('przCss')){ var st=document.createElement('style'); st.id='przCss'; st.textContent='.przfil select{border:1px solid var(--accent);border-radius:999px;padding:4px 10px;font:600 .8rem inherit;color:var(--accent);background:transparent;max-width:100%}.przsa{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;text-align:left}.przcar{display:inline-block;font-size:.7rem;transition:transform .15s}.przgrp.open .przcar{transform:rotate(90deg)}.przcnt{font-weight:600;opacity:.7;text-transform:none;letter-spacing:0}.przgrp:not(.open)>.przgb{display:none}.przgrp{border-bottom:1px solid color-mix(in srgb,var(--accent) 15%,transparent);padding-bottom:6px}.przfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.przfil button{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:4px 10px;font:600 .8rem inherit;cursor:pointer}.przfil button.on{background:var(--accent);color:#fff}.przdia{font-weight:700;font-size:.82rem;margin:10px 0 2px;opacity:.85}.przsec{display:flex;align-items:center;gap:8px}.przir{margin-left:auto;background:none;border:0;color:var(--accent);font:600 .78rem inherit;text-transform:none;letter-spacing:0;cursor:pointer;padding:2px 0}.przvz{padding:6px 2px 2px;opacity:.7;font-size:.88rem}.prz.przav{cursor:pointer}.prz.przn .pwhen{color:var(--accent);font-weight:700}.przsec{font:700 .74rem var(--font-head,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 2px;padding-top:4px}.przsec:first-child{margin-top:0}.prz.przdst{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding-left:8px;padding-right:8px;cursor:pointer}'; document.head.appendChild(st); }
     if(atualiza&&!prazoModal.hidden){ prazoBody.innerHTML=h; return; }
     prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(!document.querySelector('.esctrava')){ if(document.activeElement) document.activeElement.blur(); prazoClose.focus(); } }catch(e){}
   }
   if(prazoClose) prazoClose.addEventListener('click',function(){ prazoModal.hidden=true; prazoFechado=true; });
-  if(prazoBody) prazoBody.addEventListener('click',function(e){ var bf=e.target.closest('[data-f]'); if(bf){ przFiltro=bf.getAttribute('data-f'); var y=prazoBody.scrollTop; checkPrazos(true,true); prazoBody.scrollTop=0; return; } var ir=e.target.closest('[data-ir]'); if(ir){ prazoModal.hidden=true; prazoFechado=true; if(window.bdIrParte) window.bdIrParte(ir.getAttribute('data-ir')); return; } var r=e.target.closest('[data-avesc]'); if(!r) return; prazoModal.hidden=true; prazoFechado=true; if(window.bdDstAbrirAvisos) window.bdDstAbrirAvisos(r.getAttribute('data-avesc')); });
+  if(prazoBody) prazoBody.addEventListener('click',function(e){ var bf=e.target.closest('[data-f]'); if(bf){ przFiltro=bf.getAttribute('data-f'); przAb={}; checkPrazos(true,true); prazoBody.scrollTop=0; return; } var sa=e.target.closest('[data-sa]'); if(sa){ var gp=sa.closest('.przgrp'); gp.classList.toggle('open'); przAb[sa.getAttribute('data-sa')]=gp.classList.contains('open'); return; } if(e.target.closest('[data-fm]')) return; var ir=e.target.closest('[data-ir]'); if(ir){ prazoModal.hidden=true; prazoFechado=true; if(window.bdIrParte) window.bdIrParte(ir.getAttribute('data-ir')); return; } var r=e.target.closest('[data-avesc]'); if(!r) return; prazoModal.hidden=true; prazoFechado=true; if(window.bdDstAbrirAvisos) window.bdDstAbrirAvisos(r.getAttribute('data-avesc')); });
   document.addEventListener('keydown',function(e){ if(prazoModal && !prazoModal.hidden && (e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); e.stopPropagation(); prazoModal.hidden=true; prazoFechado=true; } },true);
   if(prazoModal) prazoModal.addEventListener('click',function(e){ if(e.target===prazoModal){ prazoModal.hidden=true; prazoFechado=true; } });
   window.bdCheckPrazos=checkPrazos;
   // 03/12/2026: o aluno reabre o quadro de prazos depois de fechar (botão ⏰ Meus prazos)
-  window.bdAbrirPrazos=function(){ prazoFechado=false; przFiltro='tudo'; checkPrazos(false,true); };
+  window.bdAbrirPrazos=function(){ prazoFechado=false; przFiltro='tudo'; przMat=''; przAb={}; checkPrazos(false,true); };
+  if(prazoBody) prazoBody.addEventListener('change',function(e){ var sf=e.target.closest('[data-fm]'); if(!sf) return; przMat=sf.value; checkPrazos(true,true); });
 
   // ---- seletor de código em sanfona (página da aula) ----
   var insPick=document.getElementById('insPick'), insPanel=document.getElementById('insPanel');
@@ -8741,6 +8745,7 @@ if ('serviceWorker' in navigator) {
     try{ localStorage.setItem('esc_regras',JSON.stringify({pin:pin,sair:sair})); }catch(_){}
     if(window.BD_ESC&&window.BD_ESC.aplicarMarca) window.BD_ESC.aplicarMarca(mk&&mk.escola_id?{nome:mk.nome,cor:mk.cor||'',logo:mk.logo||'',semNome:mk.logo_nome===false}:null);
     if(pin&&!temPin()&&!travado) pedirCriarPin(true);
+    if(!pin&&marcas.length) pinSobrando();
   }
   function acessosHTML(m){
     var a=acessos[m.escola.id], h='';
@@ -8817,7 +8822,10 @@ if ('serviceWorker' in navigator) {
     return d;
   }
   function erroPin(d,msg){ var i=d.querySelector('.escpinin'); i.value=''; i.classList.add('err'); setTimeout(function(){ i.classList.remove('err'); },400); d.querySelector('.escpinmsg').textContent=msg; }
+  // 03/12/2026: PIN criado porque a escola exigia some quando a escola desliga a exigência (PIN pessoal, criado por vontade própria, continua)
+  function pinSobrando(){ var s0={}; try{ s0=JSON.parse(localStorage.getItem('bd_pin'))||{}; }catch(_){} if(!temPin()||s0.pessoal||regras().pin) return false; esquecePin(); return true; }
   function travar(){
+    if(pinSobrando()) return;
     if(travado||!temPin()||document.getElementById('escTrava')) return; travado=true;
     var d=telaPin('escTrava','Digite o seu PIN','',(temDigital()?'<button type="button" class="escbtn" data-tv="dig">👆 Usar a digital</button>':'')+'<button type="button" class="esclink" data-tv="esq">Esqueci o PIN</button>');
     var inp=d.querySelector('.escpinin'), erros=0, ate=0;
@@ -8851,7 +8859,7 @@ if ('serviceWorker' in navigator) {
       if(v!==prim){ prim=''; d.querySelector('h3').textContent=obrig?'A escola pede um PIN neste aparelho':'Criar o PIN deste aparelho'; erroPin(d,'Os dois PINs não ficaram iguais. Comece de novo.'); return; }
       var sal=b64(rnd(12));
       hashPin(v,sal).then(function(h){
-        try{ localStorage.setItem('bd_pin',JSON.stringify({sal:sal,h:h})); localStorage.removeItem('bd_pin_dig'); }catch(_){}
+        try{ localStorage.setItem('bd_pin',JSON.stringify(obrig?{sal:sal,h:h}:{sal:sal,h:h,pessoal:1})); localStorage.removeItem('bd_pin_dig'); }catch(_){}
         var pode=window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){ return false; }):Promise.resolve(false);
         pode.then(function(ok){
           if(!ok){ fecha(); aviso('PIN criado'); return; }
