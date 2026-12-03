@@ -1957,23 +1957,38 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       nomes.forEach(function(nome,i){
         var d=CAD_EX[nome], s=a.filter(function(x){ return x&&x.kind!=='agenda'&&semA(x.name)===semA(nome); })[0]; if(!s) return;
         if(!Array.isArray(s.aulas)) s.aulas=[]; if(!Array.isArray(s.estudos)) s.estudos=[];
-        if(s.aulas.some(function(x){ return x&&x.exemplo; })) return;   // já tem o exemplo
-        var img=cadImg(nome,d);
-        var p1='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7), b1=cadPdf(nome+' - '+d.tema,'Anotações da aula',d.quadro.concat(['',d.coment]));
-        var p2='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7), b2=cadPdf(nome+' - Lista de exercícios','Tema: '+d.tema,d.exerc);
-        arqs.push({id:p1,name:'Aula - '+d.tema+'.pdf',blob:b1},{id:p2,name:'Exercícios - '+d.tema+'.pdf',blob:b2});
+        // 03/12/2026: aula completa (quadro, comentário, imagem, PDF) + 3 materiais de estudo (PDF do professor, texto do professor, resumo da aula do dia)
+        var temAula=s.aulas.filter(function(x){ return x&&x.exemplo; })[0], temMat=s.estudos.some(function(x){ return x&&x.exemplo===2; });
+        if(temAula&&temMat) return;   // já tem o exemplo completo
         var E=function(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
-        var aulaHtml='<h3>📋 Copiado do quadro</h3><p><b>'+E(d.tema)+'</b></p><ul>'+d.quadro.map(function(l){ return '<li>'+E(l)+'</li>'; }).join('')+'</ul>'
-          +'<h3>💭 Meu comentário</h3><p><i>'+E(d.coment)+'</i></p>'
-          +'<h3>🖼 Imagem do assunto</h3><p><img src="'+img+'" alt="'+E(d.tema)+'" style="max-width:100%;border-radius:12px"></p>'
-          +'<h3>📄 PDF da aula</h3>'+attHTML(p1,'Aula - '+d.tema+'.pdf',b1.size,'pdf')+'<p><br></p>';
-        var t0=Date.now()-(i+1)*86400000;
-        var au={id:uid(),title:'Aula de exemplo — '+d.tema,body:aulaHtml,created:t0,updated:t0,exemplo:true};
-        var no=nextOrd(s.aulas); if(no!=null) au.ord=no; s.aulas.unshift(au);
-        var estHtml='<h3>📝 Resumo para a prova</h3><ul>'+d.resumo.map(function(l){ return '<li>'+E(l)+'</li>'; }).join('')+'</ul>'
-          +'<p><img src="'+img+'" alt="'+E(d.tema)+'" style="max-width:100%;border-radius:12px"></p>'
-          +'<h3>✏️ Lista de exercícios</h3>'+attHTML(p2,'Exercícios - '+d.tema+'.pdf',b2.size,'pdf')+'<p><br></p>';
-        s.estudos.push({id:uid(),label:'Resumo — '+d.tema,url:'',aula:au.id,body:estHtml,created:t0,updated:t0,exemplo:true});
+        var img=cadImg(nome,d), t0=Date.now()-(i+1)*86400000, dAula=new Date(t0), dm=('0'+dAula.getDate()).slice(-2)+'/'+('0'+(dAula.getMonth()+1)).slice(-2);
+        var prof=s.prof||('Professor(a) de '+nome), nid=function(){ return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); };
+        var au=temAula;
+        if(!au){
+          var p1=nid(), b1=cadPdf(nome+' - '+d.tema,'Anotações da aula de '+dm,d.quadro.concat(['',d.coment]));
+          arqs.push({id:p1,name:'Aula '+dm.replace('/','-')+' - '+d.tema+'.pdf',blob:b1});
+          var aulaHtml='<h3>📋 Copiado do quadro</h3><p><b>'+E(d.tema)+'</b></p><ul>'+d.quadro.map(function(l){ return '<li>'+E(l)+'</li>'; }).join('')+'</ul>'
+            +'<h3>💭 Meu comentário</h3><p><i>'+E(d.coment)+'</i></p>'
+            +'<h3>🖼 Imagem do assunto</h3><p><img src="'+img+'" alt="'+E(d.tema)+'" style="max-width:100%;border-radius:12px"></p>'
+            +'<h3>📄 PDF da aula</h3>'+attHTML(p1,'Aula '+dm.replace('/','-')+' - '+d.tema+'.pdf',b1.size,'pdf')+'<p><br></p>';
+          au={id:uid(),title:'Aula de '+dm+' — '+d.tema,body:aulaHtml,created:t0,updated:t0,exemplo:true};
+          var no=nextOrd(s.aulas); if(no!=null) au.ord=no; s.aulas.unshift(au);
+        }
+        if(!temMat){
+          s.estudos=s.estudos.filter(function(x){ return !(x&&x.exemplo===true); });   // troca o exemplo antigo (1 resumo) pelos 3 novos
+          var p2=nid(), b2=cadPdf(nome+' - '+d.tema,'Material do professor: '+prof,['Conteúdo da unidade:'].concat(d.quadro,[''],['Pontos que caem na prova:'],d.resumo));
+          var p3=nid(), b3=cadPdf(nome+' - Lista de exercícios','Tema: '+d.tema,d.exerc);
+          arqs.push({id:p2,name:'Material do professor - '+d.tema+'.pdf',blob:b2},{id:p3,name:'Exercícios - '+d.tema+'.pdf',blob:b3});
+          var hPdf='<p>Material que '+E(prof)+' mandou para a turma sobre <b>'+E(d.tema)+'</b>.</p>'+attHTML(p2,'Material do professor - '+d.tema+'.pdf',b2.size,'pdf')+'<p><br></p>';
+          var hTxt='<p><b>Olá, turma!</b></p><p>Nesta unidade estudamos <b>'+E(d.tema)+'</b>. Os pontos mais importantes são:</p><ul>'+d.quadro.map(function(l){ return '<li>'+E(l)+'</li>'; }).join('')+'</ul>'
+            +'<p>Antes da prova, refaçam os exercícios da lista e tragam as dúvidas para a próxima aula.</p><p><i>— '+E(prof)+'</i></p>';
+          var hRes='<h3>📝 Resumo da aula de '+dm+'</h3><ul>'+d.resumo.map(function(l){ return '<li>'+E(l)+'</li>'; }).join('')+'</ul>'
+            +'<p><img src="'+img+'" alt="'+E(d.tema)+'" style="max-width:100%;border-radius:12px"></p>'
+            +'<h3>✏️ Lista de exercícios</h3>'+attHTML(p3,'Exercícios - '+d.tema+'.pdf',b3.size,'pdf')+'<p><br></p>';
+          s.estudos.push({id:uid(),label:'📄 PDF do professor — '+d.tema,url:'',aula:au.id,body:hPdf,created:t0,updated:t0,exemplo:2},
+                         {id:uid(),label:'✍️ Texto do professor — '+d.tema,url:'',aula:au.id,body:hTxt,created:t0,updated:t0,exemplo:2},
+                         {id:uid(),label:'📝 Resumo da aula de '+dm+' — '+d.tema,url:'',aula:au.id,body:hRes,created:t0,updated:t0,exemplo:2});
+        }
         if(Array.isArray(s.avals)&&s.avals[0]&&!s.avals[0].date) s.avals[0].date=dia(6+i);
         if(Array.isArray(s.trabalhos)&&s.trabalhos[0]&&!s.trabalhos[0].date){ s.trabalhos[0].date=dia(10+i); s.trabalhos[0].body=s.trabalhos[0].body||('<p>Trabalho em grupo sobre <b>'+E(d.tema)+'</b>: pesquisar, montar cartaz e apresentar em 5 minutos.</p>'); }
         n++;
@@ -10436,7 +10451,7 @@ if ('serviceWorker' in navigator) {
     if(a==='dstnovo'){ destEdit=null; desenhar(); return; }
     if(a==='dstedit'){ var dd=(destLista[m.escola.id]||[]).filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; destEdit={escola:m.escola.id,d:dd}; desenhar(); return; }
     if(a==='dstdel'){ if(!confirm('Apagar este destaque do mural?')) return; rpc('escola_destaque_apagar',{p_escola:m.escola.id,p_id:+b.getAttribute('data-id')}).then(function(){ delete destLista[m.escola.id]; aviso('Destaque apagado'); carregaDestaques(); if(!ocupado()) desenhar(); },function(e){ aviso(e.message); }); return; }
-    if(a==='caderno'){ if(!confirm('Preencher o seu caderno (MATÉRIAS) com um exemplo em cada matéria?\n\nEm cada uma: aula com texto do quadro, comentário, imagem e PDF; material de estudo com resumo e lista de exercícios em PDF; data de prova e de trabalho; e 3 compromissos na agenda pessoal.\n\nNada do que você já tem é apagado.')) return;
+    if(a==='caderno'){ if(!confirm('Preencher o seu caderno (MATÉRIAS) com um exemplo em cada matéria?\n\nEm cada uma: aula com texto do quadro, comentário, imagem e PDF; material de estudo com PDF do professor, texto do professor e resumo da aula do dia (com lista de exercícios em PDF); data de prova e de trabalho; e 3 compromissos na agenda pessoal.\n\nNada do que você já tem é apagado.')) return;
       b.disabled=true; b.textContent='Preenchendo…'; window.bdCadernoExemplo(function(r){ b.disabled=false; b.textContent='📚 Preencher o caderno de exemplo';
         aviso(/^ok:/.test(r)?('Caderno preenchido em '+r.slice(3)+' matérias. Abra MATÉRIAS na tela inicial.'):r); }); return; }
     if(a==='completar'){ if(!confirm('Refazer a demonstração completa da escola de exemplo?\n\nVolta tudo ao estado de demonstração: 3 turmas de 20 alunos, 4 matérias, notas, chamadas, simulados, avisos, conversas e todas as funções preenchidas.\n\nO que você mudou nos dados de exemplo (notas, chamadas, avisos…) é substituído. O nome e a logo do colégio continuam.')) return; b.disabled=true; b.textContent='Montando a demonstração…';
