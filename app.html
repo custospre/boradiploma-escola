@@ -1955,7 +1955,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       var a=getSubs(), arqs=[], hoje=new Date(), n=0;
       var dia=function(k){ var d=new Date(hoje); d.setDate(d.getDate()+k); return d.toISOString().slice(0,10); };
       nomes.forEach(function(nome,i){
-        var d=CAD_EX[nome], s=a.filter(function(x){ return x&&x.kind!=='agenda'&&semA(x.name)===semA(nome); })[0]; if(!s) return;
+        var d=CAD_EX[nome], s=a.filter(function(x){ return x&&x.kind!=='agenda'&&semA(x.name)===semA(nome); })[0];
+        if(!s){ s={id:uid(),name:nome,prof:'',created:Date.now(),aulas:[],estudos:[],escola:true}; var pr0=''; a.forEach(function(x){ if(x&&x.periodo&&x.periodo>pr0) pr0=x.periodo; }); if(pr0) s.periodo=pr0; var no0=nextOrd(a); if(no0!=null) s.ord=no0; a.push(s); }
         if(!Array.isArray(s.aulas)) s.aulas=[]; if(!Array.isArray(s.estudos)) s.estudos=[];
         // 03/12/2026: aula completa (quadro, comentário, imagem, PDF) + 3 materiais de estudo (PDF do professor, texto do professor, resumo da aula do dia)
         var temAula=s.aulas.filter(function(x){ return x&&x.exemplo; })[0], temMat=s.estudos.some(function(x){ return x&&x.exemplo===2; });
@@ -7514,6 +7515,8 @@ if ('serviceWorker' in navigator) {
       reds=Array.isArray(r[8])?r[8]:[]; aulasOn=Array.isArray(r[9])?r[9]:[]; minhasT=Array.isArray(r[10])?r[10]:[]; quadros={}; rkMud={}; xLimpa(); painelR={}; gincs={}; evas={};
       dados=Array.isArray(r[0])?r[0]:[]; carregouVazio=Array.isArray(r[0])&&!r[0].length; try{ mapaPapeis(dados); }catch(_){} grupos=Array.isArray(r[1])?r[1]:[]; avisos=Array.isArray(r[2])?r[2]:[]; if(Array.isArray(r[3])) guardaMats(r[3]); sims=Array.isArray(r[4])?r[4]:[]; relatos=Array.isArray(r[5])?r[5]:[]; if(sel>=dados.length) sel=0;
       if(Array.isArray(r[6])){ marcas=r[6]; aplicarMarca(); } carregaDestaques();
+      try{ if(dados.some(function(x){ return x&&x.escola&&x.escola.modelo; })&&window.bdCadernoExemplo&&!localStorage.getItem('bd_cad_auto2')){ localStorage.setItem('bd_cad_auto2',String(Date.now()));
+        window.bdCadernoExemplo(function(rs){ if(/^ok/.test(String(rs))) aviso('📚 Caderno de exemplo preenchido: abra Matérias para ver as aulas e os materiais'); }); } }catch(_){}
       termos=Array.isArray(r[7])?r[7]:null;
       var m=atual(); if(m&&m.papel==='aluno') rpc('simulado_saldo').then(function(n){ if(typeof n==='number'){ simSaldo=n; if(!ocupado()) desenhar(); } },function(){}); estudoFilho={}; credFilho={}; denuncias=[]; avisosEsc=[]; filhoRes={}; relatosEsc=[]; acessos={}; relat={}; simProf=null; relDados={}; notasMinhas=null; notasFilho={}; chamPend=null; freqMinha=null; freqFilho={}; usoCfg={}; usoCarrega(false);
       if(!m||m.papel!=='coordenacao') return;
