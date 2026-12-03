@@ -7600,7 +7600,7 @@ if ('serviceWorker' in navigator) {
     if(!box) return;
     if(!dados.length){ box.innerHTML=telaEntrar(); var c=box.querySelector('#escCod'); if(c&&codPre){ c.value=codPre; codPre=''; } return; }
     var h='';
-    if(dados.length>1) h+='<div class="escchips">'+dados.map(function(m,i){ return '<button type="button" class="'+(i===sel?'on':'')+'" data-ea="sel" data-i="'+i+'">'+ICO[m.papel]+' '+E(m.escola.nome)+' · '+PAPEL[m.papel]+'</button>'; }).join('')+'</div>';
+    if(dados.length>1&&!viaAcesso) h+='<div class="escchips">'+dados.map(function(m,i){ return '<button type="button" class="'+(i===sel?'on':'')+'" data-ea="sel" data-i="'+i+'">'+ICO[m.papel]+' '+E(m.escola.nome)+' · '+PAPEL[m.papel]+'</button>'; }).join('')+'</div>';
     var m=atual();
     var lg=marcaDe(m.escola.id).logo;
     h+='<div class="eschead">'+(lg?'<img class="esclogo eschlogo" src="'+E(lg)+'" alt="">':'')+'<div class="escnome">'+E(m.escola.nome)+((m.escola.modelo&&/modelo/i.test(m.escola.nome||''))?' <span class="escex">exemplo</span>':'')+'</div>'
@@ -7712,7 +7712,7 @@ if ('serviceWorker' in navigator) {
   function tags(lista){ return '<div class="esctags">'+(lista||[]).map(function(n){ return '<span>'+E(n)+'</span>'; }).join('')+'</div>'; }
   function telaAluno(m){
     var t=m.turma, h='<div class="esccard"><h3>🎒 Minha turma: '+(t?E(t.nome)+(t.turno?' · '+E(t.turno):''):'ainda sem turma')+'</h3>';
-    h+='<p class="escdim">Colegas ('+(m.colegas||[]).length+')</p>'+tags(m.colegas);
+    // 03/12/2026: a lista de colegas saiu do acesso do aluno (nomes de outros alunos ficam só para professor e coordenação)
     h+='<p class="escdim" style="margin-top:10px">Professores</p><ul class="esclist">'+((m.professores||[]).map(function(p){ return '<li>'+E(p.nome)+(p.materia?' <span class="escdim">· '+E(p.materia)+'</span>':'')+'</li>'; }).join('')||'<li class="escdim">nenhum ainda</li>')+'</ul></div>';
     return sanfonarBlocos(h+avisosHTML(m)+tarefasHTML(m)+aulasHTML(m)+redacoesHTML(m)+quadroHTML(m)+extAluno(m)+minhasNotasHTML(m)+minhaFreqHTML(m)+simHTML(m)+tutorHTML()+matsHTML(m)+diarioBotao(m)+gruposHTML(m,'turma')+relatosHTML(m)+comoFuncionaHTML('aluno')+segAparelhoHTML());
   }
@@ -9013,7 +9013,7 @@ if ('serviceWorker' in navigator) {
     if(!pendFim) pendFim=Date.now()+3000; else if(Date.now()>pendFim){ pendAlvo=null; pendFim=0; return true; }
     clearTimeout(pendTimer); pendTimer=setTimeout(function(){ if(!el.isConnected) return; var y=el.getBoundingClientRect().top+window.pageYOffset-70; window.scrollTo(0,Math.max(0,y));
       el.classList.add('escfoco'); setTimeout(function(){ el.classList.remove('escfoco'); },1800); },350); return true; }
-  var foco=null, focoNovo=false;
+  var foco=null, focoNovo=false, viaAcesso=false;   // 03/12/2026: viaAcesso = aberta por um Acesso (Aluno, Pais...): sem trocar de papel por ali
   function achaFoco(a){ var el=null, keep=[], tx;
     function bloco(h){ var k=[h], n=h.nextElementSibling; while(n&&!(n.tagName==='H2'||n.classList.contains('escsec')||n.classList.contains('esccomo')||n.classList.contains('escseg')||n.classList.contains('escrodape'))){ k.push(n); n=n.nextElementSibling; } return k; }
     function txt(e){ var c=e.cloneNode(true); [].forEach.call(c.querySelectorAll('.esccar,.esccount'),function(x){ x.remove(); }); return c.textContent.replace(/\s+/g,' ').trim(); }
@@ -9029,9 +9029,9 @@ if ('serviceWorker' in navigator) {
     if(r&&r.el.classList.contains('escsec')){ var bk=r.el.querySelector('.escgh').getAttribute('data-k'); if(!aberto[bk]){ aberto[bk]=true; r.el.classList.add('open'); } }
     var keep=r?r.keep:[];
     [].forEach.call(box.children,function(c){ if(keep.indexOf(c)<0&&!c.classList.contains('eschead')) c.classList.add('escoculto'); });
-    var b=document.createElement('div'); b.className='escfocobar'; b.innerHTML=(r?'':'<div class="escvazio" style="margin-bottom:10px">Esta parte ainda não tem nada na sua escola. Ela aparece aqui quando houver conteúdo.</div>')+'<button type="button" class="escbtn2" data-ea="vertudo">🏫 Ver toda a Minha escola</button>';
+    var b=document.createElement('div'); b.className='escfocobar'; b.innerHTML=(r?'':'<div class="escvazio" style="margin-bottom:10px">Esta parte ainda não tem nada na sua escola. Ela aparece aqui quando houver conteúdo.</div>')+((atual()||{}).papel==='aluno'||(atual()||{}).papel==='responsavel'?'':'<button type="button" class="escbtn2" data-ea="vertudo">🏫 Ver toda a Minha escola</button>');
     var hd=box.querySelector(':scope>.eschead'); if(hd) hd.after(b); else box.prepend(b); }
-  window.bdEscolaIr=function(membro,alvo){ pendSel=membro||null; pendAlvo=alvo||null; pendTent=0; pendFim=0; foco=alvo||null; focoNovo=true; if(window.bdAbrirEscola) window.bdAbrirEscola(); };
+  window.bdEscolaIr=function(membro,alvo){ viaAcesso=true; pendSel=membro||null; pendAlvo=alvo||null; pendTent=0; pendFim=0; foco=alvo||null; focoNovo=true; if(window.bdAbrirEscola) window.bdAbrirEscola(); };
   function posDesenho(){
     if(pendSel&&dados.length){ var ix=-1; dados.forEach(function(m,i){ if(m.membro_id===pendSel) ix=i; }); pendSel=null; if(ix>=0&&ix!==sel){ sel=ix; desenhar(); return; } }
     ordenaSecoes(); var el=box&&box.querySelector('#escRelBox'), m=atual(); if(el&&m&&relDados[m.escola.id]&&relDados[m.escola.id].d&&window.BDRelatorios){ if(relEl&&relEl._rl) el._rl=relEl._rl; window.BDRelatorios.desenhar(el,relDados[m.escola.id].d,m.escola.nome); relEl=el; } }
