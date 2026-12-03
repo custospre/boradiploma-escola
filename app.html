@@ -1964,9 +1964,9 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         // 03/12/2026: aula completa (quadro, comentário, imagem, PDF) + 3 materiais de estudo (PDF do professor, texto do professor, resumo da aula do dia)
         var temAula=s.aulas.filter(function(x){ return x&&x.exemplo; })[0], temMat=s.estudos.some(function(x){ return x&&x.exemplo===2; });
         // aulas em branco criadas sozinhas ao abrir a matéria ("Aula 03/12/2026" sem nada escrito) saem, para o exemplo aparecer primeiro
-        var nAntes=s.aulas.length;
-        s.aulas=s.aulas.filter(function(x){ return !(x&&!x.exemplo&&/^Aula \d{2}\/\d{2}\/\d{4}$/.test(String(x.title||''))&&!String(x.body||'').replace(/<[^>]*>|&nbsp;|\s/g,'')); });
-        if(temAula&&temMat){ if(s.aulas.length<nAntes) n++; return; }   // já tem o exemplo completo
+        var ehBranca=function(x){ return x&&!x.exemplo&&/^Aula \d{2}\/\d{2}\/\d{4}$/.test(String(x.title||''))&&!String(x.body||'').replace(/<[^>]*>|&nbsp;|\s/g,''); };
+        var brancas=s.aulas.filter(ehBranca);
+        if(temAula&&temMat){ if(brancas.length){ s.aulas=s.aulas.filter(function(x){ return !ehBranca(x); }); n++; } return; }   // já tem o exemplo completo
         var E=function(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
         var img=cadImg(nome,d), t0=Date.now()-(i+1)*86400000, dAula=new Date(t0), dm=('0'+dAula.getDate()).slice(-2)+'/'+('0'+(dAula.getMonth()+1)).slice(-2);
         var prof=s.prof||('Professor(a) de '+nome), nid=function(){ return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); };
@@ -1978,8 +1978,11 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
             +'<h3>💭 Meu comentário</h3><p><i>'+E(d.coment)+'</i></p>'
             +'<h3>🖼 Imagem do assunto</h3><p><img src="'+img+'" alt="'+E(d.tema)+'" style="max-width:100%;border-radius:12px"></p>'
             +'<h3>📄 PDF da aula</h3>'+attHTML(p1,'Aula '+dm.replace('/','-')+' - '+d.tema+'.pdf',b1.size,'pdf')+'<p><br></p>';
-          au={id:uid(),title:'Aula de '+dm+' — '+d.tema,body:aulaHtml,created:t0,updated:t0,exemplo:true};
-          var no=nextOrd(s.aulas); if(no!=null) au.ord=no; s.aulas.unshift(au);
+          // 03/12/2026 (v124): a aula em branco do dia vira o exemplo (mesmo id e mais nova): a cópia antiga da nuvem não volta mais
+          if(brancas.length){ au=brancas[0]; au.title='Aula de '+dm+' — '+d.tema; au.body=aulaHtml; au.updated=Date.now(); au.exemplo=true; au.caret=null;
+            s.aulas=s.aulas.filter(function(x){ return x===au||!ehBranca(x); }); }
+          else { au={id:uid(),title:'Aula de '+dm+' — '+d.tema,body:aulaHtml,created:t0,updated:Date.now(),exemplo:true};
+            var no=nextOrd(s.aulas); if(no!=null) au.ord=no; s.aulas.unshift(au); }
         }
         if(!temMat){
           s.estudos=s.estudos.filter(function(x){ return !(x&&x.exemplo===true); });   // troca o exemplo antigo (1 resumo) pelos 3 novos
@@ -6659,6 +6662,8 @@ if ('serviceWorker' in navigator) {
       sb.from('user_data_escola').select('subjects,updated_at').eq('user_id', uid).maybeSingle().then(function(r2){
         var row2 = r2 && r2.data;
         if(!row2 || (r2 && r2.error)){ cloudStatus(''); return end(); }
+        // 03/12/2026 (v124): enquanto a nuvem respondia, o aparelho pode ter gravado algo (ex.: caderno de exemplo): relê para não perder
+        var agoraStr = getLocal(); if(agoraStr !== localStr){ localStr = agoraStr; localH = hashStr(localStr || ''); localChanged = !accountSwitched && localStr !== null && localH !== lsGet(K_SYNC_H); }
         if(row2.subjects == null){ return firstTime(localStr); }
         var cloudStr = JSON.stringify(row2.subjects);
         var cloudH = hashStr(cloudStr);
