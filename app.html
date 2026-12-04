@@ -1564,7 +1564,9 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   function escMatNo(s){ var n=window.bdEscMatQtd?window.bdEscMatQtd(s.name):0; return n?[{label:'🏫 Material da escola ('+n+')', act:'escmat:'+s.name}]:[]; }
   function renderTree(){ if(!tree)return; tree.innerHTML=buildTree().map(function(n){return nodeHTML(n,1);}).join(''); }
   function resetHome(){ renderTree(); var v=null; try{ v=JSON.parse(sessionStorage.getItem('bd_tree_volta')||'null'); sessionStorage.removeItem('bd_tree_volta'); }catch(_){}
-    if(v&&v.length){ treeReopen(v); setTimeout(function(){ var ns=tree&&tree.querySelectorAll('.tnode.open'); var u=ns&&ns[ns.length-1]; if(u) try{ u.scrollIntoView({block:'center'}); }catch(_){} },80); } }
+    if(v&&v.length){ treeReopen(v); setTimeout(function(){ var ns=tree&&tree.querySelectorAll('.tnode.open'); var u=ns&&ns[ns.length-1]; if(u) bdTreeTopo(); },80); } else bdTreeTopo(); }
+  // 04/12/2026: o índice fica sempre alinhado em cima: o bloco aberto de 1º nível no topo da página; tudo fechado, o Início no topo
+  function bdTreeTopo(nd){ setTimeout(function(){ var a=nd||(tree&&tree.querySelector(':scope>.tnode.open')); if(a&&a.classList.contains('open')){ var y=a.getBoundingClientRect().top+window.pageYOffset-8; window.scrollTo({top:Math.max(0,y)}); } else window.scrollTo({top:0}); },30); }
   function guardaVolta(){ try{ sessionStorage.setItem('bd_tree_volta',JSON.stringify(treeOpenKeys())); }catch(_){} }
   function treeOpenKeys(){ var out=[]; if(!tree) return out;
     [].slice.call(tree.querySelectorAll('.tnode.open')).forEach(function(n){ var p=[], x=n;
@@ -1787,7 +1789,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       // 04/12/2026: índice em sanfona: abrir um item fecha os outros abertos do mesmo nível (e o que estiver dentro deles)
       if(g){ var nd=g.parentNode, abre=!nd.classList.contains('open');
         if(abre&&nd.parentNode) [].forEach.call(nd.parentNode.children,function(irm){ if(irm!==nd&&irm.classList&&irm.classList.contains('tnode')&&irm.classList.contains('open')){ irm.classList.remove('open'); [].forEach.call(irm.querySelectorAll('.tnode.open'),function(x){ x.classList.remove('open'); }); } });
-        nd.classList.toggle('open'); }
+        nd.classList.toggle('open'); bdTreeTopo(); }
     });
   }
 
@@ -7760,7 +7762,7 @@ if ('serviceWorker' in navigator) {
       h+='<div class="esccard"><h3>👨‍👩‍👧 Pais da turma</h3><ul class="esclist">'+(m.pais_turma.map(function(p){ return '<li>'+E(p.nome)+' <span class="escdim">· '+E(p.parentesco||'responsável')+' de '+E(primeiro(p.filho))+'</span></li>'; }).join('')||'<li class="escdim">nenhum outro ainda</li>')+'</ul></div>';
       h+=gruposHTML(m,'pais');
     }
-    return sanfonarBlocos(h+notasFilhoHTML2(m)+freqFilhoHTML(m)+notasFilhoHTML(m)+relatosHTML(m)+comoFuncionaHTML('responsavel')+segAparelhoHTML()+(it.length?embreve(it):''));
+    return sanfonarBlocos(h+notasFilhoHTML2(m)+freqFilhoHTML(m)+notasFilhoHTML(m)+relatosHTML(m)+segAparelhoHTML()+(it.length?embreve(it):''));
   }
   function telaProf(m){
     var h='';
