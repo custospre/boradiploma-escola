@@ -7711,7 +7711,7 @@ if ('serviceWorker' in navigator) {
     if(sem.length){ var hs=''; sem.forEach(function(a){ hs+=linha(a); rs.filter(function(r){ return r.aluno_id===a.id; }).forEach(function(r){ hs+=linha(r,true); }); }); h+=secao('semturma','🎒 Alunos sem turma',sem.length+' aluno'+(sem.length===1?'':'s'),hs); }
     h+=secao('profs','🧑‍🏫 Professores',pr.length+' professor'+(pr.length===1?'':'es'),pr.map(function(p){ return linha(p); }).join('')+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="professor">＋ Professor</button>');
     h+=secao('coord','🏫 Coordenação',co.length+' pessoa'+(co.length===1?'':'s'),co.map(function(p){ return linha(p); }).join('')+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="coordenacao">＋ Coordenação</button>');
-    h+=comoFuncionaHTML('coordenacao')+segAparelhoHTML();
+    h+=segAparelhoHTML();
     if(m.escola.modelo) h+='<div class="esccard escaviso"><h3>🧪 Esta é a escola de exemplo</h3><p>Os nomes são inventados. Para ver o app como um aluno ou um responsável vê, toque em 📨 ao lado da pessoa, copie o convite e abra com <b>outra conta</b> (outro celular ou janela anônima).</p><div class="escacts"><button type="button" class="escbtn" data-ea="completar">🧪 Refazer a demonstração completa</button><button type="button" class="escbtn2" data-ea="caderno">📚 Preencher o caderno de exemplo</button><button type="button" class="escbtn2" data-ea="apagar">🗑 Apagar a escola de exemplo</button></div><p class="escdim" style="font-size:.8rem;margin:6px 0 0">Completar cria notas, chamadas, simulados, avisos, Disque-denúncia, acessos, horários e liberações de exemplo, para todos os relatórios aparecerem cheios. Pode tocar de novo: refaz tudo.</p></div>';
     return h;
   }
@@ -7770,7 +7770,7 @@ if ('serviceWorker' in navigator) {
       +(t.id?'<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+t.id+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+t.id+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+t.id+'">📝 Lançar notas</button></div>'+novBotoesTurma(t.id)+'<div class="escacts" style="margin-top:6px">'+libBotao(t.id)+'</div>':'')+'</div>'; });
     if(!h) h='<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
     h=pendentesHTML(m)+h;
-    return sanfonarBlocos(h+novSecoesEquipe(m)+simProfHTML(m)+matsHTML(m,true)+gruposHTML(m,'turma')+comoFuncionaHTML('professor')+segAparelhoHTML());
+    return sanfonarBlocos(h+novSecoesEquipe(m)+simProfHTML(m)+matsHTML(m,true)+gruposHTML(m,'turma')+segAparelhoHTML());
   }
 
   // ---------- grupos (lista) ----------
