@@ -7716,7 +7716,7 @@ if ('serviceWorker' in navigator) {
     var t=m.turma, h='<div class="esccard"><h3>🎒 Minha turma: '+(t?E(t.nome)+(t.turno?' · '+E(t.turno):''):'ainda sem turma')+'</h3>';
     // 03/12/2026: a lista de colegas saiu do acesso do aluno (nomes de outros alunos ficam só para professor e coordenação)
     h+='<p class="escdim" style="margin-top:10px">Professores</p><ul class="esclist">'+((m.professores||[]).map(function(p){ return '<li>'+E(p.nome)+(p.materia?' <span class="escdim">· '+E(p.materia)+'</span>':'')+'</li>'; }).join('')||'<li class="escdim">nenhum ainda</li>')+'</ul></div>';
-    return sanfonarBlocos(h+avisosHTML(m)+tarefasHTML(m)+aulasHTML(m)+redacoesHTML(m)+quadroHTML(m)+extAluno(m)+minhasNotasHTML(m)+minhaFreqHTML(m)+simHTML(m)+tutorHTML()+matsHTML(m)+diarioBotao(m)+gruposHTML(m,'turma')+relatosHTML(m)+comoFuncionaHTML('aluno')+segAparelhoHTML());
+    return sanfonarBlocos(h+avisosHTML(m)+tarefasHTML(m)+aulasHTML(m)+redacoesHTML(m)+quadroHTML(m)+extAluno(m)+minhasNotasHTML(m)+minhaFreqHTML(m)+simHTML(m)+tutorHTML()+matsHTML(m)+diarioBotao(m)+gruposHTML(m,'turma')+relatosHTML(m)+segAparelhoHTML());
   }
   // ---------- pais: provas, trabalhos e agenda da escola do filho (o que ele anota no app dele) ----------
   var filhoRes={};
@@ -7781,8 +7781,15 @@ if ('serviceWorker' in navigator) {
         +'<span class="escgt"><b>'+E(tituloGrupo(g.turma,g.grupo))+'</b><small>'+(g.ultima_id?(g.ultima_texto!=null?E(primeiro(g.ultima_autor))+': '+E(g.ultima_texto):'🚫 mensagem apagada'):'Nenhuma mensagem ainda')+'</small></span>'
         +'<span class="escgq">'+(g.ultima_em?hora(g.ultima_em):'')+(nv?'<i>nova</i>':'')+'</span></button>'; }).join('')+'</div>';
   }
-  function gruposHTML(m,tipo){
-    var gs=grupos.filter(function(g){ return g.escola_id===m.escola.id&&g.grupo===tipo; });
+  // 04/12/2026: cada acesso vê só o grupo da própria turma (aluno: a turma dele; pais: a do filho; professor: as dele)
+  function minhasTurmas(m){ var l=[];
+    if(m.papel==='aluno'&&m.turma) l=[m.turma];
+    else if(m.papel==='responsavel'&&m.filho&&m.filho.turma) l=[m.filho.turma];
+    else if(m.papel==='professor') l=m.turmas||[];
+    else return null;
+    return l; }
+  function gruposHTML(m,tipo){ var mt=minhasTurmas(m);
+    var gs=grupos.filter(function(g){ return g.escola_id===m.escola.id&&g.grupo===tipo&&(!mt||mt.some(function(t){ return (t.id&&t.id===g.turma_id)||(t.nome&&t.nome===g.turma); })); });
     return gs.length?'<h2 class="esch2">💬 '+(gs.length>1?'Grupos':nomeGrupo(tipo))+'</h2>'+listaGrupos(gs):'';
   }
   function denunciasHTML(){
@@ -10165,7 +10172,11 @@ if ('serviceWorker' in navigator) {
       +(m.papel==='aluno'?'Escreva para a coordenação ou para um professor da sua turma. A coordenação acompanha as conversas.':m.papel==='responsavel'?'Escreva para a coordenação da escola. Para falar com um professor, use a Linha direta.':'Escreva para a coordenação. Aqui também chegam as mensagens dos seus alunos.')+'</p>'
       +'<button type="button" class="escbtn2 escadd" data-ea="falenova">＋ Nova mensagem</button>';
     if(!xOk(c)) return h+'<div class="escdim" style="padding:4px 2px">'+(c&&c.erro?'⚠️ '+E(/conv_lista|ativada no servidor/.test(c.erro)?'Falta rodar no Supabase o SQL fale-com-a-escola.sql.':c.erro):'Carregando…')+'</div>';
-    var l=(c.d||[]).filter(function(x){ return coord?x.lado==='coord':x.lado!=='coord'; });
+    // 04/12/2026: aluno e pais veem só as conversas que eles mesmos abriram; professor, as dele e as que recebe
+    var l=(c.d||[]).filter(function(x){ if(coord) return x.lado==='coord'; if(x.lado==='coord') return false;
+      if(x.lado==='membro') return x.de===m.nome&&(!x.de_papel||x.de_papel===m.papel);
+      if(x.lado==='prof') return m.papel==='professor'&&(!x.para||x.para===m.nome);
+      return false; });
     if(!l.length) return h+'<div class="escdim" style="padding:4px 2px">Nenhuma conversa ainda.</div>';
     return h+'<div class="escgrupos">'+l.map(function(x){ var nv=+x.novas>0, tit;
       if(x.lado==='membro') tit='Para: '+E(x.para)+(x.para_materia?' · '+E(x.para_materia):'');
