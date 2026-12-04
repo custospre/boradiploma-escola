@@ -9057,10 +9057,19 @@ if ('serviceWorker' in navigator) {
           if(bt) bt.click(); return; }
         if(tinhaPop||dp) return;                       // a janela já foi fechada por ela mesma
         var ae=document.activeElement; if(ae&&(ae.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))){ ae.blur(); return; }   // primeiro Esc só sai do campo
-        var eb=document.getElementById('escBox'), sai=eb&&[].filter.call(eb.querySelectorAll('[data-ea="sair"]'),function(b){ return b.offsetParent; })[0];
-        if(sai){ sai.click(); return; }
-        var bb=document.getElementById('backBtn'); if(bb&&!bb.hidden&&bb.offsetParent) bb.click();
+        voltar();
       },0); });
+    // volta uma tela: subtela da Minha escola > botão "Página anterior" > Início
+    function voltar(){ var eb=document.getElementById('escBox'), sai=eb&&[].filter.call(eb.querySelectorAll('[data-ea="sair"]'),function(b){ return b.offsetParent; })[0];
+      if(sai){ sai.click(); return; }
+      var bb=document.getElementById('backBtn'); if(bb&&!bb.hidden&&bb.offsetParent){ bb.click(); return; }
+      var vi=document.getElementById('view-index'); if(vi&&vi.hidden){ var hb=document.getElementById('homeBtn'); if(hb) hb.click(); window.scrollTo(0,0); } }
+    // 04/12/2026: botão "✕ Fechar · Esc" fixo no canto de cima à direita em todas as páginas (menos no Início); faz o mesmo que a tecla Esc
+    var fb=document.createElement('button'); fb.type='button'; fb.id='bdEscBtn'; fb.title='Voltar para a página anterior (tecla Esc)'; fb.innerHTML='← Voltar <kbd>Esc</kbd>'; fb.hidden=true;
+    var st=document.createElement('style'); st.textContent='#bdEscBtn{position:fixed;top:12px;right:14px;z-index:850;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--fg,#222);border-radius:999px;padding:6px 12px;font:600 .85rem var(--font-head,system-ui,sans-serif);box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}#bdEscBtn:hover{background:var(--accent,#1a1aff);color:#fff}#bdEscBtn kbd{font:700 .7rem var(--font-head,system-ui,sans-serif);border:1px solid currentColor;border-radius:5px;padding:0 5px;opacity:.8}#bdEscBtn[hidden]{display:none}@media print{#bdEscBtn{display:none}}';
+    document.head.appendChild(st); document.body.appendChild(fb);
+    fb.addEventListener('click',function(){ var p=pops(); if(p.length){ document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return; } voltar(); });
+    setInterval(function(){ var vi=document.getElementById('view-index'), au=document.getElementById('gd-auth'); var on=!!(vi&&vi.hidden)&&!(au&&!au.hidden&&getComputedStyle(au).display!=="none"&&au.getClientRects().length); if(fb.hidden===on) fb.hidden=!on; },400);
   })();
   // 04/12/2026: "Como a informação circula" abre por cima do app (sem sair dele); Voltar embaixo à esquerda e Esc fecham
   window.bdComoFunciona=function(url){ var o=document.getElementById('bdComoBox'); if(o) o.remove();
