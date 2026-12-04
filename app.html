@@ -1784,7 +1784,10 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       var leaf=e.target.closest('.tleaf');
       if(leaf){ handleAct(leaf.getAttribute('data-act')); return; }
       var g=e.target.closest('.trow-group');
-      if(g){ g.parentNode.classList.toggle('open'); }
+      // 04/12/2026: índice em sanfona: abrir um item fecha os outros abertos do mesmo nível (e o que estiver dentro deles)
+      if(g){ var nd=g.parentNode, abre=!nd.classList.contains('open');
+        if(abre&&nd.parentNode) [].forEach.call(nd.parentNode.children,function(irm){ if(irm!==nd&&irm.classList&&irm.classList.contains('tnode')&&irm.classList.contains('open')){ irm.classList.remove('open'); [].forEach.call(irm.querySelectorAll('.tnode.open'),function(x){ x.classList.remove('open'); }); } });
+        nd.classList.toggle('open'); }
     });
   }
 
@@ -9041,7 +9044,9 @@ if ('serviceWorker' in navigator) {
   function aplicaFoco(){ if(!box) return; var bar=box.querySelector('.escfocobar'); if(bar) bar.remove();
     [].forEach.call(box.querySelectorAll(':scope>.escoculto'),function(e){ e.classList.remove('escoculto'); });
     if(!foco||!dados.length||!box.querySelector(':scope>.eschead')) return; var r=null;
-    var mF=atual(); if(mF&&(mF.bloqueado||precisaTermo(mF))) return;   // 04/12/2026: termo para aceitar (ou bloqueio) aparece inteiro, não some
+    var mF=atual(); if(mF&&(mF.bloqueado||precisaTermo(mF))){   // 04/12/2026: termo para aceitar (ou bloqueio) aparece inteiro, não some
+      if(precisaTermo(mF)&&!mF.bloqueado){ var bt0=document.createElement('div'); bt0.className='escfocobar'; bt0.innerHTML='<div class="escvazio" style="margin-bottom:10px;border:2px solid var(--accent);font-weight:600">⚠️ Antes de abrir esta parte, '+(mF.papel==='responsavel'?'o responsável':'você')+' precisa ler e aceitar o termo abaixo (uma vez só). Depois disso, cada opção do menu mostra só a parte dela.</div>'; var hdt=box.querySelector(':scope>.eschead'); if(hdt) hdt.after(bt0); else box.prepend(bt0); }
+      return; }
     foco.split('|').some(function(a){ r=achaFoco(a); return !!r; });
     // 04/12/2026: parte não encontrada: mostra a tela inteira do acesso com um aviso, nunca uma página vazia
     if(!r){ var b0=document.createElement('div'); b0.className='escfocobar'; b0.innerHTML='<div class="escvazio" style="margin-bottom:10px">Essa parte ainda não tem conteúdo. Abaixo está tudo o que este acesso mostra.</div>'; var hd0=box.querySelector(':scope>.eschead'); if(hd0) hd0.after(b0); else box.prepend(b0); return; }
