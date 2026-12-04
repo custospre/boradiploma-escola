@@ -1556,6 +1556,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     t.push({label:'📈 Relatórios', act:'relatorios', vz:'Abrir relatórios'});
     t.push({label:'💡 Sugerir melhoria', act:'sugestao', vz:'Abrir sugestões'});
     t.push({label:'🛟 Backup', act:'backup', vz:'Abrir backup'});
+    t.push({label:'🌳 Fluxo da informação', act:'comofunc', vz:'Abrir fluxo da informação'});
     t.push({label:'📖 Manual do app', act:'manual', vz:'Abrir manual do app'});
     return t;
   }
@@ -1624,7 +1625,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['💬 Grupo da turma','Conversa da turma, com moderação da escola.','p:💬 Grupo|k:grupos'],
       ['💬 Fale com a escola','Mensagem para a coordenação ou para um professor da turma.','p:💬 Fale'],
       ['🏆 Quadro de honra','Destaques da turma e do colégio.','p:🏆 Quadro'],
-      ['🏆 Gincana Rumo ao Diploma','Responde a gincana ao vivo, pelo celular, na escola.','p:🏆 Ginc'],
+      ['🏆 Gincana Rumo ao Diploma','Responde a gincana ao vivo, pelo celular, na escola.','k:ginc|p:🏆 Ginc'],
       ['🛟 Disque-denúncia','Relato para a escola, com opção de anônimo.','p:🛟']]]]},
     {p:'responsavel', t:'👨‍👩‍👧 Acesso Pais', g:[['',[
       ['📋 Quadro de Avisos e Prazos','Destaques, avisos da escola e dos professores, tarefas e agenda da turma do filho num lugar só.','@quadro'],
@@ -1733,6 +1734,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(act.indexOf('acesso:')===0){ var q0=act.split(':'); acessoAbre(q0[1],q0[2],q0[3]); return; }
     if(act.indexOf('escir:')===0){ guardaVolta(); var r0=act.slice(6), c0=r0.indexOf(':'); if(window.bdEscolaIr) window.bdEscolaIr(r0.slice(0,c0),decodeURIComponent(r0.slice(c0+1))); else openEscola(); return; }
     if(act==='prazos'){ openPrazos(); return; }
+    if(act==='comofunc'){ if(window.bdComoFunciona) window.bdComoFunciona('app-como-funciona.html'); return; }
     if(act==='manual'){ openManual(); return; }
     if(act==='fora'){ openFora(); return; }
     if(act==='backup'){ openBackup(); return; }
@@ -8121,7 +8123,7 @@ if ('serviceWorker' in navigator) {
       +'<div class="escarqs">'+(x.arquivos||[]).map(function(a,i){ return /^image\//.test(a.tipo)
           ?'<div class="escfoto" data-i="'+i+'"><div class="escdim">Carregando foto…</div></div>'
           :'<button type="button" class="escbtn2" data-arq="'+i+'">'+icoArq(a)+' Abrir '+E(a.nome)+'</button>'; }).join('')+'</div>',
-      (x.pode_apagar?'<button type="button" class="escbtn2" data-apg>🗑 Apagar material</button>':'')+'<button type="button" class="escbtn2" data-x>Fechar</button>');
+      (x.pode_apagar&&atual()&&(atual().papel==='professor'||atual().papel==='coordenacao')?'<button type="button" class="escbtn2" data-apg>🗑 Apagar material</button>':'')+'<button type="button" class="escbtn2" data-x>Fechar</button>');
     d.querySelector('.escmbox').classList.add('escmlarga');
     d.querySelector('[data-x]').addEventListener('click',fechar);
     d.addEventListener('keydown',function(e){ if(e.key==='Escape') fechar(); });
@@ -9032,12 +9034,41 @@ if ('serviceWorker' in navigator) {
   function aplicaFoco(){ if(!box) return; var bar=box.querySelector('.escfocobar'); if(bar) bar.remove();
     [].forEach.call(box.querySelectorAll(':scope>.escoculto'),function(e){ e.classList.remove('escoculto'); });
     if(!foco||!dados.length||!box.querySelector(':scope>.eschead')) return; var r=null;
+    var mF=atual(); if(mF&&(mF.bloqueado||precisaTermo(mF))) return;   // 04/12/2026: termo para aceitar (ou bloqueio) aparece inteiro, não some
     foco.split('|').some(function(a){ r=achaFoco(a); return !!r; });
+    // 04/12/2026: parte não encontrada: mostra a tela inteira do acesso com um aviso, nunca uma página vazia
+    if(!r){ var b0=document.createElement('div'); b0.className='escfocobar'; b0.innerHTML='<div class="escvazio" style="margin-bottom:10px">Essa parte ainda não tem conteúdo. Abaixo está tudo o que este acesso mostra.</div>'; var hd0=box.querySelector(':scope>.eschead'); if(hd0) hd0.after(b0); else box.prepend(b0); return; }
     if(r&&r.el.classList.contains('escsec')){ var bk=r.el.querySelector('.escgh').getAttribute('data-k'); if(!aberto[bk]){ aberto[bk]=true; r.el.classList.add('open'); } }
     var keep=r?r.keep:[];
     [].forEach.call(box.children,function(c){ if(keep.indexOf(c)<0&&!c.classList.contains('eschead')) c.classList.add('escoculto'); });
     var b=document.createElement('div'); b.className='escfocobar'; b.innerHTML=(r?'':'<div class="escvazio" style="margin-bottom:10px">Esta parte ainda não tem nada na sua escola. Ela aparece aqui quando houver conteúdo.</div>')+((atual()||{}).papel==='aluno'||(atual()||{}).papel==='responsavel'?'':'<button type="button" class="escbtn2" data-ea="vertudo">🏫 Ver toda a Minha escola</button>');
     var hd=box.querySelector(':scope>.eschead'); if(hd) hd.after(b); else box.prepend(b); }
+  // 04/12/2026: Esc em todo o app: fecha a janela aberta; sem janela, volta para a tela anterior
+  (function(){ var tinhaPop=false;
+    function vis(e){ if(!e||e.hidden) return false; var r=e.getBoundingClientRect(); if(r.width<120||r.height<60) return false; var cs=getComputedStyle(e); return cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity>0.05; }
+    function pops(){ return [].filter.call(document.querySelectorAll('#escModal,.escmodal,[role="dialog"],[aria-modal="true"],.vcbox,#prazoModal,#gd-remind,#gd-install,.movepop,#bdLinkCaixa,#bdPdfLeitor'),vis)
+      .concat([].filter.call(document.body.children,function(e){ if(!vis(e)) return false; var cs=getComputedStyle(e); return cs.position==='fixed'&&(+cs.zIndex||0)>=900&&e.getBoundingClientRect().width>200&&e.getBoundingClientRect().height>150; })); }
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape') tinhaPop=pops().length>0; },true);
+    document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; var dp=e.defaultPrevented;
+      setTimeout(function(){ var p=pops();
+        if(p.length){ var t=p[p.length-1], m=t.closest('.escmodal')||(t.classList.contains('escmodal')?t:null);
+          if(m){ m.dispatchEvent(new MouseEvent('click',{bubbles:true})); if(!m.isConnected) return; }
+          var bt=[].filter.call(t.querySelectorAll('button,a'),function(b){ return /^(\s*[✕×]\s*|.*\b(Fechar|Cancelar|Voltar|Agora não|Continuar)\b.*)$/i.test(b.textContent||'')&&vis(b.parentNode); })[0];
+          if(bt) bt.click(); return; }
+        if(tinhaPop||dp) return;                       // a janela já foi fechada por ela mesma
+        var ae=document.activeElement; if(ae&&(ae.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))){ ae.blur(); return; }   // primeiro Esc só sai do campo
+        var eb=document.getElementById('escBox'), sai=eb&&[].filter.call(eb.querySelectorAll('[data-ea="sair"]'),function(b){ return b.offsetParent; })[0];
+        if(sai){ sai.click(); return; }
+        var bb=document.getElementById('backBtn'); if(bb&&!bb.hidden&&bb.offsetParent) bb.click();
+      },0); });
+  })();
+  // 04/12/2026: "Como a informação circula" abre por cima do app (sem sair dele); Voltar embaixo à esquerda e Esc fecham
+  window.bdComoFunciona=function(url){ var o=document.getElementById('bdComoBox'); if(o) o.remove();
+    o=document.createElement('div'); o.id='bdComoBox'; o.style.cssText='position:fixed;inset:0;z-index:100002;background:var(--bg,#f5f3ee);display:flex;flex-direction:column';
+    o.innerHTML='<iframe title="Como a informação circula" src="'+String(url||'app-como-funciona.html').replace(/"/g,'')+'" style="flex:1;border:0;width:100%"></iframe><button type="button" id="bdComoVolta" style="position:fixed;left:16px;bottom:16px;z-index:100003;border:0;border-radius:999px;padding:10px 18px;background:var(--accent,#1a1aff);color:#fff;font:700 16px var(--font-head,system-ui,sans-serif);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer">← Voltar</button>';
+    document.body.appendChild(o); var f=function(){ o.remove(); window.removeEventListener('message',msg); };
+    var msg=function(e){ if(e.origin===location.origin&&e.data==='bdFecharComo') f(); };
+    window.addEventListener('message',msg); o.querySelector('#bdComoVolta').addEventListener('click',f); };
   window.bdEscolaIr=function(membro,alvo){ viaAcesso=true; pendSel=membro||null; pendAlvo=alvo||null; pendTent=0; pendFim=0; foco=alvo||null; focoNovo=true; if(window.bdAbrirEscola) window.bdAbrirEscola(); };
   function posDesenho(){
     if(pendSel&&dados.length){ var ix=-1; dados.forEach(function(m,i){ if(m.membro_id===pendSel) ix=i; }); pendSel=null; if(ix>=0&&ix!==sel){ sel=ix; desenhar(); return; } }
@@ -9107,7 +9138,7 @@ if ('serviceWorker' in navigator) {
   }
   // ---------- 🌳 como a informação circula (página como-funciona.html, abre nos caminhos de quem tocou) ----------
   function comoFuncionaHTML(papel){ var h={aluno:'aluno',responsavel:'pais',professor:'prof',coordenacao:'escola'}[papel]||'';
-    return '<a class="esccard esccomo" href="app-como-funciona.html'+(h?'#'+h:'')+'"><span class="escci">🌳</span><span><b>Como a informação circula na escola</b><small>Quem envia, quem recebe e quem vê o quê</small></span><span class="esccseta">›</span></a>'; }
+    return '<a class="esccard esccomo" href="app-como-funciona.html'+(h?'#'+h:'')+'" onclick="if(window.bdComoFunciona){ window.bdComoFunciona(this.getAttribute(&quot;href&quot;)); return false; }"><span class="escci">🌳</span><span><b>Como a informação circula na escola</b><small>Quem envia, quem recebe e quem vê o quê</small></span><span class="esccseta">›</span></a>'; }
   // ---------- ✅ chamada: o professor marca e corrige à vontade; pais e aluno só veem (e são avisados) depois que ele LIBERA ----------
   var chamAb=null, chamPend=null, freqMinha=null, freqFilho={};
   var STN={P:'presente',A:'atrasado',F:'falta'};
@@ -9903,7 +9934,10 @@ if ('serviceWorker' in navigator) {
   }
   var MED=['🥇','🥈','🥉'];
   function qhLista(l,eu,pos){ if(!l||!l.length) return '<span class="escdim">—</span>';
-    return l.map(function(x,i){ var p=pos?(x.pos||i+1):0; return '<span class="qhn'+(eu&&x.aluno_id===eu?' eu':'')+'">'+(pos?(MED[p-1]||p+'º')+' ':'')+E(x.nome)+(x.turma?' <small>'+E(x.turma)+'</small>':'')+'</span>'; }).join(''); }
+    // 04/12/2026: empate (mesma posição) fica num quadrinho só: "5º Eduardo e Nicolas · empate"
+    var g=[]; l.forEach(function(x,i){ var p=pos?(x.pos||i+1):0, u=g[g.length-1]; if(pos&&u&&u.p===p) u.l.push(x); else g.push({p:p,l:[x]}); });
+    return g.map(function(o){ var meu=eu&&o.l.some(function(x){ return x.aluno_id===eu; });
+      return '<span class="qhn'+(meu?' eu':'')+'">'+(pos?(MED[o.p-1]||o.p+'º')+' ':'')+o.l.map(function(x){ return E(x.nome)+(x.turma?' <small>'+E(x.turma)+'</small>':''); }).join(' e ')+(o.l.length>1?' <small>· empate</small>':'')+'</span>'; }).join(''); }
   function quadroCorpo(m,d,eu,nomeEu){
     var h='', tur=d.turmas||[], estou=false;
     function marca(l){ (l||[]).forEach(function(x){ if(eu&&x.aluno_id===eu) estou=true; }); }
@@ -9915,7 +9949,8 @@ if ('serviceWorker' in navigator) {
     tur.forEach(function(t){
       h+='<div class="qhbloco"><b>📚 '+E(t.turma)+'</b>'
         +'<div class="qhl"><span>🏆 Maiores médias</span><div>'+qhLista(t.top,eu,true)+'</div></div>'
-        +(t.materias&&t.materias.length?'<div class="qhl"><span>⭐ Melhor em cada matéria</span><div>'+t.materias.map(function(x){ return '<span class="qhn'+(eu&&x.aluno_id===eu?' eu':'')+'">'+E(x.materia)+': <b>'+E(x.nome)+'</b></span>'; }).join('')+'</div></div>':'')
+        +(t.materias&&t.materias.length?'<div class="qhl"><span>⭐ Melhor em cada matéria</span><div>'+(function(){ var gm=[]; t.materias.forEach(function(x){ var u=gm.filter(function(y){ return y.m===x.materia; })[0]; if(u) u.l.push(x); else gm.push({m:x.materia,l:[x]}); });   // 04/12/2026: matéria repetida (empate) vira um quadrinho só
+          return gm.map(function(o){ return '<span class="qhn'+(eu&&o.l.some(function(x){ return x.aluno_id===eu; })?' eu':'')+'">'+E(o.m)+': <b>'+o.l.map(function(x){ return E(x.nome); }).join(' e ')+'</b>'+(o.l.length>1?' <small>· empate</small>':'')+'</span>'; }).join(''); })()+'</div></div>':'')
         +'<div class="qhl"><span>✅ Frequência 100%</span><div>'+qhLista(t.frequencia,eu,false)+'</div></div>'
         +'<div class="qhl"><span>🔥 Mais dedicados (30 dias)</span><div>'+qhLista(t.dedicacao,eu,true)+'</div></div></div>';
     });
@@ -10245,7 +10280,10 @@ if ('serviceWorker' in navigator) {
   function evasaoConta(m){ var c=evas[m.escola.id+':'+evDias]; if(!c||!c.d) return ''; var n=(c.d.lista||[]).filter(function(x){ return x.nivel==='alto'; }).length; return n?'<b class="escnovas">'+n+' com risco alto</b>':'faltas, acesso, notas e tarefas'; }
 
   // ---------- encaixe nas telas ----------
-  function extAluno(m){ return agendaHTML(m,false)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extAluno(m){ return agendaHTML(m,false)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
+    // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
+    +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
+      +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
   function extResp(m){ return agendaHTML(m,false)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   function extProf(m){ var h=ldHTML(m)+faleHTML(m);
     if(window.BD_DEST_PROF) h+=secao('dest','📌 Destaques para as suas turmas',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' publicado'+(destLista[m.escola.id].length===1?'':'s'):'aparecem na tela inicial dos alunos e pais'),destCoordHTML(m));

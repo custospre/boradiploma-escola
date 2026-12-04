@@ -360,7 +360,14 @@ footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:v
     document.head.appendChild(st);
   }
   // voltar: se veio do app, volta para onde estava
-  [].forEach.call(document.querySelectorAll('.voltar'),function(a){ a.addEventListener('click',function(e){ if(document.referrer&&document.referrer.indexOf(location.origin)===0&&history.length>1){ e.preventDefault(); history.back(); } }); });
+  // 04/12/2026: aberta por cima do app (iframe): Voltar e Esc fecham e o app continua onde estava; aberta sozinha: volta para a página anterior
+  var dentro=window.parent&&window.parent!==window;
+  function sair(e){ if(e) e.preventDefault(); if(dentro){ window.parent.postMessage('bdFecharComo',location.origin); return; }
+    if(document.referrer&&document.referrer.indexOf(location.origin)===0&&history.length>1) history.back(); else location.href='app.html'; }
+  [].forEach.call(document.querySelectorAll('.voltar'),function(a){ a.addEventListener('click',sair); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') sair(e); });
+  if(dentro){ [].forEach.call(document.querySelectorAll('.voltar'),function(a){ a.textContent='← Voltar'; }); }
+  else { var vb=document.createElement('a'); vb.href='app.html'; vb.className='voltar'; vb.textContent='← Voltar'; vb.style.cssText='position:fixed;left:16px;bottom:16px;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.2)'; vb.addEventListener('click',sair); document.body.appendChild(vb); }
   // filtro em sanfona
   var btns=[].slice.call(document.querySelectorAll('.filtros button')), fluxos=[].slice.call(document.querySelectorAll('.fluxo'));
   var nomes={escola:'da Escola',prof:'do Professor',aluno:'do Aluno',pais:'da Família'};
