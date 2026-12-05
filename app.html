@@ -10477,6 +10477,7 @@ if ('serviceWorker' in navigator) {
   function extClique(a,b,id,m){
     if(ginClique(a,b,id,m)) return true;
     if(a==='vertudo'){ foco=null; desenhar(); window.scrollTo(0,0); return true; }
+    if(a==='pnestudo'){ estudoAbrir(); return true; }
     if(a==='pndet'){ painelDetalhe(m,b.getAttribute('data-k'),(b.querySelector('small')||{}).textContent||''); return true; }
     if(a==='pntog'){ var r0=false; try{ r0=localStorage.getItem('bd_painel_rec')==='1'; localStorage.setItem('bd_painel_rec',r0?'0':'1'); }catch(_){} desenhar(); return true; }
     if(a==='xopc'){ var k=b.getAttribute('data-k'), on=b.checked, p={}; p[k]=on; rpc('escola_opcoes_salvar',{p_escola:m.escola.id,p:p}).then(function(){ aviso('Salvo'); xLimpa(); desenhar(); },function(e){ b.checked=!on; aviso(novErro(e)); }); return true; }
@@ -10503,6 +10504,41 @@ if ('serviceWorker' in navigator) {
     return false;
   }
 
+  // ---------------- ⏱ tempo de estudo por aluno (professor: as turmas dele; coordenação: a escola) · 05/12/2026 ----------------
+  var estDias=7, estTurma='', estInv=false;
+  function estudoAbrir(){ var m=atual(); if(!m) return; pararTudo(); var f={tipo:'estudo'}; novAb=f; window.scrollTo({top:0}); estudoCarrega(f); }
+  function estudoCarrega(f){ var m=atual(); f.c={carregando:true}; estudoDesenha();
+    rpc('estudo_ranking',{p_escola:m.escola.id,p_dias:estDias}).then(function(d){ f.c={d:d||{}}; },function(e){ f.c={erro:/estudo_ranking|ativada no servidor|does not exist|Could not find/i.test(e.message||'')?'Falta rodar no Supabase o SQL estudo_ranking.sql (pasta servidor).':novErro(e)}; })
+      .then(function(){ if(novAb===f) estudoDesenha(); }); }
+  function estudoDesenha(){ var f=novAb; if(!f||f.tipo!=='estudo') return; var c=f.c||{};
+    function hm(v){ v=+v||0; return v>=60?Math.floor(v/60)+' h'+(v%60?' '+(v%60)+' min':''):v+' min'; }
+    var h='<p class="escdim" style="margin:0 0 10px">Tempo que cada aluno passou estudando no app, do que <b>mais</b> estudou ao que <b>menos</b> estudou. Use para elogiar quem se dedica e procurar quem está parado. Toque no nome para abrir a ficha do aluno.</p>';
+    var tur=[], l=[];
+    if(c.d){ l=c.d.lista||[]; l.forEach(function(x){ if(x.turma&&tur.indexOf(x.turma)<0) tur.push(x.turma); }); tur.sort(); }
+    h+='<div class="escnotf">'+campo('Período','<select id="estDias">'+opts([['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias']],String(estDias))+'</select>')
+      +campo('Turma','<select id="estTurma"><option value="">Todas</option>'+tur.map(function(t){ return '<option'+(t===estTurma?' selected':'')+'>'+E(t)+'</option>'; }).join('')+'</select>')
+      +campo('Ordem','<select id="estOrdem">'+opts([['0','Do mais para o menos'],['1','Do menos para o mais']],estInv?'1':'0')+'</select>')+'</div>';
+    if(c.carregando) h+='<div class="escdim">Carregando…</div>';
+    else if(c.erro) h+='<div class="escvazio">⚠️ '+E(c.erro)+'</div>';
+    else { if(estTurma) l=l.filter(function(x){ return x.turma===estTurma; });
+      var mx=Math.max.apply(null,l.map(function(x){ return +x.min||0; }).concat([1])), tot=l.reduce(function(s2,x){ return s2+(+x.min||0); },0), zero=l.filter(function(x){ return !(+x.min); }).length;
+      h+='<div class="etres"><div><b>'+hm(l.length?Math.round(tot/l.length):0)+'</b><small>média por aluno</small></div><div><b>'+(l.length-zero)+' de '+l.length+'</b><small>estudaram no período</small></div><div class="'+(zero?'etz':'')+'"><b>'+zero+'</b><small>sem nenhum estudo</small></div></div>';
+      var ord=l.map(function(x,i){ x._pos=i+1; return x; }); if(estInv) ord=ord.slice().reverse();
+      h+=ord.length?'<div class="etlista">'+ord.map(function(x){ var v=+x.min||0, a=+x.min_ant||0, dif=v-a, cls=!v?' etzero':(x._pos<=3?' ettop':'');
+        var tend=!a&&!v?'':(dif>0?'<span class="etup">▲ '+hm(dif)+'</span>':(dif<0?'<span class="etdn">▼ '+hm(-dif)+'</span>':'<span class="escdim">= igual</span>'));
+        var ult=x.nunca_entrou?'nunca entrou no app':(x.ultimo?'último estudo '+dmY(x.ultimo):'nunca estudou no app');
+        return '<div class="etrow'+cls+'"><span class="etpos">'+(x._pos<=3&&v?['🥇','🥈','🥉'][x._pos-1]:x._pos+'º')+'</span>'
+          +'<span class="etnm"><button type="button" class="escficn escficl" data-ea="ficha" data-n="'+E(x.nome)+'" data-t="'+E(x.turma_id||'')+'">'+E(x.nome)+'</button><small>'+E(x.turma||'')+' · '+x.dias+' dia'+(+x.dias===1?'':'s')+' com estudo · '+ult+'</small></span>'
+          +'<span class="etbar"><i style="width:'+Math.round(100*v/mx)+'%"></i></span><span class="etmin"><b>'+hm(v)+'</b>'+tend+'</span></div>'; }).join('')+'</div>'
+        :'<div class="escdim">Nenhum aluno nesta seleção.</div>';
+      h+='<p class="escdim" style="font-size:.8rem;margin-top:8px">▲▼ compara com o período anterior do mesmo tamanho. Conta o tempo com o app aberto estudando (aulas, materiais, simulados e tira-dúvidas), em todas as matérias.</p>'; }
+    if(!document.getElementById('etCss')){ var st=document.createElement('style'); st.id='etCss'; st.textContent='.etres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}.etres>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.etres b{font-size:1.2rem}.etres small{color:var(--muted);font-size:.78rem}.etres .etz b{color:#d32f2f}'
+      +'.etrow{display:grid;grid-template-columns:42px 1fr 28% 92px;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}.etrow.ettop{background:color-mix(in srgb,#2e9e4f 8%,transparent)}.etrow.etzero{background:color-mix(in srgb,#d32f2f 7%,transparent)}'
+      +'.etpos{font-weight:800;text-align:center;font-size:1.05rem}.etnm{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0}.etnm small{color:var(--muted);font-size:.78rem}.etbar{height:10px;border-radius:99px;background:rgba(127,127,127,.18);overflow:hidden}.etbar i{display:block;height:100%;background:var(--accent);border-radius:99px}.etzero .etbar i{background:#d32f2f}'
+      +'.etmin{display:flex;flex-direction:column;align-items:flex-end;font-size:.85rem}.etup{color:#2e9e4f;font-size:.75rem;font-weight:700}.etdn{color:#d32f2f;font-size:.75rem;font-weight:700}.pnver{display:block;margin-top:6px;color:var(--accent);font-weight:700}.pnest[data-ea]{cursor:pointer}'
+      +'@media (max-width:560px){.etrow{grid-template-columns:34px 1fr 80px}.etbar{display:none}}'; document.head.appendChild(st); }
+    box.innerHTML=telaNova('⏱ Tempo de estudo por aluno','Do que mais ao que menos estudou',h);
+    [['estDias',function(v){ estDias=+v||7; estudoCarrega(novAb); }],['estTurma',function(v){ estTurma=v; estudoDesenha(); }],['estOrdem',function(v){ estInv=v==='1'; estudoDesenha(); }]].forEach(function(p){ var el=box.querySelector('#'+p[0]); if(el) el.addEventListener('change',function(){ p[1](el.value); }); }); }
   // ---------------- 📊 PAINEL DE RESUMO (cartões no alto da Minha escola) ----------------
   var painelR={};
   function painelDetalhe(m,k,tit){
@@ -10536,7 +10572,7 @@ if ('serviceWorker' in navigator) {
     var rec=false; try{ rec=localStorage.getItem('bd_painel_rec')==='1'; }catch(_){}
     var cab='<button type="button" class="pnhead" data-ea="pntog">📊 Painel de resumo <span>'+(rec?'▶ mostrar':'▼ recolher')+'</span></button>';
     if(rec) return cab;
-    return cab+'<div class="pnres"><div class="pncol"><div class="pnc pnest"><b class="pnbig">'+(horas>=1?nf1(horas)+' h':Math.round(horas*60)+' min')+'</b><small>'+titEst+'</small><div class="pnbars">'+barras+'</div></div>'
+    return cab+'<div class="pnres"><div class="pncol"><div class="pnc pnest"'+(eq?' data-ea="pnestudo" role="button" tabindex="0" title="Toque para ver os alunos do que mais ao que menos estudou"':'')+'><b class="pnbig">'+(horas>=1?nf1(horas)+' h':Math.round(horas*60)+' min')+'</b><small>'+titEst+'</small><div class="pnbars">'+barras+'</div>'+(eq?'<small class="pnver">ver alunos do mais ao menos ›</small>':'')+'</div>'
       +'<div class="pnc pnac"><b>'+titAc+'</b>'+donut+'<small>'+(+d.simulados||0)+' simulado'+(+d.simulados===1?'':'s')+' respondido'+(+d.simulados===1?'':'s')+' no ano</small></div></div>'
       +'<div class="pncol pnmini">'+minis.join('')+'</div></div>';
   }
