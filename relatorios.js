@@ -4,6 +4,8 @@
 (function(){
   var ABAS=[['geral','📋 Visão geral'],['turma','🏷️ Por turma'],['curso','🎓 Por curso'],['disc','📚 Por disciplina'],['idade','🎂 Por idade'],
     ['notas','📊 Por notas'],['freq','✅ Frequência'],['atencao','⚠️ Alunos em atenção'],['engaj','📱 Uso do app'],['familia','👨‍👩‍👧 Famílias'],['aniv','🎉 Aniversariantes']];
+  // 05/12/2026: regra do dono: abas em ordem alfabética (ignora o emoji)
+  ABAS.sort(function(a,b){ function k(x){ return x[1].replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); } return k(a).localeCompare(k(b),'pt',{sensitivity:'base'}); });
   var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   function E(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function css(){
