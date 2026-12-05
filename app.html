@@ -1311,7 +1311,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
 <div class="bkcard"><button type="button" class="act bkbig" id="bkNuvem">☁ Trazer da nuvem</button><p>Troca o que está <b>neste aparelho</b> pelo que está salvo na sua conta (na nuvem). Use quando o celular estiver mostrando coisa diferente do computador.</p></div>
 <div class="bkcard"><label class="act bkbig" style="display:inline-block;cursor:pointer">⬆ Restaurar backup<input type="file" id="bkUp" accept="application/json,.json" style="display:none"></label><p>Escolha um arquivo de backup (.json). As matérias dele são <b>acrescentadas</b> às atuais — nada é apagado.</p></div>
 </div></section>
-<section id="view-agenda" hidden><div class="aghead"><h1 id="agH1">📅 Agenda</h1><div class="bd-marca" id="agLogo" title="Ir ao início"><img id="agLogoImg" alt="BoraDiploma"><div class="bd-nome">Bora<b>Diploma</b></div></div></div><div class="agtabs" id="agTabs"><button type="button" data-q="pessoal">👤 Pessoal</button><button type="button" data-q="bora">🏫 Escola</button></div><div class="agpush" id="agPush"></div><div id="agFreq"></div><button type="button" class="act" id="agNovo">＋ Novo compromisso</button><div class="agform" id="agForm" hidden><div class="agfull"><label for="agTit">Compromisso</label><input id="agTit" spellcheck="true" lang="pt-BR" autocapitalize="sentences" placeholder="Ex.: Reunião com o orientador" autocomplete="off"></div>
+<section id="view-agenda" hidden><div class="aghead"><h1 id="agH1">📅 Agenda</h1><div class="bd-marca" id="agLogo" title="Ir ao início"><img id="agLogoImg" alt="BoraDiploma"><div class="bd-nome">Bora<b>Diploma</b></div></div></div><div class="agtabs" id="agTabs"><button type="button" data-q="bora">🏫 Escola</button><button type="button" data-q="pessoal">👤 Pessoal</button></div><div class="agpush" id="agPush"></div><div id="agFreq"></div><button type="button" class="act" id="agNovo">＋ Novo compromisso</button><div class="agform" id="agForm" hidden><div class="agfull"><label for="agTit">Compromisso</label><input id="agTit" spellcheck="true" lang="pt-BR" autocapitalize="sentences" placeholder="Ex.: Reunião com o orientador" autocomplete="off"></div>
 <div><label for="agData">Data</label><input id="agData" type="date"></div>
 <div><label for="agHH">Hora</label><div class="aghm"><input id="agHH" type="text" inputmode="numeric" maxlength="2" placeholder="hh" autocomplete="off" aria-label="Hora"><b>:</b><input id="agMM" type="text" inputmode="numeric" maxlength="2" placeholder="mm" autocomplete="off" aria-label="Minutos"></div><input id="agHora" type="hidden"></div><style>.aghm{display:flex;align-items:center;gap:4px}.aghm input{width:3.2em;text-align:center}.aghm b{font-size:1.1em}</style><script>/* hora em 2 campos (sem o relogio de ponteiro do celular); #agHora continua guardando "HH:MM" para o resto do app */(function(){ var h=document.getElementById("agHH"), m=document.getElementById("agMM"), H=document.getElementById("agHora"); function so(e){ var v=e.value.replace(/\D/g,"").slice(0,2); if(v!==e.value) e.value=v; } h.addEventListener("input",function(){ so(h); if(h.value.length===2||+h.value>2){ m.focus(); m.select(); } }); m.addEventListener("input",function(){ so(m); }); m.addEventListener("keydown",function(e){ if(e.key==="Backspace"&&!m.value){ h.focus(); } }); Object.defineProperty(H,"value",{ get:function(){ if(!h.value) return ""; var hh=+h.value, mm=+(m.value||0); if(hh>23||mm>59) return ""; return ("0"+hh).slice(-2)+":"+("0"+mm).slice(-2); },  set:function(v){ var p=String(v||"").split(":"); h.value=p[0]&&v?p[0]:""; m.value=p[1]&&v?p[1].slice(0,2):""; } }); H.focus=function(){ h.focus(); }; [h,m].forEach(function(e){ e.addEventListener("keydown",function(ev){ if(ev.key==="Enter"||ev.key==="Escape"){ var c=new KeyboardEvent("keydown",{key:ev.key,bubbles:false,cancelable:true}); ev.preventDefault(); H.dispatchEvent(c); } }); });})();</script>
 <div class="agfull"><label for="agObs">Observações</label><input id="agObs" spellcheck="true" lang="pt-BR" autocapitalize="sentences" placeholder="Ex.: Levar o trabalho impresso · Sala 204" autocomplete="off"></div>
@@ -1515,6 +1515,14 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     return '<div class="'+cls+' tleaf"'+oattr+' data-act="'+escAttr(n.act||'')+'"><div class="trow">'
       +(lvl>1?'<span class="tcaret" style="visibility:hidden">▶</span>':'')+'<span class="tlabel">'+esc(n.label)+'</span>'+(n.extra||'')+vzHTML(n)+'</div></div>';
   }
+  // 05/12/2026: regra do dono: índice sempre em ordem alfabética (ignora emoji e acento).
+  // Botões de ação (＋ Nova…, ↔ Mudar…, 📚 Preencher…) e "Todas as matérias" não entram na ordem: ficam onde estão (fim/início).
+  function alfaChave(l){ return String(l||'').replace(/<[^>]*>/g,'').replace(/[^0-9A-Za-zÀ-ÿ ]+/g,' ').replace(/\s+/g,' ').trim(); }
+  function alfaFixo(n){ return /^(＋|↔|📚 Preencher|Todas as)/.test(n.label||'')||/^(new|mudaper|cadex|newper)/.test(n.act||''); }
+  function alfaNos(arr){ var fixIni=[], meio=[], fixFim=[];
+    (arr||[]).forEach(function(n){ if(alfaFixo(n)){ if(/^Todas as/.test(n.label||'')) fixIni.push(n); else fixFim.push(n); } else meio.push(n); });
+    meio.sort(function(a,b){ return alfaChave(a.label).localeCompare(alfaChave(b.label),'pt',{numeric:true,sensitivity:'base'}); });
+    return fixIni.concat(meio,fixFim); }
   function buildTree(){
     var t=[];
     var order=orderedFolderIds(FOLDERS.map(function(f){ return f.id; }));
@@ -1529,7 +1537,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     idx.children.push({label:'🚫 O que não está no app', act:'fora', vz:'Abrir o que não está no app'});
     /* escola: sem o Indice de leis */
     // ordem do Inicio: Agenda / Ano letivo (ou Materias) / Painel de prazos / Simulados / ...
-    t.push({label:'📅 Agenda', children:[{label:'👤 Pessoal', act:'agenda:pessoal', vz:'Abrir agenda pessoal'},{label:'🏫 Escola', act:'agenda:bora', vz:'Abrir agenda escola'}], vz:'Abrir agenda'});
+    t.push({label:'📅 Agenda', children:[{label:'🏫 Escola', act:'agenda:bora', vz:'Abrir agenda escola'},{label:'👤 Pessoal', act:'agenda:pessoal', vz:'Abrir agenda pessoal'}], vz:'Abrir agenda'});
     var subs=sortSubs(getSubs()), matKids=[];
     subs.forEach(function(s){
       var DN=s.name?(' matéria '+s.name):'';
@@ -1543,7 +1551,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         {label:'Trabalhos', dropsec:'trabalhos', dsub:s.id, children:dlist('trabalhos',s.trabalhos,'＋ incluir trabalho',null,'trabalhos'), vz:DN?('Abrir trabalhos'+DN):''},
         {label:'Material de Estudo', dropsec:'estudos', dsub:s.id, children:dlist('estudos',s.estudos,'＋ incluir material de estudo',function(it){ return 'estpg:'+s.id+':'+it.id; }), vz:DN?('Abrir material de estudo'+DN):''},
         {label:'Avaliações', dropsec:'avals', dsub:s.id, children:dlist('avals',s.avals,'＋ incluir avaliação',null,'avals'), vz:DN?('Abrir avaliações'+DN):''}
-      ].concat(escMatNo(s))});
+      ].concat(escMatNo(s)).sort(function(a,b){ return alfaChave(a.label).localeCompare(alfaChave(b.label),'pt',{sensitivity:'base'}); })});
     });
     // Ano letivo › 2026 › Matéria › Aulas (sem ano letivo: Matérias › Matéria › Aulas)
     if(matKids.some(function(k){ return k.per; })){ var perKids=[];
@@ -1564,7 +1572,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     }
     var pk=[{label:'Todas as matérias', act:'prazos', vz:'Abrir painel de prazos de todas as matérias'}];
     subs.forEach(function(s){ pk.push({label:s.name||'(sem nome)', act:'prazos:'+s.id, vz:s.name?('Abrir prazos matéria '+s.name):''}); });
-    t.push({label:'Painel de prazos', children:pk, vz:'Abrir painel de prazos'});
+    t.push({label:'Painel de prazos', children:alfaNos(pk), vz:'Abrir painel de prazos'});
     t.push({label:'📝 Simulados', act:'simulado', vz:'Abrir simulado'});
     escolaArvore().forEach(function(n){ t.push(n); });
     t.push({label:'📈 Relatórios', act:'relatorios', vz:'Abrir relatórios'});
@@ -1572,7 +1580,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     t.push({label:'🛟 Backup', act:'backup', vz:'Abrir backup'});
     t.push({label:'🌳 Fluxo da informação', act:'comofunc', vz:'Abrir fluxo da informação'});
     t.push({label:'📖 Manual do app', act:'manual', vz:'Abrir manual do app'});
-    return t;
+    return alfaNos(t);
   }
   // material enviado pela escola para esta matéria (vem da Minha escola; casa pelo nome da matéria)
   function escMatNo(s){ var n=window.bdEscMatQtd?window.bdEscMatQtd(s.name):0; return n?[{label:'🏫 Material da escola ('+n+')', act:'escmat:'+s.name}]:[]; }
@@ -1725,8 +1733,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     return ACESSOS.map(function(a,ai){
       var QUEM={aluno:'Aluno',responsavel:'Pais',professor:'Professor',coordenacao:'Coordenação'}[a.p]||'';
       function folha(x,gi,ii){ return {label:x[0]+' · '+QUEM, act:'acesso:'+ai+':'+gi+':'+ii, vz:'', extra:'<small class="tdesc">'+esc(x[1])+'</small>'}; }
-      var kids=a.g.length===1&&!a.g[0][0]?a.g[0][1].map(function(x,ii){ return folha(x,0,ii); })
-        :a.g.map(function(g,gi){ return {label:g[0]+' · '+QUEM, children:g[1].map(function(x,ii){ return folha(x,gi,ii); })}; });
+      var kids=a.g.length===1&&!a.g[0][0]?alfaNos(a.g[0][1].map(function(x,ii){ return folha(x,0,ii); }))
+        :alfaNos(a.g.map(function(g,gi){ return {label:g[0]+' · '+QUEM, children:alfaNos(g[1].map(function(x,ii){ return folha(x,gi,ii); }))}; }));
       return {label:a.t+(meu[a.p]?'':' 👁'), children:kids, vz:'Abrir '+a.t.replace(/^\S+\s/,'')}; });
   }
   function acessoAbre(ai,gi,ii){ var a=ACESSOS[+ai]; if(!a) return; var x=((a.g[+gi]||[])[1]||[])[+ii]; if(!x) return;
@@ -7616,7 +7624,7 @@ if ('serviceWorker' in navigator) {
     if(!dados.length) box.innerHTML='<div class="escvazio">Carregando…</div>';
     return Promise.all([rpc('escola_painel'), rpc('chat_grupos').catch(function(){ return []; }), rpc('avisos_meus').catch(function(){ return []; }), rpc('materiais_lista').catch(function(){ return null; }), rpc('simulados_meus').catch(function(){ return []; }), rpc('relatos_meus',{p_protocolos:protos()}).catch(function(){ return []; }), rpc('escola_marca').catch(function(){ return null; }), rpc('termos_meus',{p_ver:TERMO_VER}).catch(function(){ return null; }), rpc('redacao_lista').catch(function(){ return []; }), rpc('aulas_online_lista').catch(function(){ return []; }), rpc('esc_minhas_turmas').catch(function(){ return []; })]).then(function(r){
       reds=Array.isArray(r[8])?r[8]:[]; aulasOn=Array.isArray(r[9])?r[9]:[]; minhasT=Array.isArray(r[10])?r[10]:[]; quadros={}; rkMud={}; xLimpa(); painelR={}; gincs={}; evas={};
-      dados=Array.isArray(r[0])?r[0]:[]; carregouVazio=Array.isArray(r[0])&&!r[0].length; try{ mapaPapeis(dados); }catch(_){} grupos=Array.isArray(r[1])?r[1]:[]; avisos=Array.isArray(r[2])?r[2]:[]; if(Array.isArray(r[3])) guardaMats(r[3]); sims=Array.isArray(r[4])?r[4]:[]; relatos=Array.isArray(r[5])?r[5]:[]; if(sel>=dados.length) sel=0;
+      dados=Array.isArray(r[0])?r[0]:[]; alfaDados(dados); carregouVazio=Array.isArray(r[0])&&!r[0].length; try{ mapaPapeis(dados); }catch(_){} grupos=Array.isArray(r[1])?r[1]:[]; avisos=Array.isArray(r[2])?r[2]:[]; if(Array.isArray(r[3])) guardaMats(r[3]); sims=Array.isArray(r[4])?r[4]:[]; relatos=Array.isArray(r[5])?r[5]:[]; if(sel>=dados.length) sel=0;
       if(Array.isArray(r[6])){ marcas=r[6]; aplicarMarca(); } carregaDestaques();
       // 03/12/2026: escola de exemplo: confere o caderno a cada abertura (depois que a nuvem termina de sincronizar); só acrescenta o que faltar
       try{ if(dados.some(function(x){ return x&&x.escola&&x.escola.modelo; })&&window.bdCadernoExemplo&&!cadAutoFeito){ cadAutoFeito=true;
@@ -7714,6 +7722,10 @@ if ('serviceWorker' in navigator) {
     }
     return out;
   }
+  // 05/12/2026: regra do dono: turmas, pessoas e alunos sempre em ordem alfabética em todas as telas da escola
+  function alfaNome(x){ return String(typeof x==='string'?x:(x&&x.nome)||''); }
+  function alfaOrd(l){ if(Array.isArray(l)) l.sort(function(a,b){ return alfaNome(a).localeCompare(alfaNome(b),'pt',{numeric:true,sensitivity:'base'}); }); return l; }
+  function alfaDados(ds){ (ds||[]).forEach(function(m){ if(!m) return; alfaOrd(m.membros); alfaOrd(m.turmas); (m.turmas||[]).forEach(function(t){ if(t) alfaOrd(t.alunos); }); if(m.filho) alfaOrd(m.filhos); }); }
   function telaCoord(m){
     var tur=m.turmas||[], mem=m.membros||[];
     function de(p){ return mem.filter(function(x){ return x.papel===p; }); }
