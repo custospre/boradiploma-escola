@@ -1594,7 +1594,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   function resetHome(){ renderTree(); var v=null; try{ v=JSON.parse(sessionStorage.getItem('bd_tree_volta')||'null'); sessionStorage.removeItem('bd_tree_volta'); }catch(_){}
     if(v&&v.length){ treeReopen(v); setTimeout(function(){ var ns=tree&&tree.querySelectorAll('.tnode.open'); var u=ns&&ns[ns.length-1]; if(u) bdTreeTopo(); },80); } else bdTreeTopo(); }
   // 04/12/2026: o índice fica sempre alinhado em cima: o bloco aberto de 1º nível no topo da página; tudo fechado, o Início no topo
-  function bdTreeTopo(nd){ setTimeout(function(){ var a=nd||(tree&&tree.querySelector(':scope>.tnode.open')); if(a&&a.classList.contains('open')){ var y=a.getBoundingClientRect().top+window.pageYOffset-8; window.scrollTo({top:Math.max(0,y)}); } else window.scrollTo({top:0}); },30); }
+  function bdTreeTopo(nd){ setTimeout(function(){ var a=nd; if(a&&!a.classList.contains('open')){ var pa=a.parentNode&&a.parentNode.closest?a.parentNode.closest('.tnode.open'):null; a=pa; } if(!a) a=tree&&tree.querySelector(':scope>.tnode.open'); if(a&&a.classList.contains('open')&&window.bdAoTopo){ window.bdAoTopo(a); return; } if(a&&a.classList.contains('open')){ var y=a.getBoundingClientRect().top+window.pageYOffset-8; window.scrollTo({top:Math.max(0,y)}); } else window.scrollTo({top:0}); },30); }
   function guardaVolta(){ try{ sessionStorage.setItem('bd_tree_volta',JSON.stringify(treeOpenKeys())); }catch(_){} }
   function treeOpenKeys(){ var out=[]; if(!tree) return out;
     [].slice.call(tree.querySelectorAll('.tnode.open')).forEach(function(n){ var p=[], x=n;
@@ -1818,7 +1818,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       // 04/12/2026: índice em sanfona: abrir um item fecha os outros abertos do mesmo nível (e o que estiver dentro deles)
       if(g){ var nd=g.parentNode, abre=!nd.classList.contains('open');
         if(abre&&nd.parentNode) [].forEach.call(nd.parentNode.children,function(irm){ if(irm!==nd&&irm.classList&&irm.classList.contains('tnode')&&irm.classList.contains('open')){ irm.classList.remove('open'); [].forEach.call(irm.querySelectorAll('.tnode.open'),function(x){ x.classList.remove('open'); }); } });
-        nd.classList.toggle('open'); bdTreeTopo(); }
+        nd.classList.toggle('open'); bdTreeTopo(nd); }
     });
   }
 
@@ -11369,4 +11369,28 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
   var t=null; function agenda(){ if(t) return; t=setTimeout(function(){ t=null; roda(); },0); }
   if(window.MutationObserver) new MutationObserver(agenda).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',roda); else roda();
+})();</script>
+<script>
+// 05/12/2026 (aotopo): regra do dono — tocou para ABRIR algo (índice, seção, sanfona), o item sobe para o topo da tela,
+// para o usuário ver tudo o que abre para baixo. Se a página for curta, cria um espaço no fim para o item conseguir subir.
+(function(){
+  var esp=null, CAB='.trow-group,.escgh,.lchead,.dstoggle,.mhead,.pchead,summary';
+  function espaco(px){ if(!esp){ esp=document.createElement('div'); esp.id='bdAoTopoEsp'; esp.setAttribute('aria-hidden','true'); }
+    if(esp.parentNode!==document.body||esp.nextElementSibling) document.body.appendChild(esp); esp.style.height=Math.max(0,Math.ceil(px))+'px'; }
+  function preso(el){ for(var x=el;x&&x!==document.body;x=x.parentElement){ var c=getComputedStyle(x); if(c.position==='fixed') return true; if(x!==el&&/(auto|scroll)/.test(c.overflowY)&&x.scrollHeight>x.clientHeight+4) return true; } return false; }
+  function aoTopo(el){ if(!el||!el.isConnected||preso(el)) return;
+    espaco(0);
+    var y=Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-8), max=document.documentElement.scrollHeight-window.innerHeight;
+    if(y>max) espaco(y-max);
+    var suave=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+    window.scrollTo({top:y,behavior:suave?'smooth':'auto'}); }
+  window.bdAoTopo=function(el){ setTimeout(function(){ aoTopo(el); },40); };
+  // o espaço extra some quando o usuário sobe e ele fica fora da tela
+  window.addEventListener('scroll',function(){ if(esp&&esp.offsetHeight&&esp.getBoundingClientRect().top>window.innerHeight+40) esp.style.height='0px'; },{passive:true});
+  document.addEventListener('click',function(e){
+    var h=e.target.closest&&e.target.closest(CAB); if(!h||h.closest('#tree')) return;   // o índice da tela inicial chama bdAoTopo direto
+    if(e.target.closest('.pcell,.tvz,input,select,textarea,a[href]')) return;
+    var box=h.tagName==='SUMMARY'?h.parentNode:h.parentNode;
+    setTimeout(function(){ var aberto=box.tagName==='DETAILS'?box.open:box.classList.contains('open'); if(aberto) aoTopo(box); },60);
+  });
 })();</script>
