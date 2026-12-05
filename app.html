@@ -87,7 +87,7 @@
       + '.esc-traco{display:block;width:48px;height:4px;border-radius:2px;background:var(--accent);margin:12px auto 0}'
       + '.esc-propria .brandtag2{display:none}'
       // 05/12/2026: só a logo do colégio "respira" (o quadro branco em volta fica parado: o espaço interno diminui e a logo cresce)
-      + '@keyframes escLogoPulso{0%,100%{padding:14px}50%{padding:5px}}'
+      + '@keyframes escLogoPulso{0%,100%{padding:16px}50%{padding:2px}}'
       + '.esc-propria .brandimg{animation:escLogoPulso 3.2s ease-in-out infinite}'
       + '@media (prefers-reduced-motion:reduce){.esc-propria .brandimg{animation:none}}'
       + '.esc-sem-nome .brandimg{width:min(190px,46vw)}.esc-sem-nome .esc-tit,.esc-sem-nome .esc-rede{display:none}.esc-sem-nome .brandwm{margin-top:0}'
@@ -6262,7 +6262,9 @@ if ('serviceWorker' in navigator) {
   var pendingPerfil = null;
   var modo = false;
 
-  function showForm(){ loading.hidden = true; form.hidden = false; try{ if(localStorage.getItem('bd_convite') || /[?&]convite=/.test(location.search)) modoConvite(); else if(localStorage.getItem('bd_ja_entrou')) modoJaTenho(); }catch(e){} }
+  function showForm(){ loading.hidden = true; form.hidden = false; try{ if(localStorage.getItem('bd_convite') || /[?&]convite=/.test(location.search)) modoConvite(); else if(localStorage.getItem('bd_ja_entrou')) modoJaTenho(); }catch(e){}
+    // 05/12/2026: se o app saiu sozinho (regra da escola), diz o motivo já na tela de entrar
+    try{ var mot = localStorage.getItem('bd_saiu_motivo'); if(mot){ localStorage.removeItem('bd_saiu_motivo'); setMsg('⏱ ' + mot + ' (Regra da escola: a coordenação muda em Acesso Coordenação → 🎨 Marca e segurança → "Sair sozinho depois de parado".)', 'err'); } }catch(e){} }
   // 05/12/2026: quem já entrou neste aparelho volta direto para o "Entrar" (não para o "Peça seu acesso")
   function modoJaTenho(){
     var q = function(id){ return document.getElementById(id); }, sub = form.querySelector('.sub');
@@ -8951,7 +8953,7 @@ if ('serviceWorker' in navigator) {
   }
   function esquecePin(){ try{ localStorage.removeItem('bd_pin'); localStorage.removeItem('bd_pin_dig'); }catch(_){} }
   function sairConta(msg){
-    var fim=function(){ try{ if(msg) sessionStorage.setItem('bd_saiu_msg',msg); localStorage.removeItem('bd_uso'); }catch(_){} location.reload(); };
+    var fim=function(){ try{ if(msg){ sessionStorage.setItem('bd_saiu_msg',msg); localStorage.setItem('bd_saiu_motivo',msg); } localStorage.removeItem('bd_uso'); }catch(_){} location.reload(); };
     if(window.bdSb&&window.bdSb.auth) window.bdSb.auth.signOut({scope:'local'}).then(fim,fim); else fim();
   }
   function pedirCriarPin(obrig){
