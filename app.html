@@ -431,6 +431,8 @@ main:has(> #view-index:not([hidden])){margin-left:0;margin-right:auto;max-width:
   #view-index .homewrap2{grid-template-columns:236px 1fr;gap:24px}
   /* translate desloca de verdade; margin negativa so esticava o bloco */
   #view-index .homecenter{transform:translateX(calc((236px + 24px) / -2))}
+  /* 05/12/2026: a logo fica sempre na tela, mesmo quando o índice rola para o topo */
+  #view-index .homecenter{position:sticky;top:12px;align-self:start}
 }
 /* Arvore mais larga no computador: com Ano letivo > Materia > Aulas os botoes ficavam estreitos e altos */
 @media (min-width:1100px){
@@ -8983,7 +8985,7 @@ if ('serviceWorker' in navigator) {
   function segAparelhoHTML(){
     var p=temPin(), dg=temDigital(), rg=regras();
     return '<div class="esccard escseg"><h3>🔒 Segurança deste aparelho</h3><p>'+(p?'✅ PIN ligado'+(dg?' (com digital)':''):'PIN desligado: qualquer pessoa com o seu celular abre o app.')+(rg.pin?' · <b>a escola exige</b>':'')
-      +(rg.sair?'<br>⏱ O app sai sozinho depois de '+minTxt(rg.sair)+' sem uso.':'')+'</p><div class="escacts">'
+      +(rg.sair?'<br>⏱ O app sai sozinho depois de '+minTxt(rg.sair)+' parado com o app aberto.':'')+'</p><div class="escacts">'
       +(p?'<button type="button" class="escbtn2" data-ea="pintrocar">🔁 Trocar PIN</button>'+(dg?'':'<button type="button" class="escbtn2" data-ea="pindig">👆 Usar a digital</button>')+(rg.pin?'':'<button type="button" class="escbtn2" data-ea="pinoff">Desligar PIN</button>')
         :'<button type="button" class="escbtn" data-ea="pinon">🔒 Criar PIN</button>')+'</div></div>';
   }
@@ -8991,7 +8993,7 @@ if ('serviceWorker' in navigator) {
   function confereSaida(){
     var rg=regras(); if(!rg.sair||!temSessao()) return false;
     var u=0; try{ u=+localStorage.getItem('bd_uso')||0; }catch(_){}
-    if(u&&Date.now()-u>rg.sair*60000){ sairConta('Por segurança, a conta saiu depois de '+minTxt(rg.sair)+' sem uso. Entre de novo.'); return true; }
+    if(u&&Date.now()-u>rg.sair*60000){ sairConta('Por segurança, a conta saiu depois de '+minTxt(rg.sair)+' parada com o app aberto. Entre de novo.'); return true; }
     return false;
   }
   function aparelho(){
@@ -9001,13 +9003,15 @@ if ('serviceWorker' in navigator) {
     return so+' · '+(app?'app instalado':nav);
   }
   ['pointerdown','keydown','touchstart','wheel'].forEach(function(ev){ document.addEventListener(ev,marcaUso,{passive:true,capture:true}); });
+  // 05/12/2026: "Sair sozinho depois de parado" conta só o tempo parado com o app ABERTO na tela; fechar e abrir de novo não tira da conta
+  function zeraUso(){ ultGrav=0; marcaUso(); }
   document.addEventListener('visibilitychange',function(){
     if(document.hidden){ sumiuEm=Date.now(); return; }
-    if(confereSaida()) return;
+    zeraUso();
     if(sumiuEm&&Date.now()-sumiuEm>2*60000&&temPin()&&temSessao()) travar();
   });
-  setInterval(confereSaida,60000);
-  if(!confereSaida()){ if(temPin()&&temSessao()) travar(); ultGrav=0; marcaUso(); }
+  setInterval(function(){ if(!document.hidden) confereSaida(); },60000);
+  zeraUso(); if(temPin()&&temSessao()) travar();
   try{ var saiuMsg=sessionStorage.getItem('bd_saiu_msg'); if(saiuMsg){ sessionStorage.removeItem('bd_saiu_msg'); setTimeout(function(){ aviso(saiuMsg); },1500); } }catch(_){}
   (function inicioSeg(n){
     if(!logado()){ if(n<200) setTimeout(function(){ inicioSeg(n+1); },1500); return; }
