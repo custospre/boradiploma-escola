@@ -259,6 +259,9 @@
     return Promise.all([rpc('escola_painel'), rpc('termos_meus',{p_ver:'termo-escola-2026-11-05-v1'}).catch(function(){ return null; })]).then(function(rr){
       var d=rr[0], tm=Array.isArray(rr[1])?rr[1]:null;
       escolas=(d||[]).filter(function(m){ return m.papel==='coordenacao'&&!m.bloqueado; });
+      // 05/12/2026: regra do dono: escolas, turmas e pessoas sempre em ordem alfabética
+      function alf(l){ if(Array.isArray(l)) l.sort(function(a,b){ return String(a&&(a.nome||(a.escola&&a.escola.nome))||'').localeCompare(String(b&&(b.nome||(b.escola&&b.escola.nome))||''),'pt',{numeric:true,sensitivity:'base'}); }); }
+      alf(escolas); escolas.forEach(function(m){ alf(m.membros); alf(m.turmas); });
       // a escola precisa aceitar o Termo da escola (no app, em Minha escola) antes de usar o painel
       if(tm) escolas=escolas.filter(function(m){ var x=tm.filter(function(y){ return y.membro_id===m.membro_id; })[0]; return !x||x.ok; });
       if(!escolas.length&&tm&&(d||[]).some(function(m){ return m.papel==='coordenacao'&&!m.bloqueado; })){
@@ -345,7 +348,7 @@
     if(!R) $('relat').innerHTML='<div class="empty">⚠️ Não consegui carregar o relatório.</div>';
     else if(!(R.turmas||[]).length) $('relat').innerHTML='<div class="empty">Nenhum simulado respondido ainda. Quando os alunos fizerem, as médias aparecem aqui.</div>';
     else { var pa=R.por_aluno||[], nunca=pa.filter(function(a){ return !+a.gerados; }).length;
-      $('relat').innerHTML='<h3>Por turma</h3>'+R.turmas.map(function(t){ return rl(E(t.turma),t.fizeram+' de '+t.alunos+' alunos fizeram · '+t.simulados+' simulado(s)',t.media); }).join('')
+      $('relat').innerHTML='<h3>Por turma</h3>'+R.turmas.slice().sort(function(a,b){ return String(a.turma||'').localeCompare(String(b.turma||''),'pt',{numeric:true,sensitivity:'base'}); }).map(function(t){ return rl(E(t.turma),t.fizeram+' de '+t.alunos+' alunos fizeram · '+t.simulados+' simulado(s)',t.media); }).join('')
         +'<h3>Por matéria <span class="meta">(as mais difíceis primeiro)</span></h3>'+(R.materias||[]).map(function(x){ return rl(E(x.materia),E(x.turma)+' · '+x.simulados+' simulado(s)',x.media); }).join('')
         +'<details style="margin-top:10px"><summary><b>Por aluno</b> ('+pa.length+(nunca?' · '+nunca+' nunca fizeram':'')+')</summary>'+pa.map(function(a){ return rl(E(a.nome),E(a.turma)+' · '+(+a.feitos?a.feitos+' feito(s)':(+a.gerados?'gerou e não respondeu':'nunca fez')),+a.feitos?a.media:null); }).join('')+'</details>'
         +'<div class="acts" style="margin-top:10px"><button class="btn-sec" id="relCsv">⬇ Baixar planilha (Excel)</button></div>';
@@ -586,4 +589,25 @@
   document.addEventListener('click',function(e){ var d=e.target.closest&&e.target.closest('#nums>div[data-num]'); if(d) window.mostraNum(+d.getAttribute('data-num')); });
 })();
 </script>
+<script>/* 05/12/2026: regra do dono: menus de seleção que são listas de nomes (turmas, alunos, matérias, motivos...) sempre em ordem alfabética.
+   Ficam de fora os menus com ordem própria (minutos, dias, tamanhos, impressão, aula, turno...). O 1º item "Todas/Escolha..." fica em cima e "Outro" no fim. */
+(function(){
+  var EXCL=/^(aoMin|clMin|estDias|estOrdem|evDias|fmt|gbAlt|giQtd|giTempo|iaVel|meuDias|meuMeta|mkSair|pg|prt|qh|rkDias|ttsRate|xQLim|aulaJump|chAula|insCode|noteTarget|bdMovSel|efTurno|tTurno|dstPub|selEscola)/;
+  var TOPO=/^\s*(todas?|todos?|escolha|selecione|nenhum|nenhuma|geral|—|-|\(|sem |qualquer)/i, FIM=/^\s*\W*\s*outr[oa]s?\b/i;
+  function k(o){ return (o.textContent||'').replace(/[^0-9A-Za-zÀ-ÿ ]+/g,' ').replace(/\s+/g,' ').trim(); }
+  function ordena(par){
+    var ops=[].slice.call(par.children).filter(function(x){ return x.tagName==='OPTION'; }); if(ops.length<3) return;
+    var topo=[], meio=[], fim=[];
+    ops.forEach(function(o,i){ if(i===0&&(o.value===''||TOPO.test(o.textContent))) topo.push(o); else if(FIM.test(o.textContent)) fim.push(o); else meio.push(o); });
+    var nov=topo.concat(meio.slice().sort(function(a,b){ return k(a).localeCompare(k(b),'pt',{numeric:true,sensitivity:'base'}); }),fim);
+    if(nov.every(function(o,i){ return o===ops[i]; })) return;
+    var sel=par.tagName==='SELECT'?par.value:null; nov.forEach(function(o){ par.appendChild(o); }); if(sel!=null) par.value=sel;
+  }
+  function roda(){ [].forEach.call(document.querySelectorAll('select[id]'),function(s){ if(EXCL.test(s.id)||s.getAttribute('data-ordem')==='fixa') return;
+    var v=s.value; var gs=s.querySelectorAll('optgroup'); if(gs.length) [].forEach.call(gs,ordena); else ordena(s); if(s.value!==v) s.value=v; }); }
+  var t=null; function agenda(){ if(t) return; t=setTimeout(function(){ t=null; roda(); },0); }
+  if(window.MutationObserver) new MutationObserver(agenda).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',roda); else roda();
+})();</script>
+
 </html>
