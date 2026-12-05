@@ -10477,7 +10477,7 @@ if ('serviceWorker' in navigator) {
   function extClique(a,b,id,m){
     if(ginClique(a,b,id,m)) return true;
     if(a==='vertudo'){ foco=null; desenhar(); window.scrollTo(0,0); return true; }
-    if(a==='pnestudo'){ estudoAbrir(); return true; }
+    if(a==='pnestudo'){ if((atual()||{}).papel==='aluno') meuEstudoAbrir(); else estudoAbrir(); return true; }
     if(a==='pndet'){ painelDetalhe(m,b.getAttribute('data-k'),(b.querySelector('small')||{}).textContent||''); return true; }
     if(a==='pntog'){ var r0=false; try{ r0=localStorage.getItem('bd_painel_rec')==='1'; localStorage.setItem('bd_painel_rec',r0?'0':'1'); }catch(_){} desenhar(); return true; }
     if(a==='xopc'){ var k=b.getAttribute('data-k'), on=b.checked, p={}; p[k]=on; rpc('escola_opcoes_salvar',{p_escola:m.escola.id,p:p}).then(function(){ aviso('Salvo'); xLimpa(); desenhar(); },function(e){ b.checked=!on; aviso(novErro(e)); }); return true; }
@@ -10539,6 +10539,39 @@ if ('serviceWorker' in navigator) {
       +'@media (max-width:560px){.etrow{grid-template-columns:34px 1fr 80px}.etbar{display:none}}'; document.head.appendChild(st); }
     box.innerHTML=telaNova('⏱ Tempo de estudo por aluno','Do que mais ao que menos estudou',h);
     [['estDias',function(v){ estDias=+v||7; estudoCarrega(novAb); }],['estTurma',function(v){ estTurma=v; estudoDesenha(); }],['estOrdem',function(v){ estInv=v==='1'; estudoDesenha(); }]].forEach(function(p){ var el=box.querySelector('#'+p[0]); if(el) el.addEventListener('change',function(){ p[1](el.value); }); }); }
+  // ---------------- ⏱ meu tempo de estudo (o aluno se autoavalia; vê só os dados dele e a média da turma, sem nomes) · 05/12/2026 ----------------
+  var meuDias=7;
+  function meuMeta(){ var v=0; try{ v=+localStorage.getItem('bd_meta_estudo')||0; }catch(_){} return v; }
+  function meuEstudoAbrir(){ var m=atual(); if(!m) return; pararTudo(); var f={tipo:'meuestudo'}; novAb=f; window.scrollTo({top:0}); meuEstudoCarrega(f); }
+  function meuEstudoCarrega(f){ var m=atual(); f.c={carregando:true}; meuEstudoDesenha();
+    rpc('estudo_meu',{p_escola:m.escola.id,p_dias:meuDias}).then(function(d){ f.c={d:d||{}}; },function(e){ f.c={erro:/estudo_meu|ativada no servidor|does not exist|Could not find/i.test(e.message||'')?'Este relatório ainda não foi ativado no servidor da escola.':novErro(e)}; })
+      .then(function(){ if(novAb===f) meuEstudoDesenha(); }); }
+  function meuEstudoDesenha(){ var f=novAb; if(!f||f.tipo!=='meuestudo') return; var c=f.c||{};
+    function hm(v){ v=Math.round(+v||0); return v>=60?Math.floor(v/60)+' h'+(v%60?' '+(v%60)+' min':''):v+' min'; }
+    var meta=meuMeta(), h='<p class="escdim" style="margin:0 0 10px">Quanto você estudou no app, dia a dia, comparado com a média da sua turma. Só você vê este relatório. Use para se autoavaliar e ajustar a sua rotina.</p>';
+    h+='<div class="escnotf">'+campo('Período','<select id="meuDias">'+opts([['7','Últimos 7 dias'],['15','Últimos 15 dias'],['30','Últimos 30 dias']],String(meuDias))+'</select>')
+      +campo('Minha meta por semana','<select id="meuMeta">'+opts([['0','Sem meta'],['120','2 horas'],['180','3 horas'],['300','5 horas'],['420','7 horas'],['600','10 horas']],String(meta))+'</select>')+'</div>';
+    if(c.carregando) h+='<div class="escdim">Carregando…</div>';
+    else if(c.erro) h+='<div class="escvazio">⚠️ '+E(c.erro)+'</div>';
+    else { var d=c.d, v=+d.min||0, a=+d.min_ant||0, dif=v-a, mt=+d.media_turma||0, col=Math.max(0,(+d.colegas||1)-1), ac=+d.acima_de||0;
+      var tend=!a&&!v?'—':(dif>0?'<span class="etup">▲ '+hm(dif)+'</span>':(dif<0?'<span class="etdn">▼ '+hm(-dif)+'</span>':'igual'));
+      var metaP=meta?Math.round(100*v/(meta*meuDias/7)):null;
+      h+='<div class="etres"><div><b>'+hm(v)+'</b><small>estudados no período</small></div><div><b>'+(+d.dias||0)+' de '+meuDias+'</b><small>dias com estudo</small></div><div><b>'+tend+'</b><small>comparado ao período anterior</small></div>'
+        +'<div><b>'+hm(mt)+'</b><small>média da sua turma</small></div>'+(col?'<div><b>'+ac+' de '+col+'</b><small>colegas estudaram menos que você</small></div>':'')
+        +(metaP!=null?'<div class="'+(metaP>=100?'etok':'')+'"><b>'+metaP+'%</b><small>da sua meta'+(metaP>=100?' · parabéns! 🎉':'')+'</small></div>':'')+'</div>';
+      var se=d.serie||[], mx=Math.max.apply(null,se.map(function(x){ return Math.max(+x.min||0,+x.turma||0); }).concat([1])), DS=['dom','seg','ter','qua','qui','sex','sáb'];
+      h+='<div class="esccard"><h3 style="margin-top:0">📅 Dia a dia</h3><div class="mebars">'+se.map(function(x){ var p=String(x.dia).split('-'), dt=new Date(+p[0],+p[1]-1,+p[2]);
+          return '<div class="mebar" title="'+p[2]+'/'+p[1]+': você '+hm(x.min)+' · média da turma '+hm(x.turma)+'"><div class="mebt"><i class="eu" style="height:'+Math.round(100*(+x.min||0)/mx)+'%"></i><i class="tu" style="height:'+Math.round(100*(+x.turma||0)/mx)+'%"></i></div><span>'+(se.length<=7?DS[dt.getDay()]:p[2])+'</span></div>'; }).join('')+'</div>'
+        +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0"><span class="meleg eu"></span> você &nbsp; <span class="meleg tu"></span> média da turma</p></div>';
+      var dica=!v?'Você não estudou no app neste período. Que tal começar hoje com 20 minutos?':(v<mt?'Você está abaixo da média da turma. Separe um horário fixo por dia, mesmo que curto.':(+d.dias<Math.ceil(meuDias/2)?'Bom tempo total! Tente espalhar o estudo em mais dias: estudar um pouco todo dia fixa melhor.':'Ótimo ritmo! Continue assim. 💪'));
+      h+='<div class="esccard escaviso"><b>💡 Para você</b><p style="margin:4px 0 0">'+dica+'</p></div>'
+        +'<p class="escdim" style="font-size:.8rem;margin-top:8px">Conta o tempo com o app aberto estudando (aulas, materiais, simulados e tira-dúvidas), em todas as matérias. A média da turma não mostra o nome de ninguém.</p>'; }
+    if(!document.getElementById('meCss')){ var st=document.createElement('style'); st.id='meCss'; st.textContent='.etres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 12px}.etres>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.etres b{font-size:1.15rem}.etres small{color:var(--muted);font-size:.78rem}.etres .etok b{color:#2e9e4f}.etup{color:#2e9e4f}.etdn{color:#d32f2f}'
+      +'.mebars{display:flex;gap:6px;align-items:flex-end;height:150px;overflow-x:auto}.mebar{flex:1 0 22px;display:flex;flex-direction:column;align-items:center;height:100%}.mebt{flex:1;width:100%;display:flex;gap:2px;align-items:flex-end;justify-content:center}.mebt i{display:block;width:45%;border-radius:4px 4px 0 0;min-height:2px}.mebt i.eu,.meleg.eu{background:var(--accent)}.mebt i.tu,.meleg.tu{background:rgba(127,127,127,.35)}.mebar span{font-size:.72rem;color:var(--muted);margin-top:4px}.meleg{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}';
+      document.head.appendChild(st); }
+    box.innerHTML=telaNova('⏱ Meu tempo de estudo','Só você vê este relatório',h);
+    var sd=box.querySelector('#meuDias'); if(sd) sd.addEventListener('change',function(){ meuDias=+sd.value||7; meuEstudoCarrega(novAb); });
+    var sm=box.querySelector('#meuMeta'); if(sm) sm.addEventListener('change',function(){ try{ localStorage.setItem('bd_meta_estudo',sm.value); }catch(_){} meuEstudoDesenha(); }); }
   // ---------------- 📊 PAINEL DE RESUMO (cartões no alto da Minha escola) ----------------
   var painelR={};
   function painelDetalhe(m,k,tit){
@@ -10572,7 +10605,7 @@ if ('serviceWorker' in navigator) {
     var rec=false; try{ rec=localStorage.getItem('bd_painel_rec')==='1'; }catch(_){}
     var cab='<button type="button" class="pnhead" data-ea="pntog">📊 Painel de resumo <span>'+(rec?'▶ mostrar':'▼ recolher')+'</span></button>';
     if(rec) return cab;
-    return cab+'<div class="pnres"><div class="pncol"><div class="pnc pnest"'+(eq?' data-ea="pnestudo" role="button" tabindex="0" title="Toque para ver os alunos do que mais ao que menos estudou"':'')+'><b class="pnbig">'+(horas>=1?nf1(horas)+' h':Math.round(horas*60)+' min')+'</b><small>'+titEst+'</small><div class="pnbars">'+barras+'</div>'+(eq?'<small class="pnver">ver alunos do mais ao menos ›</small>':'')+'</div>'
+    return cab+'<div class="pnres"><div class="pncol"><div class="pnc pnest"'+(eq||d.papel==='aluno'?' data-ea="pnestudo" role="button" tabindex="0" title="'+(eq?'Toque para ver os alunos do que mais ao que menos estudou':'Toque para ver o seu relatório de estudo')+'"':'')+'><b class="pnbig">'+(horas>=1?nf1(horas)+' h':Math.round(horas*60)+' min')+'</b><small>'+titEst+'</small><div class="pnbars">'+barras+'</div>'+(eq?'<small class="pnver">ver alunos do mais ao menos ›</small>':(d.papel==='aluno'?'<small class="pnver">ver meu relatório de estudo ›</small>':''))+'</div>'
       +'<div class="pnc pnac"><b>'+titAc+'</b>'+donut+'<small>'+(+d.simulados||0)+' simulado'+(+d.simulados===1?'':'s')+' respondido'+(+d.simulados===1?'':'s')+' no ano</small></div></div>'
       +'<div class="pncol pnmini">'+minis.join('')+'</div></div>';
   }
