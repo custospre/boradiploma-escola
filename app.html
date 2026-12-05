@@ -9642,7 +9642,7 @@ if ('serviceWorker' in navigator) {
       h+=relCab('Relatórios das suas turmas','Só as turmas e a matéria que você dá aula.')+quem('Você e a coordenação. Alunos e famílias veem só as próprias notas e faltas; a média dos colegas não aparece para eles.');
       h+=pendentesHTML(m);
       h+=simProfHTML(m);
-      h+='<h2 class="esch2">🏷️ Notas e chamadas por turma</h2>'+quem('Você (só a sua matéria) e a coordenação.')+relTurmas(m,false);
+      h+='<h2 class="esch2">📈 Indicadores das minhas turmas</h2>'+quem('Você (só as suas turmas e matérias) e a coordenação.')+relatoriosHTML(m);
     } else if(m.papel==='responsavel'){
       var pn=E(primeiro((m.filho||{}).nome));
       h+=relCab('Boletim de '+pn,'Notas, frequência, simulados, provas e prazos de '+pn+' numa tela só.')+quem('Só os responsáveis de '+pn+', '+pn+' e a escola. Outras famílias não veem; você também não vê as anotações de '+pn+'.');
