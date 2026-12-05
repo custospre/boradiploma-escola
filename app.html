@@ -647,6 +647,8 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
 .modal .box{background:var(--bg);border:1px solid var(--line);border-radius:16px;max-width:460px;width:100%;
   box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden}
 .modal .mhead{background:var(--accent);color:#fff;font-family:var(--font-head);font-weight:800;padding:14px 18px;font-size:1.02rem}
+.prazohead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#prazoLogo{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:12px;padding:4px;box-sizing:border-box;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 :root[data-theme="dark"] .modal .mhead,:root:not([data-theme="light"]) .modal .mhead{color:#211e17}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .modal .mhead{color:#fff}}
 .modal .mbody{padding:16px 18px;max-height:56vh;overflow:auto}
@@ -656,6 +658,12 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
 .prz.soon .pwhen{color:#c0392b}
 .prz small{display:block;color:var(--muted);font-weight:500;font-size:.78rem}
 #view-agenda{max-width:760px}
+.agfreq{border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);padding:10px 14px;margin:0 0 14px}.agfreq summary{cursor:pointer;font-family:var(--font-head);font-weight:800;font-size:1.02rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.agfreq summary span{font-size:.85rem;padding:2px 10px;border-radius:99px;color:#fff}
+.agfr{border-left:5px solid;border-radius:10px;padding:8px 10px;margin-top:10px;background:var(--bg)}.agfrt{display:flex;justify-content:space-between;gap:8px;font-size:.95rem}.agfrt span{font-size:.82rem;font-weight:700}
+.agfrbar{position:relative;height:10px;border-radius:99px;background:rgba(127,127,127,.18);margin:6px 0 4px;overflow:visible}.agfrbar i{display:block;height:100%;border-radius:99px}.agfrbar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:#333;opacity:.55}
+.agfrs{font-size:.84rem;color:var(--muted)}.agfrs b{color:var(--fg)}.agfrn{font-size:.78rem;color:var(--muted);margin:10px 0 2px}
+.agfr1{border-color:#2e9e4f}.agfr1 .agfrbar i,span.agfr1{background:#2e9e4f}.agfr2{border-color:#e0b000}.agfr2 .agfrbar i,span.agfr2{background:#d4a200}.agfr3{border-color:#ef7d00}.agfr3 .agfrbar i,span.agfr3{background:#ef7d00}.agfr4{border-color:#d32f2f}.agfr4 .agfrbar i,span.agfr4{background:#d32f2f}
+.agfr4{background:#fdecec}:root[data-theme="dark"] .agfr4{background:#3a1d1d}
 .agtabs{display:inline-flex;border:1px solid var(--accent);border-radius:999px;overflow:hidden;margin:2px 0 10px}
 .agtabs button{font-family:var(--font-head);font-weight:600;font-size:.88rem;padding:8px 16px;border:none;background:transparent;color:var(--accent);cursor:pointer}
 .agtabs button.on{background:var(--accent);color:#fff}
@@ -1303,7 +1311,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
 <div class="bkcard"><button type="button" class="act bkbig" id="bkNuvem">☁ Trazer da nuvem</button><p>Troca o que está <b>neste aparelho</b> pelo que está salvo na sua conta (na nuvem). Use quando o celular estiver mostrando coisa diferente do computador.</p></div>
 <div class="bkcard"><label class="act bkbig" style="display:inline-block;cursor:pointer">⬆ Restaurar backup<input type="file" id="bkUp" accept="application/json,.json" style="display:none"></label><p>Escolha um arquivo de backup (.json). As matérias dele são <b>acrescentadas</b> às atuais — nada é apagado.</p></div>
 </div></section>
-<section id="view-agenda" hidden><div class="aghead"><h1 id="agH1">📅 Agenda</h1><div class="bd-marca" id="agLogo" title="Ir ao início"><img id="agLogoImg" alt="BoraDiploma"><div class="bd-nome">Bora<b>Diploma</b></div></div></div><div class="agtabs" id="agTabs"><button type="button" data-q="pessoal">👤 Pessoal</button><button type="button" data-q="bora">🏫 Escola</button></div><button type="button" class="act" id="agNovo">＋ Novo compromisso</button><div class="agform" id="agForm" hidden><div class="agfull"><label for="agTit">Compromisso</label><input id="agTit" spellcheck="true" lang="pt-BR" autocapitalize="sentences" placeholder="Ex.: Reunião com o orientador" autocomplete="off"></div>
+<section id="view-agenda" hidden><div class="aghead"><h1 id="agH1">📅 Agenda</h1><div class="bd-marca" id="agLogo" title="Ir ao início"><img id="agLogoImg" alt="BoraDiploma"><div class="bd-nome">Bora<b>Diploma</b></div></div></div><div class="agtabs" id="agTabs"><button type="button" data-q="pessoal">👤 Pessoal</button><button type="button" data-q="bora">🏫 Escola</button></div><div id="agFreq"></div><button type="button" class="act" id="agNovo">＋ Novo compromisso</button><div class="agform" id="agForm" hidden><div class="agfull"><label for="agTit">Compromisso</label><input id="agTit" spellcheck="true" lang="pt-BR" autocapitalize="sentences" placeholder="Ex.: Reunião com o orientador" autocomplete="off"></div>
 <div><label for="agData">Data</label><input id="agData" type="date"></div>
 <div><label for="agHH">Hora</label><div class="aghm"><input id="agHH" type="text" inputmode="numeric" maxlength="2" placeholder="hh" autocomplete="off" aria-label="Hora"><b>:</b><input id="agMM" type="text" inputmode="numeric" maxlength="2" placeholder="mm" autocomplete="off" aria-label="Minutos"></div><input id="agHora" type="hidden"></div><style>.aghm{display:flex;align-items:center;gap:4px}.aghm input{width:3.2em;text-align:center}.aghm b{font-size:1.1em}</style><script>/* hora em 2 campos (sem o relogio de ponteiro do celular); #agHora continua guardando "HH:MM" para o resto do app */(function(){ var h=document.getElementById("agHH"), m=document.getElementById("agMM"), H=document.getElementById("agHora"); function so(e){ var v=e.value.replace(/\D/g,"").slice(0,2); if(v!==e.value) e.value=v; } h.addEventListener("input",function(){ so(h); if(h.value.length===2||+h.value>2){ m.focus(); m.select(); } }); m.addEventListener("input",function(){ so(m); }); m.addEventListener("keydown",function(e){ if(e.key==="Backspace"&&!m.value){ h.focus(); } }); Object.defineProperty(H,"value",{ get:function(){ if(!h.value) return ""; var hh=+h.value, mm=+(m.value||0); if(hh>23||mm>59) return ""; return ("0"+hh).slice(-2)+":"+("0"+mm).slice(-2); },  set:function(v){ var p=String(v||"").split(":"); h.value=p[0]&&v?p[0]:""; m.value=p[1]&&v?p[1].slice(0,2):""; } }); H.focus=function(){ h.focus(); }; [h,m].forEach(function(e){ e.addEventListener("keydown",function(ev){ if(ev.key==="Enter"||ev.key==="Escape"){ var c=new KeyboardEvent("keydown",{key:ev.key,bubbles:false,cancelable:true}); ev.preventDefault(); H.dispatchEvent(c); } }); });})();</script>
 <div class="agfull"><label for="agObs">Observações</label><input id="agObs" spellcheck="true" lang="pt-BR" autocapitalize="sentences" placeholder="Ex.: Levar o trabalho impresso · Sala 204" autocomplete="off"></div>
@@ -1314,7 +1322,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
 <div id="empty" hidden></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="pgCounter" class="pgc" hidden></div>
-<div id="prazoModal" class="modal" hidden><div class="box"><div class="mhead">📋 Quadro de Avisos e Prazos</div><div class="mbody" id="prazoBody"></div><div class="mfoot"><button class="act" id="prazoClose">Fechar</button></div></div></div>
+<div id="prazoModal" class="modal" hidden><div class="box"><div class="mhead prazohead"><span>📋 Quadro de Avisos e Prazos</span><img id="prazoLogo" alt="" hidden></div><div class="mbody" id="prazoBody"></div><div class="mfoot"><button class="act" id="prazoClose">Fechar</button></div></div></div>
 <script>
 (function(){
   var FOLDERS=[], NAMES={}, PH={}, ORDER=[];
@@ -4676,8 +4684,27 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var o='';
     if(!it.length) o='<div class="subempty">Nenhum compromisso ainda. Toque em ＋ Novo compromisso.</div>';
     if(it.length) o+=tab(it);
-    box.innerHTML=o;
+    box.innerHTML=o; agFreqRender();
   }
+  // 05/12/2026: presença por matéria na Agenda, com cores conforme chega perto do limite de 75% (LDB, art. 24, VI)
+  var agFreqD=null, agFreqEm=0;
+  function agFreqRender(force){ var el=document.getElementById('agFreq'); if(!el) return;
+    if(!window.bdMinhaFreq){ el.innerHTML=''; return; }
+    if(!force&&agFreqD&&Date.now()-agFreqEm<300000){ agFreqDesenha(el); return; }
+    if(!agFreqD) el.innerHTML='';
+    window.bdMinhaFreq().then(function(l){ agFreqD=l||[]; agFreqEm=Date.now(); agFreqDesenha(el); },function(){ agFreqD=agFreqD||[]; agFreqDesenha(el); }); }
+  function agFreqDesenha(el){ var l=agFreqD||[]; if(!l.length){ el.innerHTML=''; return; }
+    var por={}; l.forEach(function(x){ var o=por[x.materia]=por[x.materia]||{n:0,F:0}; o.n++; if(x.status==='F') o.F++; });
+    var ms=Object.keys(por).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); }), tn=0, tf=0;
+    function niv(p){ return p<75?['agfr4','🔴 abaixo do mínimo']:(p<80?['agfr3','🟠 perto do limite']:(p<85?['agfr2','🟡 atenção']:['agfr1','🟢 tranquilo'])); }
+    var rows=ms.map(function(k){ var o=por[k], p=Math.round(1000*(o.n-o.F)/o.n)/10, nv=niv(p), pode=Math.max(0,Math.floor((o.n-o.F)/0.75-o.n)); tn+=o.n; tf+=o.F;
+      return '<div class="agfr '+nv[0]+'"><div class="agfrt"><b>'+esc(k)+'</b><span>'+nv[1]+'</span></div>'
+        +'<div class="agfrbar"><i style="width:'+Math.max(2,Math.min(100,p))+'%"></i><em style="left:75%" title="limite de 75%"></em></div>'
+        +'<div class="agfrs"><b>'+String(p).replace('.',',')+'% de presença</b> · '+o.F+' falta'+(o.F===1?'':'s')+' em '+o.n+' aula'+(o.n===1?'':'s')
+        +(p>=75?(pode?' · pode faltar mais <b>'+pode+'</b> aula'+(pode===1?'':'s')+' seguida'+(pode===1?'':'s')+' sem passar do limite':' · <b>no limite: não pode faltar a próxima aula</b>'):' · precisa ir às próximas aulas para recuperar')+'</div></div>'; }).join('');
+    var pg=tn?Math.round(1000*(tn-tf)/tn)/10:100, ng=niv(pg);
+    el.innerHTML='<details class="agfreq" open><summary>✅ Minhas presenças <span class="'+ng[0]+'">'+String(pg).replace('.',',')+'% no geral</span></summary>'+rows
+      +'<p class="agfrn">Conta só as aulas com chamada já liberada pelo professor. A lei pede pelo menos 75% de presença do total de horas letivas (LDB, art. 24, VI); muitas escolas cobram isso em cada matéria. Verde: 85% ou mais · amarelo: 80% a 84% · laranja: 75% a 79% · vermelho: abaixo de 75%.</p></details>'; }
   function agLimpa(){ agEdit=null; ['agTit','agObs','agHora'].forEach(function(i){ document.getElementById(i).value=''; }); document.getElementById('agData').value=agHoje();
     agSetAvs([60]); document.getElementById('agSalvar').textContent='＋ Adicionar'; document.getElementById('agForm').hidden=true; document.getElementById('agNovo').hidden=false; }
   function agGetAvs(){ return [].slice.call(document.querySelectorAll('#agAvs button.on')).map(function(b){ return +b.getAttribute('data-m'); }); }
@@ -5249,6 +5276,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     h+=grupo('data','🗓️ Meus prazos',tl.length,'',tl.length?tl.map(function(x){ return x.h; }).join(''):vazio(F==='tudo'&&!przMat?'Nada marcado nos próximos dias. 🎉':'Nada com este filtro nos próximos dias.'),true);
     if(!document.getElementById('przCss')){ var st=document.createElement('style'); st.id='przCss'; st.textContent='.przmenu{margin:0 0 8px;border:1px solid var(--accent);border-radius:12px;overflow:hidden}.przmbar{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--accent);color:#fff;border:0;padding:9px 12px;font:700 .95rem inherit;cursor:pointer}.przmatual{font-weight:600;font-size:.82rem;opacity:.95}.przmenu:not(.open) .przmlist{display:none}.przmit{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid color-mix(in srgb,var(--accent) 15%,transparent);padding:9px 14px;font:500 .92rem inherit;color:inherit;cursor:pointer}.przmit:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}.przmit.on{color:var(--accent);font-weight:700}.przmmats .przmit{padding-left:34px;font-size:.88rem}.przfil select{border:1px solid var(--accent);border-radius:999px;padding:4px 10px;font:600 .8rem inherit;color:var(--accent);background:transparent;max-width:100%}.przsa{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;text-align:left}.przcar{display:inline-block;font-size:.7rem;transition:transform .15s}.przgrp.open .przcar{transform:rotate(90deg)}.przcnt{font-weight:600;opacity:.7;text-transform:none;letter-spacing:0}.przgrp:not(.open)>.przgb{display:none}.przgrp{border-bottom:1px solid color-mix(in srgb,var(--accent) 15%,transparent);padding-bottom:6px}.przfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.przfil button{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:4px 10px;font:600 .8rem inherit;cursor:pointer}.przfil button.on{background:var(--accent);color:#fff}.przdia{font-weight:700;font-size:.82rem;margin:10px 0 2px;opacity:.85}.przsec{display:flex;align-items:center;gap:8px}.przir{margin-left:auto;background:none;border:0;color:var(--accent);font:600 .78rem inherit;text-transform:none;letter-spacing:0;cursor:pointer;padding:2px 0}.przvz{padding:6px 2px 2px;opacity:.7;font-size:.88rem}.prz.przav{cursor:pointer}.prz.przn .pwhen{color:var(--accent);font-weight:700}.przsec{font:700 .74rem var(--font-head,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 2px;padding-top:4px}.przsec:first-child{margin-top:0}.prz.przdst{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding-left:8px;padding-right:8px;cursor:pointer}'; document.head.appendChild(st); }
     if(atualiza&&!prazoModal.hidden){ prazoBody.innerHTML=h; return; }
+    // 05/12/2026: logo do colégio no cabeçalho do Quadro de Avisos
+    try{ var plg=document.getElementById('prazoLogo'), pmk=JSON.parse(localStorage.getItem('esc_marca')||'null'); if(plg){ if(pmk&&pmk.logo){ if(plg.getAttribute('src')!==pmk.logo) plg.src=pmk.logo; plg.alt=pmk.nome||''; plg.hidden=false; } else plg.hidden=true; } }catch(_){}
     prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(!document.querySelector('.esctrava')){ if(document.activeElement) document.activeElement.blur(); prazoClose.focus(); } }catch(e){}
   }
   if(prazoClose) prazoClose.addEventListener('click',function(){ prazoModal.hidden=true; prazoFechado=true; });
@@ -9366,6 +9395,10 @@ if ('serviceWorker' in navigator) {
           +'<td class="frqp'+(p<75?' rl-red':'')+'">'+p+'%</td></tr>'; }).join('')+'</tbody></table></div></div>';
     return tab.replace('</table></div></div>','</table></div><p class="escdim" style="margin:8px 0 0;font-size:.8rem">Embaixo do número aparece o dia de cada falta. A lei pede pelo menos 75% de presença no ano (LDB, art. 24). Só aparecem as chamadas que o professor já liberou.</p></div>');
   }
+  // 05/12/2026: a Agenda pede a frequência do aluno (só das escolas em que a pessoa é aluno)
+  window.bdMinhaFreq=function(){ if(!logado()) return Promise.resolve([]);
+    var al=(dados||[]).filter(function(m){ return m.papel==='aluno'; }).map(function(m){ return m.escola.id; });
+    return rpc('frequencia_minha').then(function(l){ l=Array.isArray(l)?l:[]; freqMinha=l; return al.length?l.filter(function(x){ return al.indexOf(x.escola_id)>=0; }):l; }); };
   function minhaFreqHTML(m){
     var h='<h2 class="esch2">✅ Minha frequência</h2>';
     if(freqMinha==null){ freqMinha=false; rpc('frequencia_minha').then(function(l){ freqMinha=Array.isArray(l)?l:[]; },function(){ freqMinha=[]; }).then(function(){ if(!ocupado()) desenhar(); }); return h+'<div class="escdim">Carregando…</div>'; }
