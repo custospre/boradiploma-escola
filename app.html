@@ -9198,7 +9198,7 @@ if ('serviceWorker' in navigator) {
     if(r&&r.el.classList.contains('escsec')){ var bk=r.el.querySelector('.escgh').getAttribute('data-k'); if(!aberto[bk]){ aberto[bk]=true; r.el.classList.add('open'); } }
     var keep=r?r.keep:[];
     [].forEach.call(box.children,function(c){ if(keep.indexOf(c)<0&&!c.classList.contains('eschead')) c.classList.add('escoculto'); });
-    var b=document.createElement('div'); b.className='escfocobar'; b.innerHTML=(r?'':'<div class="escvazio" style="margin-bottom:10px">Esta parte ainda não tem nada na sua escola. Ela aparece aqui quando houver conteúdo.</div>')+((atual()||{}).papel==='aluno'||(atual()||{}).papel==='responsavel'?'':'<button type="button" class="escbtn2" data-ea="vertudo">🏫 Ver toda a Minha escola</button>');
+    var b=document.createElement('div'); b.className='escfocobar'; b.innerHTML=(r?'':'<div class="escvazio" style="margin-bottom:10px">Esta parte ainda não tem nada na sua escola. Ela aparece aqui quando houver conteúdo.</div>')+((atual()||{}).papel==='aluno'||(atual()||{}).papel==='responsavel'?'':(atual()||{}).papel==='professor'?'<button type="button" class="escbtn2" data-ea="verturmas">📚 Ver minhas turmas</button>':'<button type="button" class="escbtn2" data-ea="vertudo">🏫 Ver toda a Minha escola</button>');
     var hd=box.querySelector(':scope>.eschead'); if(hd) hd.after(b); else box.prepend(b); }
   // 04/12/2026: Esc em todo o app: fecha a janela aberta; sem janela, volta para a tela anterior
   (function(){ var tinhaPop=false;
@@ -10484,6 +10484,8 @@ if ('serviceWorker' in navigator) {
   function extClique(a,b,id,m){
     if(ginClique(a,b,id,m)) return true;
     if(a==='vertudo'){ foco=null; desenhar(); window.scrollTo(0,0); return true; }
+    // 05/12/2026: professor volta para as turmas dele (não para a escola toda)
+    if(a==='verturmas'){ foco='p:📚 Minhas|p:📚 1|p:📚 2|p:📚 3'; desenhar(); window.scrollTo(0,0); return true; }
     if(a==='pnestudo'){ if((atual()||{}).papel==='aluno') meuEstudoAbrir(); else estudoAbrir(); return true; }
     if(a==='pndet'){ painelDetalhe(m,b.getAttribute('data-k'),(b.querySelector('small')||{}).textContent||''); return true; }
     if(a==='pntog'){ var r0=false; try{ r0=localStorage.getItem('bd_painel_rec')==='1'; localStorage.setItem('bd_painel_rec',r0?'0':'1'); }catch(_){} desenhar(); return true; }
