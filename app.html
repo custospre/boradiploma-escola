@@ -1675,7 +1675,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📚 Turmas e aulas',[
         ['📚 Minhas turmas','Turmas em que dá aula, com os alunos.','p:📚 Minhas|p:📚 1|p:📚 2|p:📚 3'],
         ['📅 Agenda das turmas','Marca provas, trabalhos, aulas e recuperação; alunos e pais são avisados.','k:xagenda'],
-        ['🗓 Chamada e notas','Faz a chamada e lança as notas da matéria.','p:🏷️|p:🗓'],
+        ['🗓 Chamada e notas','Faz a chamada e lança as notas da matéria.','k:chnotas|p:🏷️|p:🗓'],
         ['📋 Planos semanais','Planejamento da semana; a coordenação dá o visto.','k:planos'],
         ['🚸 Risco de evasão','Alunos das suas turmas com sinais de afastamento.','k:xevasao'],
         ['📈 Indicadores das minhas turmas','Notas, frequência, simulados e uso do app das suas turmas e matérias.','k:relat2'],
@@ -7870,6 +7870,8 @@ if ('serviceWorker' in navigator) {
       +'.escturbt{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}'
       +'.escturbt:hover{border-color:var(--accent)}.escturbt.pri{background:var(--accent);color:#fff;border-color:var(--accent)}.escturbt.ginbt{background:#fff3cd;border-color:#e8c766}'
       +'span.escturbt{cursor:default;color:#2e7d32;font-weight:600}.escturenc{align-self:flex-start;margin:-2px 0 0 6px;font-size:.8rem}'
+      +'.escchnl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.escchnl:last-child{border-bottom:0}'
+      +'.escchnb{display:flex;flex-wrap:wrap;gap:6px}.escchnb .escturbt{width:auto}'
       +'@media (max-width:700px){.escturgr{grid-template-columns:1fr}}';
     document.head.appendChild(st); })();
   function telaProf(m){
@@ -7877,7 +7879,15 @@ if ('serviceWorker' in navigator) {
     (m.turmas||[]).forEach(function(t){ var tk='tu_'+(t.id||t.nome); h+='<details class="esccard escturma" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>📚 '+E(t.nome)+'</b>'+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'<span class="escdim escturn">'+(m.materia?E(m.materia)+' · ':'')+t.alunos.length+' aluno'+(t.alunos.length===1?'':'s')+'</span></summary>'+turAlunos(t,tk)
       +(t.id?turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+t.id+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+t.id+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+t.id+'">📝 Lançar notas</button></div>'+novBotoesTurma(t.id)+'<div class="escacts" style="margin-top:6px">'+libBotao(t.id)+'</div>'):'')+'</details>'; });
     if(!h) h='<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
-    h=pendentesHTML(m)+'<h2 class="esch2">📚 Minhas turmas</h2>'+fichaBuscaHTML(m)+h;
+    h='<h2 class="esch2">📚 Minhas turmas</h2>'+fichaBuscaHTML(m)+h;
+    // 05/12/2026: "Chamada e notas" (item do índice) tinha só os botões dentro de cada turma; agora é uma parte própria
+    var tch=(m.turmas||[]).filter(function(t){ return t.id; });
+    var pch=pendentesHTML(m), npch=(pch.match(/class="escpz"/g)||[]).length; if(npch&&aberto.chnotas===undefined) aberto.chnotas=true;
+    if(tch.length) h+=secao('chnotas','🗓 Chamada e notas',(npch?'<b class="escnovas">'+npch+' chamada'+(npch===1?'':'s')+' para liberar</b> · ':'')+tch.length+' turma'+(tch.length===1?'':'s')+(m.materia?' · '+E(m.materia):''),
+      pch+'<div class="escchn">'+tch.map(function(t){ return '<div class="escchnl"><b>📚 '+E(t.nome)+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'</b><span class="escchnb">'
+        +'<button type="button" class="escturbt" data-ea="diario" data-t="'+t.id+'">📓 Diário</button>'
+        +'<button type="button" class="escturbt pri" data-ea="chamada" data-t="'+t.id+'">✅ Fazer chamada</button>'
+        +'<button type="button" class="escturbt" data-ea="notas" data-t="'+t.id+'">📝 Lançar notas</button></span></div>'; }).join('')+'</div>');
     // 05/12/2026: os mesmos indicadores da coordenação, só das turmas e matérias deste professor
     h+=secao('relat2','📈 Indicadores das minhas turmas','turma, disciplina, notas, frequência, uso do app…',relatoriosHTML(m));
     return sanfonarBlocos(h+novSecoesEquipe(m)+simProfHTML(m)+matsHTML(m,true)+gruposHTML(m,'turma')+segAparelhoHTML());
