@@ -7820,16 +7820,39 @@ if ('serviceWorker' in navigator) {
     return sanfonarBlocos(h+notasFilhoHTML2(m)+freqFilhoHTML(m)+notasFilhoHTML(m)+relatosHTML(m)+segAparelhoHTML()+(it.length?embreve(it):''));
   }
   // 05/12/2026: cada turma do professor é uma sanfona fechada; lembra o que ele abriu
-  document.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.classList&&d.classList.contains('escturma')) aberto[d.getAttribute('data-tk')]=d.open; },true);
+  document.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.classList&&(d.classList.contains('escturma')||d.classList.contains('esctural'))) aberto[d.getAttribute('data-tk')]=d.open; },true);
   (function(){ if(document.getElementById('escTurCss')) return; var st=document.createElement('style'); st.id='escTurCss';
     st.textContent='.escturma>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:1rem}.escturma>summary::-webkit-details-marker{display:none}'
       +'.escturcar{display:inline-block;font-size:.75em;transition:transform .2s;color:var(--accent)}.escturma[open]>summary .escturcar{transform:rotate(90deg)}'
       +'.escturn{margin-left:auto;font-size:.85em}.escturma[open]>summary{margin-bottom:10px}';
     document.head.appendChild(st); })();
+  // 05/12/2026: dentro da turma, alunos numa sanfona fechada e botões em 3 colunas por assunto (tela menos poluída)
+  function turAlunos(t,tk){ var k=tk+'_al';
+    return '<details class="esctural" data-tk="'+E(k)+'"'+(aberto[k]?' open':'')+'><summary>👥 Alunos ('+t.alunos.length+') <span class="escdim">· toque no nome para abrir a ficha</span></summary>'+fichaTags(t.alunos,t)+'</details>'; }
+  function turAgrupa(html){
+    var G=[['📋 Aula de hoje',['chamada','notas','diario','grade','cellib','celenc']],['📚 Atividades',['matnovo','tarefanova','rednova','aulanova','gabnovo','ginnova']],['👥 Acompanhamento',['ocnova','autnova']]];
+    var bts=html.match(/<span class="escliberado">[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g)||[], col=G.map(function(){ return []; }), resto=[], lib='';
+    bts.forEach(function(x){ if(/escliberado/.test(x)){ lib=x; return; } var ea=(x.match(/data-ea="([^"]+)"/)||[])[1]||'', i=-1;
+      G.forEach(function(g,j){ if(g[1].indexOf(ea)>=0) i=j; });
+      x=x.replace(/class="(escbtn2?|esclink)( [^"]*)?"/,function(_,c,r){ return 'class="escturbt'+(ea==='chamada'?' pri':'')+(r||'')+'"'; })
+         .replace(/📎 Enviar material para esta turma/,'📎 Enviar material');
+      if(ea==='celenc') x=lib.replace('<span class="escliberado">','<span class="escliberado escturbt">')+x.replace('class="escturbt','class="esclink escturenc'), lib='';
+      (i>=0?col[i]:resto).push(x); });
+    return '<div class="escturgr">'+G.map(function(g,j){ var l=col[j].concat(j===2?resto:[]); return l.length?'<div class="escturcol"><h4>'+g[0]+'</h4>'+l.join('')+'</div>':''; }).join('')+'</div>'; }
+  (function(){ if(document.getElementById('escTurCss2')) return; var st=document.createElement('style'); st.id='escTurCss2';
+    st.textContent='.escturma>summary:focus{outline:none}.escturma>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}'
+      +'.esctural{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.esctural>summary{cursor:pointer;font-weight:700;font-size:.92rem}.esctural[open]>summary{margin-bottom:8px}'
+      +'.escturgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.escturcol{display:flex;flex-direction:column;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}'
+      +'.escturcol h4{margin:0 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}'
+      +'.escturbt{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}'
+      +'.escturbt:hover{border-color:var(--accent)}.escturbt.pri{background:var(--accent);color:#fff;border-color:var(--accent)}.escturbt.ginbt{background:#fff3cd;border-color:#e8c766}'
+      +'span.escturbt{cursor:default;color:#2e7d32;font-weight:600}.escturenc{align-self:flex-start;margin:-2px 0 0 6px;font-size:.8rem}'
+      +'@media (max-width:700px){.escturgr{grid-template-columns:1fr}}';
+    document.head.appendChild(st); })();
   function telaProf(m){
     var h='';
-    (m.turmas||[]).forEach(function(t){ var tk='tu_'+(t.id||t.nome); h+='<details class="esccard escturma" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>📚 '+E(t.nome)+'</b>'+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'<span class="escdim escturn">'+(m.materia?E(m.materia)+' · ':'')+t.alunos.length+' aluno'+(t.alunos.length===1?'':'s')+'</span></summary>'+fichaTags(t.alunos,t)
-      +(t.id?'<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+t.id+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+t.id+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+t.id+'">📝 Lançar notas</button></div>'+novBotoesTurma(t.id)+'<div class="escacts" style="margin-top:6px">'+libBotao(t.id)+'</div>':'')+'</details>'; });
+    (m.turmas||[]).forEach(function(t){ var tk='tu_'+(t.id||t.nome); h+='<details class="esccard escturma" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>📚 '+E(t.nome)+'</b>'+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'<span class="escdim escturn">'+(m.materia?E(m.materia)+' · ':'')+t.alunos.length+' aluno'+(t.alunos.length===1?'':'s')+'</span></summary>'+turAlunos(t,tk)
+      +(t.id?turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+t.id+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+t.id+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+t.id+'">📝 Lançar notas</button></div>'+novBotoesTurma(t.id)+'<div class="escacts" style="margin-top:6px">'+libBotao(t.id)+'</div>'):'')+'</details>'; });
     if(!h) h='<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
     h=pendentesHTML(m)+'<h2 class="esch2">📚 Minhas turmas</h2>'+fichaBuscaHTML(m)+h;
     // 05/12/2026: os mesmos indicadores da coordenação, só das turmas e matérias deste professor
