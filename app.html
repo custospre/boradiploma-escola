@@ -1673,8 +1673,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['🛟 Disque-denúncia','Relato para a escola, com opção de anônimo.','p:🛟']]]]},
     {p:'professor', t:'🧑‍🏫 Acesso Professor', g:[
       ['📚 Turmas e aulas',[
-        ['📚 Minhas turmas','Turmas em que dá aula, com os alunos.','p:📚 Minhas|p:📚 1|p:📚 2|p:📚 3'],
-        ['📅 Agenda das turmas','Marca provas, trabalhos, aulas e recuperação; alunos e pais são avisados.','k:xagenda'],
+        ['📚 Minhas turmas','Turmas em que dá aula, com os alunos e a agenda de cada uma (provas, trabalhos e aulas).','p:📚 Minhas|p:📚 1|p:📚 2|p:📚 3'],
         ['📋 Planos semanais','Planejamento da semana; a coordenação dá o visto.','k:planos'],
         ['🚸 Risco de evasão','Alunos das suas turmas com sinais de afastamento.','k:xevasao'],
         ['📈 Indicadores das minhas turmas','Notas, frequência, simulados e uso do app das suas turmas e matérias.','k:relat2'],
@@ -7846,6 +7845,10 @@ if ('serviceWorker' in navigator) {
   // 05/12/2026: dentro da turma, alunos numa sanfona fechada e botões em 3 colunas por assunto (tela menos poluída)
   function turAlunos(t,tk){ var k=tk+'_al';
     return '<details class="esctural" data-tk="'+E(k)+'"'+(aberto[k]?' open':'')+'><summary>👥 Alunos ('+t.alunos.length+') <span class="escdim">· toque no nome para abrir a ficha</span></summary>'+fichaTags((t.alunos||[]).slice().sort(function(p,q){ var x=typeof p==='string'?p:(p&&p.nome)||'', y=typeof q==='string'?q:(q&&q.nome)||''; return x.localeCompare(y,'pt',{sensitivity:'base'}); }),t)+'</details>'; }
+  // 05/12/2026: a "Agenda das turmas" do professor foi para dentro de cada turma (Minhas turmas)
+  function turAgenda(m,t,tk){ var k=tk+'_ag', c=X.agenda[m.escola.id], n=0, n7=0, hj=hojeISO();
+    if(xOk(c)) (c.d||[]).forEach(function(x){ if(x.turma_id===t.id&&x.data>=hj){ n++; if(diasAte(x.data)<=7) n7++; } });
+    return '<details class="esctural" data-tk="'+E(k)+'"'+(aberto[k]?' open':'')+'><summary>📅 Agenda da turma ('+n+')'+(n7?' <b class="escnovas">'+n7+' nos próximos 7 dias</b>':' <span class="escdim">· provas, trabalhos e aulas</span>')+'</summary>'+agendaHTML(m,true,t.id)+'</details>'; }
   function turAgrupa(html){
     var G=[['📋 Aula de hoje',['chamada','notas','diario','grade','cellib','celenc']],['📚 Atividades',['matnovo','tarefanova','rednova','aulanova','gabnovo','ginnova']],['👥 Acompanhamento',['ocnova','autnova']]];
     var bts=html.match(/<span class="escliberado">[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g)||[], col=G.map(function(){ return []; }), resto=[], lib='';
@@ -7875,7 +7878,7 @@ if ('serviceWorker' in navigator) {
     document.head.appendChild(st); })();
   function telaProf(m){
     var h='';
-    (m.turmas||[]).forEach(function(t){ var tk='tu_'+(t.id||t.nome); h+='<details class="esccard escturma" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>📚 '+E(t.nome)+'</b>'+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'<span class="escdim escturn">'+(m.materia?E(m.materia)+' · ':'')+t.alunos.length+' aluno'+(t.alunos.length===1?'':'s')+'</span></summary>'+turAlunos(t,tk)
+    (m.turmas||[]).forEach(function(t){ var tk='tu_'+(t.id||t.nome); h+='<details class="esccard escturma" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>📚 '+E(t.nome)+'</b>'+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'<span class="escdim escturn">'+(m.materia?E(m.materia)+' · ':'')+t.alunos.length+' aluno'+(t.alunos.length===1?'':'s')+'</span></summary>'+turAlunos(t,tk)+(t.id?turAgenda(m,t,tk):'')
       +(t.id?turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+t.id+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+t.id+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+t.id+'">📝 Lançar notas</button></div>'+novBotoesTurma(t.id)+'<div class="escacts" style="margin-top:6px">'+libBotao(t.id)+'</div>'):'')+'</details>'; });
     if(!h) h='<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
     h='<h2 class="esch2">📚 Minhas turmas</h2>'+fichaBuscaHTML(m)+h;
@@ -8958,7 +8961,7 @@ if ('serviceWorker' in navigator) {
     var a=JSON.stringify({d:ds,a:av,al:al,tf:tf}), antes=''; try{ antes=localStorage.getItem('bd_prazos_escola')||''; localStorage.setItem('bd_prazos_escola',a); }catch(_){}
     if(a!==antes&&window.bdCheckPrazos) window.bdCheckPrazos(true); }
   window.bdDstAbrirAvisos=function(escId){ dstAbrirAvisos(escId); };
-  window.bdIrParte=function(q){ var AL={avisos:['p:📢 Avisos|k:avisos','k:avisos'],tarefas:['p:📝 Tarefas|k:tarefas','k:tarefas'],agenda:['p:📅 Agenda|k:xagenda','k:xagenda']}[q]; if(!AL) return;
+  window.bdIrParte=function(q){ var AL={avisos:['p:📢 Avisos|k:avisos','k:avisos'],tarefas:['p:📝 Tarefas|k:tarefas','k:tarefas'],agenda:['p:📅 Agenda|k:xagenda|p:📚 Minhas','k:xagenda']}[q]; if(!AL) return;
     var ord=['aluno','responsavel','professor','coordenacao'], m=null; ord.some(function(pp){ m=dados.filter(function(x){ return x&&x.papel===pp; })[0]; return !!m; });
     var id=m?m.membro_id:null, pp=m?m.papel:null;
     if(!m){ var mp=null; try{ mp=JSON.parse(localStorage.getItem('bd_esc_mapa')||'null'); }catch(_){} var ps=(mp&&mp.papeis)||[], p0=null; ord.some(function(o){ p0=ps.filter(function(x){ return x.papel===o; })[0]; return !!p0; }); if(p0){ id=p0.id; pp=p0.papel; } }
@@ -10430,14 +10433,15 @@ if ('serviceWorker' in navigator) {
 
   // ---------- 📅 agenda da turma (professor e coordenação marcam; alunos e pais veem) ----------
   var AGT={prova:'📝 Prova',trabalho:'📚 Trabalho',aula:'🧑‍🏫 Aula',recuperacao:'🔁 Recuperação',simulado:'🎯 Simulado',evento:'🎉 Evento'}, agTur='';
-  function agendaHTML(m,equipe){ var c=xCarrega('agenda',m.escola.id,'agenda_turma_lista',{p_escola:m.escola.id});
+  function agendaHTML(m,equipe,soT){ var c=xCarrega('agenda',m.escola.id,'agenda_turma_lista',{p_escola:m.escola.id});
     var h=equipe?'':'<h2 class="esch2">📅 Agenda da turma</h2>';
-    if(equipe) h+='<button type="button" class="escbtn2 escadd" data-ea="agnova">＋ Marcar prova, trabalho ou aula</button>';
+    if(equipe) h+='<button type="button" class="escbtn2 escadd" data-ea="agnova"'+(soT?' data-t="'+E(soT)+'"':'')+'>＋ Marcar prova, trabalho ou aula</button>';
     if(!xOk(c)) return h+'<div class="escdim" style="padding:4px 2px">'+(c&&c.erro?'⚠️ '+E(/agenda_turma|ativada no servidor/.test(c.erro)?'Falta rodar no Supabase o SQL agenda-turma.sql.':c.erro):'Carregando…')+'</div>';
     var hoje=hojeISO(), l=(c.d||[]).filter(function(x){ return x.data>=hoje; });
     var tur={}; l.forEach(function(x){ tur[x.turma_id]=x.turma; });
-    if(equipe&&Object.keys(tur).length>1) h+='<div class="escnotf">'+campo('Turma','<select id="agTur"><option value="">Todas as turmas</option>'+Object.keys(tur).sort(function(a,b){ return String(tur[a]).localeCompare(tur[b]); }).map(function(k){ return '<option value="'+E(k)+'"'+(k===agTur?' selected':'')+'>'+E(tur[k])+'</option>'; }).join('')+'</select>')+'</div>';
-    if(equipe&&agTur) l=l.filter(function(x){ return x.turma_id===agTur; });
+    if(soT) l=l.filter(function(x){ return x.turma_id===soT; });
+    else if(equipe&&Object.keys(tur).length>1) h+='<div class="escnotf">'+campo('Turma','<select id="agTur"><option value="">Todas as turmas</option>'+Object.keys(tur).sort(function(a,b){ return String(tur[a]).localeCompare(tur[b]); }).map(function(k){ return '<option value="'+E(k)+'"'+(k===agTur?' selected':'')+'>'+E(tur[k])+'</option>'; }).join('')+'</select>')+'</div>';
+    if(equipe&&agTur&&!soT) l=l.filter(function(x){ return x.turma_id===agTur; });
     if(!l.length) return h+'<div class="escdim" style="padding:4px 2px">Nada marcado daqui para frente.</div>';
     var DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'], ult='', r='<div class="aglista">';
     l.forEach(function(x){ if(x.data!==ult){ ult=x.data; var p=x.data.split('-'), dt=new Date(+p[0],+p[1]-1,+p[2]), du=diasAte(x.data);
@@ -10448,10 +10452,10 @@ if ('serviceWorker' in navigator) {
         +(equipe&&x.pode_excluir?'<button type="button" class="escbtn2 agx" data-ea="agexc" data-id="'+x.id+'" title="Tirar da agenda">🗑</button>':'')+'</div>'; });
     return h+r+'</div>'; }
   function agendaConta(m){ var c=X.agenda[m.escola.id]; if(!xOk(c)) return 'provas, trabalhos e aulas'; var h=hojeISO(), n=(c.d||[]).filter(function(x){ return x.data>=h&&diasAte(x.data)<=7; }).length; return n?'<b class="escnovas">'+n+' nos próximos 7 dias</b>':'provas, trabalhos e aulas'; }
-  function agendaNova(){ var m=atual(), tur=(m.turmas||[]).filter(function(t){ return t.id; }); if(!tur.length){ aviso('Nenhuma turma.'); return; }
+  function agendaNova(tSel){ var m=atual(), tur=(m.turmas||[]).filter(function(t){ return t.id; }); if(!tur.length){ aviso('Nenhuma turma.'); return; }
     var ehProf=m.papel==='professor';
     var d=janela('📅 Marcar na agenda da turma',
-      (tur.length>1?'<div class="escf"><span>Turmas <small>(marque uma ou mais)</small></span><div class="efturmas">'+tur.map(function(t,i){ return '<label class="escchk"><input type="checkbox" name="agT" value="'+E(t.id)+'"'+(i===0?' checked':'')+'> '+E(t.nome+(t.turno?' · '+t.turno:''))+'</label>'; }).join('')+'</div></div>'
+      (tur.length>1?'<div class="escf"><span>Turmas <small>(marque uma ou mais)</small></span><div class="efturmas">'+tur.map(function(t,i){ return '<label class="escchk"><input type="checkbox" name="agT" value="'+E(t.id)+'"'+((tSel?t.id===tSel:i===0)?' checked':'')+'> '+E(t.nome+(t.turno?' · '+t.turno:''))+'</label>'; }).join('')+'</div></div>'
         :'<input type="hidden" name="agT" value="'+E(tur[0].id)+'" data-um="1">'+campo('Turma','<input value="'+E(tur[0].nome)+'" readonly>'))
       +campo('O que é','<select id="agTipo">'+opts(Object.keys(AGT).map(function(k){ return [k,AGT[k]]; }),'prova')+'</select>')
       +campo('Matéria <small>(opcional)</small>','<input id="agMat" maxlength="60" value="'+E(ehProf?(m.materia||''):'')+'" placeholder="Ex.: Matemática" autocomplete="off">')
@@ -10515,7 +10519,6 @@ if ('serviceWorker' in navigator) {
   function extResp(m){ return agendaHTML(m,false)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   function extProf(m){ var h=ldHTML(m)+faleHTML(m);
     h+=secao('dest','📌 Destaques para as suas turmas',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' publicado'+(destLista[m.escola.id].length===1?'':'s'):'aparecem na tela inicial dos alunos e pais'),destCoordHTML(m));
-    h+=secao('xagenda','📅 Agenda das turmas',agendaConta(m),agendaHTML(m,true));
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
     h+=secao('xautz','✍️ Autorizações','passeios e saídas',autzHTML(m));
     h+=secao('xocorr','📋 Ocorrências','elogios, observações e advertências',ocorrHTML(m,''));
@@ -10548,7 +10551,7 @@ if ('serviceWorker' in navigator) {
     if(a==='ldabrir'){ var tx=b.querySelector('b'); ldAbrir(b.getAttribute('data-a'),b.getAttribute('data-p'),tx?tx.textContent:''); return true; }
     if(a==='ldnovo'){ ldNovo(); return true; }
     if(a==='falenova'){ faleNova(); return true; }
-    if(a==='agnova'){ agendaNova(); return true; }
+    if(a==='agnova'){ agendaNova(b.getAttribute('data-t')||''); return true; }
     if(a==='agexc'){ if(!confirm('Tirar este item da agenda da turma?')) return true; rpc('agenda_turma_excluir',{p_id:+id}).then(function(){ aviso('Tirado da agenda'); xLimpa(); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     if(a==='evbaixo'){ evBaixo=!evBaixo; desenhar(); return true; }
     if(a==='faleabrir'){ faleAbrir(id); return true; }
