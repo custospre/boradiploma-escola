@@ -9848,9 +9848,16 @@ if ('serviceWorker' in navigator) {
     else if(!a.l) h='<div class="escvazio">Carregando…</div>';
     else if(!a.l.length) h='<div class="escvazio">Nada registrado ainda. O professor escreve o conteúdo de cada aula na tela da chamada.</div>';
     else { var ult='';
-      h='<div class="esccard escdiario">'+a.l.map(function(d){ var cab=d.data!==ult?'<div class="escdia"><span>'+dataBR(d.data)+'</span></div>':''; ult=d.data;
-        return cab+'<div class="escdi"><div><b>'+E(d.materia)+'</b> <span class="escdim">· '+d.aula+'ª aula'+(d.autor?' · '+E(d.autor):'')+'</span></div>'
-          +(d.conteudo?'<div class="esctxt">'+linkify(d.conteudo)+'</div>':'')+(d.obs?'<div class="escdim">🔒 '+E(d.obs)+'</div>':'')+'</div>'; }).join('')+'</div>';
+      var mm=atual()||{}, nz=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(); };
+      function pode(d){ if(mm.papel==='coordenacao') return true; if(mm.papel!=='professor') return false; var ms=String(mm.materia||'').split(',').map(nz).filter(Boolean); return !ms.length||ms.indexOf(nz(d.materia))>=0; }
+      h='<div class="esccard escdiario">'+a.l.map(function(d,ix){ var cab=d.data!==ult?'<div class="escdia"><span>'+dataBR(d.data)+'</span></div>':''; ult=d.data;
+        var topo='<div><b>'+E(d.materia)+'</b> <span class="escdim">· '+d.aula+'ª aula'+(d.autor?' · '+E(d.autor):'')+'</span></div>';
+        if(a.ed===ix) return cab+'<div class="escdi">'+topo+'<textarea id="diTxt" rows="4" maxlength="4000" placeholder="O que foi dado nesta aula" style="width:100%;margin-top:6px">'+E(d.conteudo||'')+'</textarea>'
+          +'<textarea id="diObs" rows="2" maxlength="2000" placeholder="🔒 Observação interna (só a equipe vê)" style="width:100%;margin-top:6px">'+E(d.obs||'')+'</textarea>'
+          +'<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn" data-ea="disalvar">💾 Salvar</button><button type="button" class="escbtn2" data-ea="dicancel">Cancelar</button><button type="button" class="escbtn2" data-ea="diapagar">🗑 Apagar</button></div></div>';
+        return cab+'<div class="escdi">'+topo
+          +(d.conteudo?'<div class="esctxt">'+linkify(d.conteudo)+'</div>':'')+(d.obs?'<div class="escdim">🔒 '+E(d.obs)+'</div>':'')
+          +(pode(d)?'<button type="button" class="escbtn2" data-ea="diedit" data-i="'+ix+'" style="margin-top:6px" title="Editar o que foi dado nesta aula. A mudança vale também na tela da chamada.">✏️ Editar</button>':'')+'</div>'; }).join('')+'</div>';
     }
     box.innerHTML=telaNova('📓 Diário da turma',E(a.nome)+(a.mat?' · '+E(a.mat):' · todas as matérias'),h);
   }
@@ -10129,6 +10136,14 @@ if ('serviceWorker' in navigator) {
       var cm=prompt('Comentário para o aluno (opcional):',y.comentario||''); if(cm===null) return true;
       var x0=novAb.x; rpc('tarefa_avaliar',{p_material:x0.id,p_aluno:id,p_nota:nt.trim()===''?null:+nt.replace(',','.'),p_comentario:cm}).then(function(){ aviso('Salvo · o aluno foi avisado'); abrirEntregas(x0); },function(e){ aviso(novErro(e)); }); return true; }
     if(a==='diario'){ var tt=turma(b.getAttribute('data-t'))||(m.turmas||[]).filter(function(x){ return x.id===b.getAttribute('data-t'); })[0]; abrirDiario(b.getAttribute('data-t'),tt?tt.nome:'',m.papel==='professor'?(m.materia||''):''); return true; }
+    if(a==='diedit'&&novAb&&novAb.tipo==='diario'){ novAb.ed=+b.getAttribute('data-i'); desenharDiario(); return true; }
+    if(a==='dicancel'&&novAb&&novAb.tipo==='diario'){ novAb.ed=null; desenharDiario(); return true; }
+    if((a==='disalvar'||a==='diapagar')&&novAb&&novAb.tipo==='diario'){ var A0=novAb, d0=(A0.l||[])[A0.ed]; if(!d0) return true;
+      if(a==='diapagar'&&!confirm('Apagar o registro desta aula do diário? Alunos e pais deixam de ver. Isso não pode ser desfeito.')) return true;
+      var tx=a==='diapagar'?'':(document.getElementById('diTxt')||{}).value||'', ob=a==='diapagar'?'':(document.getElementById('diObs')||{}).value||'';
+      rpc('diario_salvar',{p_turma:A0.t,p_materia:d0.materia,p_data:d0.data,p_aula:d0.aula,p_conteudo:tx,p_obs:ob}).then(function(){
+        chamPend=null; relDados={}; A0.ed=null; aviso(a==='diapagar'?'Registro apagado':'Salvo · já vale na chamada e para alunos e pais');
+        return rpc('diario_lista',{p_turma:A0.t,p_materia:A0.mat||null,p_limite:120}); }).then(function(l){ if(novAb===A0){ A0.l=l||[]; desenharDiario(); } },function(e){ aviso('Não salvou: '+novErro(e)); }); return true; }
     if(a==='red'){ abrirRedacao(id); return true; }
     if(a==='rednova'){ formProposta(b.getAttribute('data-t')); return true; }
     if(a==='redenviar'){ enviarRedacao(); return true; }
@@ -11412,4 +11427,101 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     var box=h.tagName==='SUMMARY'?h.parentNode:h.parentNode;
     setTimeout(function(){ var aberto=box.tagName==='DETAILS'?box.open:box.classList.contains('open'); if(aberto) aoTopo(box); },60);
   });
+})();</script>
+<script>
+// 06/12/2026 (dicas): balão ao passar o mouse em cada tópico, explicando do que se trata. Texto novo: acrescente uma linha em D.
+(function(){
+  var D=[
+    ['rendimento','Compara a média do aluno nos últimos 30 dias com a dos 30 dias anteriores. Avisa cedo quando a nota está caindo.'],
+    ['queda de rendimento','Alunos cuja média caiu nos últimos 30 dias em relação aos 30 dias anteriores.'],
+    ['risco de evasao','Alunos com sinais de afastamento: muitas faltas, pouco acesso ao app, notas baixas ou tarefas atrasadas (últimos 90 dias).'],
+    ['frequencia e sinais de alerta','Faltas, dias seguidos sem vir, média, tarefas atrasadas, estudo no app e último acesso, nos últimos 90 dias.'],
+    ['minha frequencia','Suas presenças, faltas e atrasos, aula por aula.'],
+    ['minhas presencas','Suas presenças, faltas e atrasos, aula por aula.'],
+    ['frequencia de','Presenças, faltas e atrasos do filho, liberados pelo professor depois da chamada.'],
+    ['notas de todas as materias','Todas as notas lançadas para o aluno, agrupadas por matéria. Aproveitamento = soma das notas ÷ soma das notas máximas.'],
+    ['todas as notas de','Tabela com todos os alunos × avaliações da matéria, com a média na escala de 0 a 10.'],
+    ['minhas notas','Suas notas oficiais lançadas pelos professores.'],
+    ['notas de','Notas oficiais lançadas pelos professores, só do filho.'],
+    ['todos os simulados','Simulados semanais feitos com IA (5 questões). Mostra a data, a matéria, os acertos e a porcentagem de cada um.'],
+    ['notas dos simulados','Acertos do filho nos simulados semanais feitos com IA.'],
+    ['simulados da escola','Resultado dos simulados semanais, por turma e por matéria. O professor vê só a matéria dele.'],
+    ['simulados das suas turmas','Acertos dos alunos das suas turmas nos simulados semanais.'],
+    ['simulados','Um simulado novo por semana, com 5 questões geradas por IA. O gabarito aparece depois de responder.'],
+    ['ocorrencias','Elogios, observações e advertências sobre o aluno. Os responsáveis dão ciência pelo app.'],
+    ['diario','O conteúdo de cada aula, escrito pelo professor. Alunos e pais veem o conteúdo; a observação com 🔒 é só da equipe.'],
+    ['o que foi dado nas aulas','O conteúdo de cada aula, registrado pelos professores, para revisar e acompanhar.'],
+    ['agenda da turma','Provas, trabalhos, aulas e recuperação marcados para a turma. Alunos e pais são avisados na hora e na véspera, às 18h.'],
+    ['agenda das turmas','Provas, trabalhos, aulas e eventos de todas as turmas.'],
+    ['alunos','Alunos da turma. Toque no nome para abrir a ficha completa.'],
+    ['ficha do aluno','Tudo sobre o aluno num lugar só: notas, frequência, simulados, ocorrências e sinais de alerta.'],
+    ['minhas turmas','Turmas em que você dá aula, com os alunos, a agenda e os botões do dia a dia.'],
+    ['minha turma','A turma do aluno, com os colegas e os professores.'],
+    ['turmas','Turmas da escola, os alunos de cada uma e a grade de horários.'],
+    ['planos de ensino semanais','Planejamento de ensino da semana feito pelo professor. A coordenação confere e dá o visto.'],
+    ['indicadores das minhas turmas','Números das suas turmas e matérias: notas, frequência, simulados e uso do app.'],
+    ['numeros da escola','Os 11 relatórios da escola: visão geral, por turma, curso, disciplina, idade e mais. Dá para baixar em planilha.'],
+    ['relatorios','Números e tabelas para acompanhar notas, faltas, simulados e uso do app.'],
+    ['notas e chamadas por turma','Atalho para a tabela de notas e para as chamadas de cada turma.'],
+    ['chamadas esperando voce liberar','Chamadas feitas e ainda não liberadas. Os pais só sabem das faltas e atrasos depois que você libera.'],
+    ['chamadas sem liberar','Chamadas feitas e ainda não liberadas aos pais.'],
+    ['tarefas e entregas','Tarefas enviadas às turmas, com quem já entregou e a nota dada.'],
+    ['tarefas da escola','Tarefas e trabalhos enviados pelos professores, com prazo de entrega.'],
+    ['material','Textos, links e arquivos enviados para a turma.'],
+    ['redacoes','Temas de redação. A IA corrige pelas 5 competências do ENEM e o professor confere.'],
+    ['redacao','Redação com correção pelas 5 competências do ENEM.'],
+    ['correcao de provas','Corrige a folha de respostas (gabarito) a partir de uma foto.'],
+    ['aulas on-line','Aulas de recuperação, reforço e aulas virtuais publicadas para a turma.'],
+    ['gincana','Competição de perguntas ao vivo: passa no telão da sala e os alunos respondem pelo celular.'],
+    ['quadro de honra','Destaques da turma e do colégio. Mostra o nome dos alunos, nunca as notas.'],
+    ['linha direta','Conversa entre pais e professores dentro do app.'],
+    ['fale com a escola','Mensagens para a coordenação da escola.'],
+    ['grupos das turmas','Grupo de conversa de cada turma, moderado pelos professores.'],
+    ['grupo dos pais','Grupo de conversa dos pais da turma, quando a escola libera.'],
+    ['pais da turma','Grupo de conversa dos pais da turma, quando a escola libera.'],
+    ['autorizacoes','Autorizações de passeios e saídas, respondidas pelos responsáveis pelo app.'],
+    ['destaques para as suas turmas','Recados e eventos em destaque, publicados para as suas turmas na tela inicial de alunos e pais.'],
+    ['destaques da tela inicial','Mural do colégio na tela inicial de todos: eventos e recados que somem sozinhos depois da data.'],
+    ['opcoes da escola','Liga e desliga recursos da escola, como linha direta, chegada e avisos.'],
+    ['portaria','Avisos dos responsáveis que estão chegando para buscar o aluno.'],
+    ['vou buscar','Avisa a portaria que você está chegando para buscar o aluno.'],
+    ['disque-denuncia','Relato à escola, com opção de anônimo. Relato anônimo não mostra quem enviou.'],
+    ['denuncias','Relatos recebidos pela escola para a coordenação analisar.'],
+    ['avisos da escola','Comunicados da coordenação para alunos, pais e professores.'],
+    ['avisos: quem recebeu','Para cada aviso, quem recebeu e quem já leu.'],
+    ['quem recebeu','Para cada aviso, quem recebeu e quem já leu.'],
+    ['acessos ao app','Quem entrou no app e quando, para a coordenação acompanhar o uso.'],
+    ['celular na escola','Controle do uso do celular na escola, conforme a Lei 15.100/2025.'],
+    ['grade de horarios','Horário das aulas de cada turma.'],
+    ['horario das conversas','Horário em que a linha direta fica aberta para conversas.'],
+    ['seguranca deste aparelho','PIN e saída automática para proteger o app neste aparelho.'],
+    ['marca e','Logo e cores do colégio no app, e regras de segurança.'],
+    ['tempo de estudo','Quantos minutos o aluno estudou no app na semana.'],
+    ['tira-duvidas','Assistente de IA que explica a matéria e tira dúvidas.'],
+    ['regras da ia','Limites e regras que a escola define para o uso da IA.'],
+    ['creditos extras','Simulados extras de IA liberados para o aluno.'],
+    ['mudancas no ranking','Alunos que subiram ou desceram no ranking de estudo.'],
+    ['provas e prazos','Provas e trabalhos anotados no app, com contagem dos dias.'],
+    ['professores','Professores da escola e as turmas de cada um.'],
+    ['coordenacao','Equipe de coordenação da escola.'],
+    ['conversa','Conversa dentro do app.']
+  ];
+  var F=[   // rótulos pequenos dos quadradinhos da ficha
+    ['faltas','Faltas do aluno no período, e a porcentagem das aulas dadas.'],
+    ['dias seguidos faltando','Quantos dias seguidos o aluno está sem vir.'],
+    ['media','Média das notas do aluno, e quanto caiu, se caiu.'],
+    ['tarefas atrasadas','Tarefas que passaram do prazo sem entrega.'],
+    ['estudo no app','Minutos que o aluno estudou no app.'],
+    ['ultimo acesso','Quando o aluno abriu o app pela última vez.']];
+  function norm(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9: -]+/g,' ').replace(/\s+/g,' ').trim(); }
+  D.sort(function(a,b){ return b[0].length-a[0].length; });
+  function acha(lista,t){ for(var i=0;i<lista.length;i++){ if(t.indexOf(lista[i][0])===0) return lista[i][1]; } return ''; }
+  var SEL='.escgh,.esch2,.escturma>summary b,.esctural>summary,.escchead .escctit b,#escTit,.esccard>h3,.escdi>div>b';
+  function roda(){ [].forEach.call(document.querySelectorAll(SEL),function(el){ if(el.getAttribute('data-dica')) return; var t=norm(el.firstChild&&el.firstChild.nodeType===3?el.textContent:el.textContent);
+      if(el.title) { el.setAttribute('data-dica','1'); return; }
+      var d=acha(D,t); if(d){ el.title=d; el.setAttribute('data-dica','1'); } });
+    [].forEach.call(document.querySelectorAll('.escfichag small'),function(el){ if(el.getAttribute('data-dica')) return; var d=acha(F,norm(el.textContent)); if(d){ el.title=d; el.setAttribute('data-dica','1'); } }); }
+  var tm=null; function agenda(){ if(tm) return; tm=setTimeout(function(){ tm=null; roda(); },80); }
+  if(window.MutationObserver) new MutationObserver(agenda).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',roda); else roda();
 })();</script>
