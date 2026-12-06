@@ -1480,6 +1480,9 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     inp.focus();
   }
   backBtn.addEventListener('click',function(){
+    // 06/12/2026: dentro de uma subtela da Minha escola (Diário, Notas, Chamada, Ficha…), "Página anterior" volta para a tela de onde veio, como o Esc
+    var ve=document.getElementById('view-escola'), eb=document.getElementById('escBox');
+    if(ve&&!ve.hidden&&eb){ var sai=[].filter.call(eb.querySelectorAll('[data-ea="sair"]'),function(b){ return b.offsetParent; })[0]; if(sai){ sai.click(); return; } }
     if(curNoteId){ if(curIsEst) openSubject(curSubjectId,{est:true,estItem:curNoteId}); else openSubject(curSubjectId); }
     else if(curSubjectId){ showSubjects(); }
     else if(active){ openFolder(folderOf[active].id); }
