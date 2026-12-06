@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v194', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v195', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7878,6 +7878,9 @@ if ('serviceWorker' in navigator) {
   // 05/12/2026: dentro da turma, alunos numa sanfona fechada e botões em 3 colunas por assunto (tela menos poluída)
   function turAlunos(t,tk){ var k=tk+'_al';
     return '<details class="esctural" data-tk="'+E(k)+'"'+(aberto[k]?' open':'')+'><summary>👥 Alunos ('+t.alunos.length+') <span class="escdim">· toque no nome para abrir a ficha</span></summary>'+fichaTags((t.alunos||[]).slice().sort(function(p,q){ var x=typeof p==='string'?p:(p&&p.nome)||'', y=typeof q==='string'?q:(q&&q.nome)||''; return x.localeCompare(y,'pt',{sensitivity:'base'}); }),t)+'</details>'; }
+  // 06/12/2026: provas (gabarito) e fotos das folhas dentro de cada turma
+  function turProvas(m,t,tk){ var k=tk+'_pv', c=gabEsc[m.escola.id], n=(c&&c.l)?c.l.filter(function(g){ return String(g.turma_id)===String(t.id); }).length:null;
+    return '<details class="esctural" data-tk="'+E(k)+'"'+(aberto[k]?' open':'')+'><summary>🧮 Provas e fotos das folhas'+(n===null?'':' ('+n+')')+' <span class="escdim">· corrigir pela foto, ver e guardar as folhas</span></summary>'+gabaritosHTML(m,t.id)+'</details>'; }
   // 05/12/2026: a "Agenda das turmas" do professor foi para dentro de cada turma (Minhas turmas)
   function turAgenda(m,t,tk){ var k=tk+'_ag', c=X.agenda[m.escola.id], n=0, n7=0, hj=hojeISO();
     if(xOk(c)) (c.d||[]).forEach(function(x){ if(x.turma_id===t.id&&x.data>=hj){ n++; if(diasAte(x.data)<=7) n7++; } });
@@ -7931,7 +7934,7 @@ if ('serviceWorker' in navigator) {
   },true);
   function telaProf(m){
     var h='';
-    (m.turmas||[]).forEach(function(t){ var tk='tu_'+(t.id||t.nome); h+='<details class="esccard escturma" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>📚 '+E(t.nome)+'</b>'+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'<span class="escdim escturn">'+(m.materia?E(m.materia)+' · ':'')+t.alunos.length+' aluno'+(t.alunos.length===1?'':'s')+'</span></summary>'+(t.id?turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+t.id+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+t.id+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+t.id+'">📝 Lançar notas</button></div>'+novBotoesTurma(t.id)+'<div class="escacts" style="margin-top:6px">'+libBotao(t.id)+'</div>'):'')+turAlunos(t,tk)+(t.id?turAgenda(m,t,tk):'')+'</details>'; });
+    (m.turmas||[]).forEach(function(t){ var tk='tu_'+(t.id||t.nome); h+='<details class="esccard escturma" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>📚 '+E(t.nome)+'</b>'+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'<span class="escdim escturn">'+(m.materia?E(m.materia)+' · ':'')+t.alunos.length+' aluno'+(t.alunos.length===1?'':'s')+'</span></summary>'+(t.id?turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+t.id+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+t.id+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+t.id+'">📝 Lançar notas</button></div>'+novBotoesTurma(t.id)+'<div class="escacts" style="margin-top:6px">'+libBotao(t.id)+'</div>'):'')+turAlunos(t,tk)+(t.id?turProvas(m,t,tk):'')+(t.id?turAgenda(m,t,tk):'')+'</details>'; });
     if(!h) h='<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
     h='<h2 class="esch2">📚 Minhas turmas</h2>'+fichaBuscaHTML(m)+atalhosProfHTML(m,true)+h;
     // 05/12/2026: a parte "Chamada e notas" saiu (repetia os botões de cada turma); as chamadas para liberar ficam acima de Minhas turmas, sempre à vista
@@ -10165,14 +10168,15 @@ if ('serviceWorker' in navigator) {
   }
 
   // ---------------- 6. LEITOR DE GABARITOS ----------------
-  function gabaritosHTML(m){
+  function gabaritosHTML(m,tid){
     var c=gabEsc[m.escola.id];
     if(!c){ gabEsc[m.escola.id]={carregando:true};
       rpc('gabaritos_lista',{p_escola:m.escola.id}).then(function(l){ gabEsc[m.escola.id]={l:l||[]}; },function(e){ gabEsc[m.escola.id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); });
       return '<div class="escdim">Carregando…</div>'; }
     if(c.carregando) return '<div class="escdim">Carregando…</div>';
     if(c.erro) return '<div class="escdim">⚠️ '+E(c.erro)+'</div>';
-    return '<button type="button" class="escbtn escadd" data-ea="gabnovo">＋ Nova prova (gabarito)</button>'+(c.l.length?'<div class="escgrupos">'+c.l.map(function(g){ var n=(g.folhas||[]).length, md=n?(g.folhas.reduce(function(s,f){ return s+(+f.nota); },0)/n).toFixed(1):'—';
+    var lst=tid?c.l.filter(function(g){ return String(g.turma_id)===String(tid); }):c.l;
+    return '<button type="button" class="escbtn escadd" data-ea="gabnovo"'+(tid?' data-t="'+tid+'"':'')+'>＋ Nova prova (gabarito)</button>'+(lst.length?'<div class="escgrupos">'+lst.map(function(g){ var n=(g.folhas||[]).length, md=n?(g.folhas.reduce(function(s,f){ return s+(+f.nota); },0)/n).toFixed(1):'—';
       return '<button type="button" class="escgrupo" data-ea="gababrir" data-id="'+g.id+'"><span class="escgi">🧮</span><span class="escgt"><b>'+E(g.titulo)+'</b><small>'+E(g.materia)+' · '+E(g.turma)+' · '+g.respostas.length+' questões · '+n+' de '+(g.alunos||[]).length+' corrigidas · média '+md+'</small></span><span class="escgq">'+hora(g.em)+'</span></button>'; }).join('')+'</div>':'<div class="escdim" style="padding:6px 2px">Nenhuma prova cadastrada.</div>');
   }
   function formGabarito(tid){
