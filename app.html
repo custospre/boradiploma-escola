@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v184', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v185', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7910,9 +7910,13 @@ if ('serviceWorker' in navigator) {
     document.head.appendChild(st); })();
   // 06/12/2026: o quadro de botões das turmas também na tela inicial do professor (escolhe a turma e usa direto)
   var atalhoT=(function(){ try{ return localStorage.getItem('bd_atalho_t')||''; }catch(_){ return ''; } })();
+  var atalhoM=(function(){ try{ return localStorage.getItem('bd_atalho_m')||''; }catch(_){ return ''; } })();
+  function matPre(m){ return atalhoM&&matsDe(m).indexOf(atalhoM)>=0?atalhoM:''; }   // matéria escolhida no quadro: já vem preenchida nos formulários
   function atalhosProfHTML(m,semTitulo){ var ts=(m.turmas||[]).filter(function(t){ return t.id; }); if(!ts.length) return '';
     var sel=atalhoT; if(sel!=='*'||ts.length<2){ if(!ts.some(function(t){ return t.id===sel; })) sel=ts[0].id; }
     var chips=ts.length>1?'<div class="escchips" style="margin:6px 0"><button type="button" class="'+(sel==='*'?'on':'')+'" data-ea="atalhoturma" data-t="*" title="Todas as turmas'+(m.materia?' · Matérias: '+E(m.materia):'')+'">🌐 Todas as turmas</button>'+ts.map(function(t){ return '<button type="button" class="'+(t.id===sel?'on':'')+'" data-ea="atalhoturma" data-t="'+t.id+'" title="'+E(t.nome)+(m.materia?' · Matérias: '+E(m.materia):'')+(t.alunos?' · '+t.alunos.length+' alunos':'')+'">'+E(t.nome)+'</button>'; }).join('')+'</div>':'';
+    var ms=matsDe(m).slice().sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); }), selM=matPre(m);
+    if(ms.length>1) chips+='<div class="escchips" style="margin:6px 0"><span class="escdim" style="align-self:center">Matéria:</span><button type="button" class="'+(selM?'':'on')+'" data-ea="atalhomat" data-t="">Todas</button>'+ms.map(function(x){ return '<button type="button" class="'+(x===selM?'on':'')+'" data-ea="atalhomat" data-t="'+E(x)+'" title="Já vem preenchida em Enviar material, Chamada, Notas e Diário">📖 '+E(x)+'</button>'; }).join('')+'</div>';
     var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+sel+'">📝 Lançar notas</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>');
     return (semTitulo?'':'<h2 class="esch2">⚡ Atalhos do dia</h2>')+'<div class="esccard"><p class="escdim" style="margin:0 0 6px">Escolha a turma e use os botões direto daqui, igual ao quadro de dentro de cada turma. Em <b>🌐 Todas as turmas</b>, <b>Enviar material</b> e <b>Nova tarefa</b> já vão para todas; os outros botões perguntam de qual turma.</p>'+chips+board+'</div>'; }
   // 06/12/2026: no quadro "Todas as turmas", botão que só vale para uma turma pergunta qual turma e então faz o mesmo que o quadro da turma
@@ -8337,7 +8341,7 @@ if ('serviceWorker' in navigator) {
       (tur.length>1?'<div class="escf"><span>Turmas <small>(marque uma ou mais)</small></span><div class="efturmas">'+tur.map(function(t){ return '<label class="escchk"><input type="checkbox" name="efTur" value="'+E(t.id)+'"'+(turmaPre==='*'||t.id===(turmaPre||tur[0].id)?' checked':'')+'> '+E(t.nome+(t.turno?' · '+t.turno:''))+'</label>'; }).join('')
         +'</div><div class="efturbts"><button type="button" class="escbtn2" data-eftodas="1">Marcar todas</button><button type="button" class="escbtn2" data-eftodas="0">Desmarcar</button></div></div>'
         :'<input type="hidden" name="efTur" value="'+E(tur[0].id)+'" data-um="1">'+campo('Turma','<input value="'+E(tur[0].nome+(tur[0].turno?' · '+tur[0].turno:''))+'" readonly>'))
-      +campo('Matéria <small>(o mesmo nome que os alunos usam, ex.: Matemática)</small>',campoMateria('efMat',{prof:soProf(m),materia:ehProf?(matsDe(m)[0]||''):''},{materias:(function(){ var l=[]; (m.membros||[]).forEach(function(x){ if(x&&x.papel==='professor') String(x.materia||'').split(',').forEach(function(y){ y=y.trim(); if(y&&l.indexOf(y)<0) l.push(y); }); }); return l; })()},m))
+      +campo('Matéria <small>(o mesmo nome que os alunos usam, ex.: Matemática)</small>',campoMateria('efMat',{prof:soProf(m),materia:ehProf?(matPre(m)||matsDe(m)[0]||''):''},{materias:(function(){ var l=[]; (m.membros||[]).forEach(function(x){ if(x&&x.papel==='professor') String(x.materia||'').split(',').forEach(function(y){ y=y.trim(); if(y&&l.indexOf(y)<0) l.push(y); }); }); return l; })()},m))
       +campo('Título','<input id="efTit" maxlength="120" placeholder="Ex.: Lista de exercícios – funções" autocomplete="off">')
       +campo(tarefa?'O que é para fazer':'Descrição <small>(opcional)</small>','<textarea id="efTx" rows="3" maxlength="2000" placeholder="Ex.: Fazer até sexta. Questões 1 a 10."></textarea>')
       +(tarefa?campo('Prazo de entrega','<input id="efPrazo" type="date" min="'+hojeISO()+'">')+'<label class="escchk"><input type="checkbox" id="efEnt" checked> Os alunos entregam pelo app <small>(resposta escrita, foto ou arquivo; você vê quem entregou e dá nota)</small></label>':'')
@@ -9385,7 +9389,7 @@ if ('serviceWorker' in navigator) {
     return '<select id="'+id+'" data-ordem="fixa">'+(a.materia?'':'<option value="">Escolha a matéria</option>')+lst.map(function(x){ return '<option'+(x===a.materia?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'<option value="__outra">＋ Outra matéria…</option></select>'; }
   function abrirNotas(tid){
     var m=atual(), t=(m.turmas||[]).filter(function(x){ return x.id===tid; })[0]; if(!t) return;
-    pararTudo(); notasAb={t:t,materia:m.papel==='professor'?(matsDe(m)[0]||''):'',aval:'1º Bimestre',max:10,d:null,prof:soProf(m)};
+    pararTudo(); notasAb={t:t,materia:m.papel==='professor'?(matPre(m)||matsDe(m)[0]||''):'',aval:'1º Bimestre',max:10,d:null,prof:soProf(m)};
     desenharNotas(); buscarNotas(); window.scrollTo({top:0});
   }
   function buscarNotas(){
@@ -9448,7 +9452,7 @@ if ('serviceWorker' in navigator) {
   function hojeISO(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function abrirChamada(tid,materia,data,aula){
     var m=atual(), t=(m.turmas||[]).filter(function(x){ return x.id===tid; })[0]; if(!t) return;
-    pararTudo(); chamAb={t:t,materia:m.papel==='professor'?(materia||matsDe(m)[0]||''):(materia||''),data:data||hojeISO(),aula:+aula||1,d:null,prof:soProf(m),st:{},mudou:false};
+    pararTudo(); chamAb={t:t,materia:m.papel==='professor'?(materia||matPre(m)||matsDe(m)[0]||''):(materia||''),data:data||hojeISO(),aula:+aula||1,d:null,prof:soProf(m),st:{},mudou:false};
     buscarChamada(); window.scrollTo({top:0});
   }
   function buscarChamada(){
@@ -10249,7 +10253,7 @@ if ('serviceWorker' in navigator) {
       var nt=prompt('Nota de '+y.nome+' (0 a 10). Deixe vazio para só comentar:',y.nota!=null?String(y.nota):''); if(nt===null) return true;
       var cm=prompt('Comentário para o aluno (opcional):',y.comentario||''); if(cm===null) return true;
       var x0=novAb.x; rpc('tarefa_avaliar',{p_material:x0.id,p_aluno:id,p_nota:nt.trim()===''?null:+nt.replace(',','.'),p_comentario:cm}).then(function(){ aviso('Salvo · o aluno foi avisado'); abrirEntregas(x0); },function(e){ aviso(novErro(e)); }); return true; }
-    if(a==='diario'){ var tt=turma(b.getAttribute('data-t'))||(m.turmas||[]).filter(function(x){ return x.id===b.getAttribute('data-t'); })[0]; abrirDiario(b.getAttribute('data-t'),tt?tt.nome:'',m.papel==='professor'?(m.materia||''):''); return true; }
+    if(a==='diario'){ var tt=turma(b.getAttribute('data-t'))||(m.turmas||[]).filter(function(x){ return x.id===b.getAttribute('data-t'); })[0]; abrirDiario(b.getAttribute('data-t'),tt?tt.nome:'',m.papel==='professor'?(matPre(m)||m.materia||''):''); return true; }
     if(a==='diedit'&&novAb&&novAb.tipo==='diario'){ novAb.ed=+b.getAttribute('data-i'); desenharDiario(); return true; }
     if(a==='subabrir'){ var it0=substLista(m)[+b.getAttribute('data-i')]; if(it0) abrirSubst(it0); return true; }
     if(a==='subnovo'&&novAb&&novAb.tipo==='subst'){ novAb.f=null; novAb.edAula=false; desenharSubst(); return true; }
@@ -10895,6 +10899,7 @@ if ('serviceWorker' in navigator) {
   function extClique(a,b,id,m){
     if(ginClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
+    if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); return true; }
     if(a==='vertudo'){ foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,0); return true; }
     // 05/12/2026: professor volta para as turmas dele (não para a escola toda)
