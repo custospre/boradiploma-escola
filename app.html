@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v188', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v189', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9398,6 +9398,9 @@ if ('serviceWorker' in navigator) {
       var ex=(d.notas||[]).filter(function(n){ return n.avaliacao.toLowerCase()===a.aval.toLowerCase(); })[0]; if(ex) a.max=+ex.nota_max; desenharNotas(); },
       function(e){ if(notasAb===a){ a.d={erro:e.message}; desenharNotas(); } });
   }
+  (function(){ if(document.getElementById('escNtCss')) return; var st=document.createElement('style'); st.id='escNtCss';
+    st.textContent='.escntedit{padding:3px 6px;background:var(--accent-soft,#e3ebf6)}.escntedit input{width:72px;max-width:100%;text-align:right;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;font:inherit;background:#fff;color:#111}.escntedh{background:var(--accent-soft,#e3ebf6)}';
+    document.head.appendChild(st); })();
   function desenharNotas(){
     var a=notasAb, d=a.d, h='<div class="escavw"><div class="escchead"><button type="button" class="escbtn2" data-ea="sair">← Voltar</button><div class="escctit"><b>📝 Notas · '+E(a.t.nome)+'</b><small>'+E(a.materia||'escolha a matéria')+'</small></div></div>';
     var avs=AVALS.slice(); ((d&&d.notas)||[]).forEach(function(n){ if(!avs.some(function(x){ return x.toLowerCase()===n.avaliacao.toLowerCase(); })) avs.push(n.avaliacao); });
@@ -9410,16 +9413,18 @@ if ('serviceWorker' in navigator) {
     else {
       var nt={}; (d.notas||[]).forEach(function(n){ if(n.avaliacao.toLowerCase()===a.aval.toLowerCase()) nt[n.aluno_id]=n.nota; });
       // 06/12/2026: a relação de notas de todos os bimestres fica logo acima do lançamento (visão da evolução de cada aluno)
-      var avl=AVALS.slice(0,4); (d.notas||[]).forEach(function(n){ if(!avl.some(function(v){ return v.toLowerCase()===n.avaliacao.toLowerCase(); })) avl.push(n.avaliacao); });
+      var avl=AVALS.slice(0,4); if(!avl.some(function(v){ return v.toLowerCase()===String(a.aval).toLowerCase(); })) avl.push(a.aval); (d.notas||[]).forEach(function(n){ if(!avl.some(function(v){ return v.toLowerCase()===n.avaliacao.toLowerCase(); })) avl.push(n.avaliacao); });
       var g={}; (d.notas||[]).forEach(function(n){ g[n.aluno_id+'|'+n.avaliacao.toLowerCase()]=n; });
       var cor=function(v){ return v==null?'':(v<6?' style="color:#b3261e;font-weight:700"':(v>=8?' style="color:#1b7a3a;font-weight:700"':'')); };
-      if(d.alunos.length) h+='<h2 class="esch2">📒 Notas de '+E(a.materia)+' · todos os bimestres</h2><div class="rl-tw escnott"><table class="rl-t"><thead><tr><th>Aluno</th>'+avl.map(function(v){ return '<th class="n">'+E(v)+'</th>'; }).join('')+'<th class="n">Média</th><th class="n">Evolução</th></tr></thead><tbody>'
+      if(d.alunos.length) h+='<h2 class="esch2">📒 Notas de '+E(a.materia)+' · todos os bimestres</h2><div class="rl-tw escnott"><table class="rl-t"><thead><tr><th>Aluno</th>'+avl.map(function(v){ return '<th class="n'+(v.toLowerCase()===String(a.aval).toLowerCase()?' escntedh':'')+'">'+E(v)+(v.toLowerCase()===String(a.aval).toLowerCase()?'<br><small>✏️ lançando</small>':'')+'</th>'; }).join('')+'<th class="n">Média</th><th class="n">Evolução</th></tr></thead><tbody>'
         +d.alunos.map(function(x){ var vs=[], bi=[];
-          var tds=avl.map(function(v,k){ var n=g[x.id+'|'+v.toLowerCase()], e=n?(+n.nota/(+n.nota_max||10)*10):null; if(e!=null){ vs.push(e); if(k<4) bi.push(e); } return '<td class="n"'+cor(e)+'>'+(n?nf(n.nota)+(+n.nota_max!==10?'/'+nf(n.nota_max):''):'–')+'</td>'; }).join('');
+          var tds=avl.map(function(v,k){ var n=g[x.id+'|'+v.toLowerCase()], e=n?(+n.nota/(+n.nota_max||10)*10):null; if(e!=null){ vs.push(e); if(k<4) bi.push(e); }
+            if(v.toLowerCase()===String(a.aval).toLowerCase()) return '<td class="n escntedit"><input inputmode="decimal" data-nt="'+x.id+'" value="'+E(nf(nt[x.id]))+'" placeholder="–" aria-label="Nota de '+E(x.nome)+' em '+E(v)+'"></td>';
+            return '<td class="n"'+cor(e)+'>'+(n?nf(n.nota)+(+n.nota_max!==10?'/'+nf(n.nota_max):''):'–')+'</td>'; }).join('');
           var ev='–', ec=''; if(bi.length>=2){ var df=bi[bi.length-1]-bi[0]; if(df>=0.5){ ev='▲ subiu'; ec=' style="color:#1b7a3a;font-weight:700"'; } else if(df<=-0.5){ ev='▼ caiu'; ec=' style="color:#b3261e;font-weight:700"'; } else ev='● estável'; }
           var md=vs.length?vs.reduce(function(p,c){ return p+c; },0)/vs.length:null;
-          return '<tr><td>'+E(x.nome)+'</td>'+tds+'<td class="n"'+cor(md)+'><b>'+(md!=null?nf(md):'–')+'</b></td><td class="n"'+ec+'>'+ev+'</td></tr>'; }).join('')+'</tbody></table></div><p class="escdim" style="font-size:.8rem">Média na escala de 0 a 10. Evolução compara o 1º bimestre com o último bimestre lançado: ▲ subiu, ▼ caiu (0,5 ponto ou mais). Vermelho: abaixo de 6. Verde: 8 ou mais.</p>';
-      h+='<h2 class="esch2">✏️ Lançar notas de '+E(a.aval)+'</h2><div class="esccard escnotl">'+(d.alunos.length?d.alunos.map(function(x){ return '<label class="escnot"><span>'+E(x.nome)+'</span><input inputmode="decimal" data-nt="'+x.id+'" value="'+E(nf(nt[x.id]))+'" placeholder="–"></label>'; }).join(''):'<div class="escdim">Nenhum aluno nesta turma.</div>')+'</div>'
+          return '<tr><td>'+E(x.nome)+'</td>'+tds+'<td class="n"'+cor(md)+'><b>'+(md!=null?nf(md):'–')+'</b></td><td class="n"'+ec+'>'+ev+'</td></tr>'; }).join('')+'</tbody></table></div><p class="escdim" style="font-size:.8rem">Para lançar, digite direto na coluna marcada com ✏️ (escolha o bimestre no campo Avaliação, no alto). Média na escala de 0 a 10. Evolução compara o 1º bimestre com o último bimestre lançado: ▲ subiu, ▼ caiu (0,5 ponto ou mais). Vermelho: abaixo de 6. Verde: 8 ou mais.</p>';
+      h+=''
         +'<div class="escacts"><button type="button" class="escbtn" data-ea="ntsalvar">💾 Salvar notas</button><button type="button" class="escbtn2" data-ea="ntcolar">📋 Colar da planilha</button></div>'
         +'<p class="escdim" style="font-size:.8rem">Use vírgula ou ponto (ex.: 7,5). Deixe vazio para não lançar; apagar uma nota já salva e salvar tira a nota. O aluno e os responsáveis recebem aviso no celular.</p>';
     }
