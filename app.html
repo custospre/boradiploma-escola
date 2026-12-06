@@ -7908,6 +7908,13 @@ if ('serviceWorker' in navigator) {
       +'.escchnb{display:flex;flex-wrap:wrap;gap:6px}.escchnb .escturbt{width:auto}'
       +'@media (max-width:700px){.escturgr{grid-template-columns:1fr}}';
     document.head.appendChild(st); })();
+  // 06/12/2026: o quadro de botões das turmas também na tela inicial do professor (escolhe a turma e usa direto)
+  var atalhoT=(function(){ try{ return localStorage.getItem('bd_atalho_t')||''; }catch(_){ return ''; } })();
+  function atalhosProfHTML(m){ var ts=(m.turmas||[]).filter(function(t){ return t.id; }); if(!ts.length) return '';
+    var sel=atalhoT; if(!ts.some(function(t){ return t.id===sel; })) sel=ts[0].id;
+    var chips=ts.length>1?'<div class="escchips" style="margin:6px 0">'+ts.map(function(t){ return '<button type="button" class="'+(t.id===sel?'on':'')+'" data-ea="atalhoturma" data-t="'+t.id+'">'+E(t.nome)+'</button>'; }).join('')+'</div>':'';
+    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+sel+'">📝 Lançar notas</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>');
+    return '<h2 class="esch2">⚡ Atalhos do dia</h2><div class="esccard"><p class="escdim" style="margin:0 0 6px">Escolha a turma e use os botões direto daqui. Em <b>Enviar material</b> e <b>Nova tarefa</b> você ainda pode marcar outras turmas: o envio vale para todas as marcadas.</p>'+chips+board+'</div>'; }
   function telaProf(m){
     var h='';
     (m.turmas||[]).forEach(function(t){ var tk='tu_'+(t.id||t.nome); h+='<details class="esccard escturma" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>📚 '+E(t.nome)+'</b>'+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'<span class="escdim escturn">'+(m.materia?E(m.materia)+' · ':'')+t.alunos.length+' aluno'+(t.alunos.length===1?'':'s')+'</span></summary>'+turAlunos(t,tk)+(t.id?turAgenda(m,t,tk):'')
@@ -7915,7 +7922,7 @@ if ('serviceWorker' in navigator) {
     if(!h) h='<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
     h='<h2 class="esch2">📚 Minhas turmas</h2>'+fichaBuscaHTML(m)+h;
     // 05/12/2026: a parte "Chamada e notas" saiu (repetia os botões de cada turma); as chamadas para liberar ficam acima de Minhas turmas, sempre à vista
-    h=pendentesHTML(m)+h;
+    h=pendentesHTML(m)+atalhosProfHTML(m)+h;
     h+=secao('subst','🔄 Substituições',substConta(m),substHTML(m));
     // 05/12/2026: os mesmos indicadores da coordenação, só das turmas e matérias deste professor
     h+=secao('relat2','📈 Indicadores das minhas turmas','turma, disciplina, notas, frequência, uso do app…',relatoriosHTML(m));
@@ -10864,6 +10871,7 @@ if ('serviceWorker' in navigator) {
   function extClique(a,b,id,m){
     if(ginClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
+    if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); return true; }
     if(a==='vertudo'){ foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,0); return true; }
     // 05/12/2026: professor volta para as turmas dele (não para a escola toda)
     if(a==='verturmas'){ foco='p:📚 Minhas|p:📚 1|p:📚 2|p:📚 3'; desenhar(); window.scrollTo(0,0); return true; }
