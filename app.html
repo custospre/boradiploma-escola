@@ -11039,11 +11039,15 @@ if ('serviceWorker' in navigator) {
     a.q=a.q.map(function(q,i){ var en=box.querySelector('[data-gq="'+i+'"][data-c="en"]'); if(!en) return q;
       var al=[].map.call(box.querySelectorAll('[data-gq="'+i+'"][data-c="alt"]'),function(x){ return x.value; }), ck=box.querySelector('input[name="giC'+i+'"]:checked');
       return {enunciado:en.value,alternativas:al,correta:ck?+ck.value:q.correta}; }); }
+  // 06/12/2026: nível da turma (1º ao 5º ano, 6º ao 9º, médio, cursinho): ajusta o estilo das perguntas da IA (a função no Supabase usa a mesma regra)
+  function nivelSerie(t){ var x=String([t&&t.nome,t&&t.curso].filter(Boolean).join(' · ')).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+    if(/pre-?(vestibular|enem)|cursinho|vestibular/.test(x)) return 'pre'; var n=Number((x.match(/(\d{1,2})\s*(?:o|º|°)?\s*ano/)||x.match(/(\d{1,2})/)||[])[1]);
+    if(/anos? iniciais/.test(x)) return 'fund1'; if(/anos? finais/.test(x)) return 'fund2'; if(/fundamental/.test(x)) return n>=1&&n<=5?'fund1':'fund2'; return 'medio'; }
   function desenharGinEdit(){ var a=novAb, m=atual(), tur=eqTurmas(m);
     var h='<div class="esccard">'+campo('Nome da gincana','<input id="giTit" maxlength="120" value="'+E(a.tit)+'">')
       +'<div class="escf"><span>Turmas que participam</span><div class="escchecks">'+tur.map(function(t){ return '<label><input type="checkbox" class="giT" value="'+t.id+'"'+(a.turmas.indexOf(t.id)>=0?' checked':'')+'> '+E(t.nome)+'</label>'; }).join('')+'</div></div>'
       +'<div class="escnotf">'+campo('Tempo por pergunta','<select id="giTempo">'+opts([['20','20 s'],['30','30 s'],['45','45 s'],['60','1 min'],['90','1 min 30 s']],String(a.tempo))+'</select>')+'</div></div>'
-      +'<div class="esccard"><h3>✨ Criar perguntas no estilo ENEM com a IA</h3><div class="escnotf">'+campo('Área','<select id="giArea">'+opts(AREAS,a.area)+'</select>')+campo('Quantas','<select id="giQtd">'+opts([['5','5'],['10','10'],['15','15'],['20','20']],String(a.qtd))+'</select>')+'</div>'
+      +'<div class="esccard"><h3>'+(function(){ var t0=tur.filter(function(t){ return t.id===(a.turmas||[])[0]; })[0]||tur[0], nv=nivelSerie(t0); return nv==='fund1'?'✨ Criar perguntas para os anos iniciais (1º ao 5º ano) com a IA':(nv==='fund2'?'✨ Criar perguntas para os anos finais (6º ao 9º ano) com a IA':'✨ Criar perguntas no estilo ENEM com a IA'); })()+'</h3><div class="escnotf">'+campo('Área','<select id="giArea">'+opts(AREAS,a.area)+'</select>')+campo('Quantas','<select id="giQtd">'+opts([['5','5'],['10','10'],['15','15'],['20','20']],String(a.qtd))+'</select>')+'</div>'
       +campo('Conteúdo <small>(o que deve cair; ex.: funções do 1º grau, Revolução Industrial, ecologia)</small>','<textarea id="giTema" rows="2" maxlength="600">'+E(a.tema)+'</textarea>')
       +'<button type="button" class="escbtn" data-ea="gingerar"'+(a.gerando?' disabled':'')+'>'+(a.gerando?'⏳ Criando as perguntas…':'✨ Gerar perguntas')+'</button> <span class="escdim" style="font-size:.8rem">As novas entram no fim da lista. Revise antes de usar: a IA pode errar.</span></div>'
       +'<div class="esccard"><h3>📚 Perguntas do que foi dado em aula</h3><p class="escdim" style="margin:0 0 8px">A IA usa só o conteúdo que o professor registrou no <b>Diário da turma</b> naquela matéria e período. Assim a gincana cobra o que os alunos realmente viram.</p>'
