@@ -8876,11 +8876,25 @@ if ('serviceWorker' in navigator) {
     (m.turmas||[]).forEach(function(t){ (t.alunos||[]).forEach(function(a){ if(typeof a==='string') add(a,t.nome,t.id); else if(a) add(a.nome,t.nome,t.id,a.id); }); });
     (m.membros||[]).forEach(function(x){ if(x.papel!=='aluno') return; var t=(m.turmas||[]).filter(function(t){ return t.id===x.turma_id; })[0]; add(x.nome,(t&&t.nome)||x.turma||'',x.turma_id,x.id); });
     return l.sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt-BR'); }); }
+  // 06/12/2026: na Ficha do aluno, uma lista de turmas: com o mouse em cima (ou tocando) aparecem todos os alunos da turma; clicar no nome abre a ficha
+  function fichaTurmasHTML(m){ var ts=(m.turmas||[]).filter(function(t){ return t.id&&(t.alunos||[]).length; }); if(!ts.length) return '';
+    ts=ts.slice().sort(function(p,q){ return String(p.nome||'').localeCompare(String(q.nome||''),'pt',{sensitivity:'base'}); });
+    return '<div class="esfturmas"><span class="escdim">Ou escolha a turma:</span>'+ts.map(function(t){
+      var al=(t.alunos||[]).slice().sort(function(p,q){ var x=typeof p==='string'?p:(p&&p.nome)||'', y=typeof q==='string'?q:(q&&q.nome)||''; return x.localeCompare(y,'pt',{sensitivity:'base'}); });
+      return '<span class="esfwrap"><button type="button" class="escbtn2 esfbtn">📚 '+E(t.nome)+' <small>('+al.length+')</small></button><span class="esfpop">'+fichaTags(al,t)+'</span></span>'; }).join('')+'</div>'; }
+  (function(){ if(document.getElementById('escFtCss')) return; var st=document.createElement('style'); st.id='escFtCss';
+    st.textContent='.esfturmas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.esfwrap{position:relative;display:inline-block}'
+      +'.esfpop{display:none;position:absolute;z-index:30;top:100%;left:0;min-width:240px;max-width:min(92vw,420px);max-height:300px;overflow:auto;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}'
+      +'.esfwrap:hover .esfpop,.esfwrap.on .esfpop{display:block}.esfwrap:hover .esfbtn,.esfwrap.on .esfbtn{border-color:var(--accent)}';
+    document.head.appendChild(st); })();
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.esfbtn'); var on=document.querySelectorAll('.esfwrap.on');
+    [].forEach.call(on,function(x){ if(!b||x!==b.parentNode) x.classList.remove('on'); });
+    if(b){ b.parentNode.classList.toggle('on'); } else if(!(e.target.closest&&e.target.closest('.esfpop'))) [].forEach.call(on,function(x){ x.classList.remove('on'); }); });
   function fichaBuscaHTML(m){ var l=fichaAlunos(m); if(!l.length) return '';
     l=l.slice().sort(function(p,q){ return String(p.nome||'').localeCompare(String(q.nome||''),'pt',{sensitivity:'base'}); });
     // 05/12/2026: Ficha do aluno em sanfona (fechada; lembra se ficou aberta)
     return '<details class="esccard escturma escficb" data-tk="ficbusca"'+(aberto.ficbusca?' open':'')+'><summary><span class="escturcar">▶</span><b>👤 Ficha do aluno</b><span class="escdim escturn">notas, frequência, simulados…</span></summary><p class="escdim" style="margin:0 0 8px">Clique no nome de um aluno ou digite o nome aqui para ver tudo sobre ele: notas, frequência, simulados, ocorrências e sinais de alerta.</p>'
-      +'<div class="escenvio"><input id="ficBusca" list="ficLista" placeholder="Digite o nome do aluno" autocomplete="off"><button type="button" class="escbtn" data-ea="ficbusca">Abrir ficha</button></div>'
+      +fichaTurmasHTML(m)+'<div class="escenvio"><input id="ficBusca" list="ficLista" placeholder="Digite o nome do aluno" autocomplete="off"><button type="button" class="escbtn" data-ea="ficbusca">Abrir ficha</button></div>'
       +'<datalist id="ficLista">'+l.map(function(a){ return '<option value="'+E(a.nome)+(a.turma?' · '+E(a.turma):'')+'"></option>'; }).join('')+'</datalist></details>'; }
   function fichaTags(lista,t){ return '<div class="esctags">'+(lista||[]).map(function(a){ var n=typeof a==='string'?a:(a&&a.nome)||''; return '<button type="button" class="escficn" data-ea="ficha" data-n="'+E(n)+'" data-t="'+E(t&&t.id||'')+'" title="Abrir a ficha de '+E(n)+'">'+E(n)+'</button>'; }).join('')+'</div>'; }
   function fichaPorTexto(m,txt){ txt=String(txt||'').trim(); if(!txt) return null; var l=fichaAlunos(m), nt=txt.split(' · ')[0].toLowerCase();
