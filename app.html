@@ -8883,9 +8883,9 @@ if ('serviceWorker' in navigator) {
       var al=(t.alunos||[]).slice().sort(function(p,q){ var x=typeof p==='string'?p:(p&&p.nome)||'', y=typeof q==='string'?q:(q&&q.nome)||''; return x.localeCompare(y,'pt',{sensitivity:'base'}); });
       return '<span class="esfwrap"><button type="button" class="escbtn2 esfbtn">📚 '+E(t.nome)+' <small>('+al.length+')</small></button><span class="esfpop">'+fichaTags(al,t)+'</span></span>'; }).join('')+'</div>'; }
   (function(){ if(document.getElementById('escFtCss')) return; var st=document.createElement('style'); st.id='escFtCss';
-    st.textContent='.esfturmas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.esfwrap{position:relative;display:inline-block}'
-      +'.esfpop{display:none;position:absolute;z-index:30;top:100%;left:0;min-width:240px;max-width:min(92vw,420px);background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}'
-      +'.esfpop .esctags{display:flex;flex-direction:column;flex-wrap:nowrap;gap:3px}.esfpop .escficn{width:100%;text-align:left;border-radius:8px;white-space:nowrap}'
+    st.textContent='.esfturmas{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.esfwrap{display:inline-block}'
+      +'.esfpop{display:none;position:absolute;z-index:30;top:100%;left:0;right:0;margin-top:4px;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}'
+      +'.esfpop .esctags{display:block;columns:200px;column-gap:10px}.esfpop .escficn{display:block;margin:0 0 3px;break-inside:avoid;overflow:hidden;text-overflow:ellipsis}.esfpop .escficn{width:100%;text-align:left;border-radius:8px;white-space:nowrap}'
       +'.esfwrap:hover .esfpop,.esfwrap.on .esfpop{display:block}.esfwrap:hover .esfbtn,.esfwrap.on .esfbtn{border-color:var(--accent)}';
     document.head.appendChild(st); })();
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.esfbtn'); var on=document.querySelectorAll('.esfwrap.on');
