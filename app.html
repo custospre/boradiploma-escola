@@ -1693,6 +1693,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['💬 Linha direta com os pais','Conversa com os pais dos alunos.','p:💬 Linha'],
         ['💬 Fale com a escola','Mensagens para a coordenação e as que os alunos mandam.','p:💬 Fale'],
         ['💬 Grupos das turmas','Participa e modera o grupo de cada turma.','k:grupos|p:💬 Grupo'],
+        ['🏅 Reconhecimentos','Metas de rendimento e parabéns para alunos e pais, com a coordenação ciente.','k:xrecon'],
         ['📋 Ocorrências','Elogios, observações e advertências.','k:xocorr'],
         ['✍️ Autorizações','Autorizações de passeios e saídas.','k:xautz']]]]},
     {p:'coordenacao', t:'🏫 Acesso Coordenação', g:[
@@ -1708,6 +1709,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['💬 Grupos das turmas','Grupos de alunos e de pais, com moderação.','k:grupos'],
         ['💬 Fale com a escola','Mensagens que pais, alunos e professores mandam para a escola.','k:xfale'],
         ['💬 Linha direta','Conversas entre pais e professores (só leitura).','k:xld'],
+        ['📑 Comunicação: tudo o que foi dito','Respostas, conversas, grupos e ocorrências de pais, alunos e professores.','k:xcom'],
+        ['🏅 Reconhecimentos','Metas de rendimento e parabéns enviados pelos professores.','k:xrecon'],
         ['🚪 Portaria · Estou chegando','Avisos de pais chegando para buscar.','k:xport'],
         ['🛟 Disque-denúncia','Relatos de alunos e pais.','k:rels']]],
       ['📚 Pedagógico',[
@@ -1727,7 +1730,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🚸 Risco de evasão','Alunos com sinais de afastamento: faltas, sem acesso, notas e tarefas.','k:xevasao'],
         ['📋 Ocorrências','Elogios, observações e advertências.','k:xocorr'],
         ['✍️ Autorizações','Passeios e saídas autorizados pelos pais.','k:xautz'],
-        ['⏳ Chamadas sem liberar','Chamadas que os professores ainda não liberaram.','k:chpend']]],
+        ['⏳ Chamadas sem liberar','Chamadas que os professores ainda não liberaram.','k:chpend'],
+        ['📑 Relatório dos professores','Faltas e motivos, dias substituídos e por quem.','k:xrprof']]],
       ['⚙️ Configurações',[
         ['⚙️ Opções da escola','Linha direta, Estou chegando e avisos de queda.','k:xopc'],
         ['🤖 Regras da IA','O que a IA pode fazer com os alunos.','k:iaregras'],
@@ -10211,12 +10215,14 @@ if ('serviceWorker' in navigator) {
         var d=janela('🔄 Marcar professor substituto · '+E(D0.nome),
           '<p class="escdim" style="margin:0 0 8px">Só no dia marcado, o professor substituto abre o diário desta turma e matéria para registrar o que foi dado e as anotações da aula. Ele não vê notas, chamada nem fichas.</p>'
           +campo('Matéria',campoM)+campo('Dia','<input id="smData" type="date" value="'+hj+'" min="'+hj+'">')
-          +campo('Professor substituto','<select id="smProf"><option value="">Escolha o professor</option>'+(pl||[]).map(function(x){ return '<option value="'+E(x.id)+'">'+E(x.nome)+(x.materia?' · '+E(x.materia):'')+'</option>'; }).join('')+'</select>'),
+          +campo('Professor substituto','<select id="smProf"><option value="">Escolha o professor</option>'+(pl||[]).map(function(x){ return '<option value="'+E(x.id)+'">'+E(x.nome)+(x.materia?' · '+E(x.materia):'')+'</option>'; }).join('')+'</select>')
+          +campo('Motivo da falta do professor <small>(a coordenação vê no relatório dos professores)</small>','<input id="smMot" maxlength="300" placeholder="Ex.: consulta médica, atestado, curso" autocomplete="off">'),
           '<button type="button" class="escbtn" data-ok>🔄 Marcar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
         d.querySelector('[data-x]').addEventListener('click',fechar);
         d.querySelector('[data-ok]').addEventListener('click',function(){ var mt=d.querySelector('#smMat').value.trim(), dt=d.querySelector('#smData').value, pr=d.querySelector('#smProf').value;
           if(!mt){ aviso('Escolha a matéria.'); return; } if(!dt){ aviso('Escolha o dia.'); return; } if(!pr){ aviso('Escolha o professor substituto.'); return; }
-          rpc('substituicao_marcar',{p_turma:D0.t,p_materia:mt,p_data:dt,p_substituto:pr}).then(function(){ fechar(); aviso('Substituto marcado · ele abre o diário no dia '+dmY(dt)); subsRecarrega(D0); },function(e){ aviso(novErro(e)); }); }); },
+          var mo=(d.querySelector('#smMot')||{}).value||'';
+          rpc('substituicao_marcar',{p_turma:D0.t,p_materia:mt,p_data:dt,p_substituto:pr}).then(function(){ return rpc('falta_do_titular',{p_turma:D0.t,p_materia:mt,p_data:dt,p_motivo:mo}).catch(function(){}); }).then(function(){ rcLimpa(); fechar(); aviso('Substituto marcado · ele abre o diário no dia '+dmY(dt)); subsRecarrega(D0); },function(e){ aviso(novErro(e)); }); }); },
         function(e){ aviso(novErro(e)); }); return true; }
     if(a==='subapagar'&&novAb&&novAb.tipo==='diario'){ if(!confirm('Desfazer esta substituição? O professor substituto perde o acesso ao diário daquele dia.')) return true; var D1=novAb;
       rpc('substituicao_apagar',{p_id:+b.getAttribute('data-id')}).then(function(){ aviso('Substituição desfeita'); subsRecarrega(D1); },function(e){ aviso(novErro(e)); }); return true; }
@@ -10341,7 +10347,7 @@ if ('serviceWorker' in navigator) {
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{}}; }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -10645,10 +10651,142 @@ if ('serviceWorker' in navigator) {
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
   function extResp(m){ return agendaHTML(m,false)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  // =====================================================================
+  // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
+  // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
+  // (SQL: servidor/reconhecimentos_comunicacao.sql)
+  // =====================================================================
+  var RC={regras:{},lista:{},com:{},prof:{},dias:{com:30,prof:0,rec:90},tipo:''};
+  var RCCRIT={media:'média da matéria',ultima:'última nota'}, RCDEST={aluno:'só o aluno',pais:'só os pais',ambos:'aluno e pais'};
+  var RCPAPEL={aluno:'aluno',responsavel:'pais/responsável',professor:'professor',coordenacao:'coordenação'};
+  var RCTIPOS=[['','Tudo'],['aviso','📢 Respostas a avisos'],['conversa','💬 Conversas'],['grupo','👥 Grupos das turmas'],['ocorrencia','📋 Ocorrências'],['reconhecimento','🏅 Reconhecimentos']];
+  function rcCarrega(k,id,fn,args){ var c=RC[k][id]; if(c) return c; c=RC[k][id]={carregando:true};
+    rpc(fn,args).then(function(d){ RC[k][id]={d:d}; },function(e){ RC[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); });
+    return c; }
+  function rcLimpa(){ RC.regras={}; RC.lista={}; RC.com={}; RC.prof={}; }
+  function rcEstado(c){ if(!c||c.carregando) return '<div class="escdim">Carregando…</div>'; if(c.erro) return '<div class="escvazio">⚠️ '+E(c.erro)+'</div>'; return ''; }
+  function rcCSV(nome,linhas){
+    function c(v){ v=String(v==null?'':v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+    var blob=new Blob(['\ufeff'+linhas.map(function(l){ return l.map(c).join(';'); }).join('\r\n')],{type:'text/csv;charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nome+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500); }
+  function rcChips(lista,atual,acao,k){ return '<div class="escchips" style="margin:6px 0">'+lista.map(function(x){ return '<button type="button" class="'+(String(x[0])===String(atual)?'on':'')+'" data-ea="'+acao+'" data-k="'+k+'" data-v="'+E(x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>'; }
+
+  // ---- reconhecimentos ----
+  function rcRecConta(m){ var c=RC.regras[m.escola.id]; if(!c||!xOk(c)) return 'metas e parabéns para alunos e pais'; var p=0; (c.d||[]).forEach(function(r){ p+=+r.pendentes||0; }); return p?'<b class="escnovas">'+p+' aluno'+(p===1?'':'s')+' para parabenizar</b>':(c.d||[]).length+' meta'+((c.d||[]).length===1?'':'s'); }
+  function rcRecHTML(m){ var id=m.escola.id, coord=m.papel==='coordenacao';
+    var cr=rcCarrega('regras',id,'reconhec_regras',{p_escola:id}), cl=rcCarrega('lista',id,'reconhec_lista',{p_escola:id,p_dias:RC.dias.rec});
+    var h='<p class="escdim" style="margin:0 0 8px">Defina uma meta (por exemplo, média de 90% em uma matéria). Quando alunos a atingirem, aparecem aqui e você escolhe quem recebe uma mensagem de parabéns: o aluno, os pais ou os dois. Nada sai sozinho. <b>A coordenação é avisada de cada envio</b> e vê tudo no relatório.</p>'
+      +'<div class="escacts"><button type="button" class="escbtn" data-ea="rcregra" data-i="">＋ Nova meta de reconhecimento</button></div>';
+    var e=rcEstado(cr); if(e) h+=e; else { var l=cr.d||[];
+      if(!l.length) h+='<div class="escvazio">Nenhuma meta ainda. Crie a primeira no botão acima.</div>';
+      h+=l.map(function(r,i){ return '<div class="esccard" style="margin:8px 0"><b>'+E(r.turma)+' · '+E(r.materia)+'</b>'+(r.ativo?'':' <span class="escdim">(pausada)</span>')
+        +'<br><small class="escdim">Quando a '+RCCRIT[r.criterio]+' chegar a '+r.limite+'% · envia para '+RCDEST[r.destino]+(coord&&r.por?' · meta de '+E(r.por):'')+'</small>'
+        +'<div style="margin:4px 0">'+(+r.pendentes?'<b class="escnovas">'+r.pendentes+' aluno'+(+r.pendentes===1?'':'s')+' atingiu'+(+r.pendentes===1?'':'ram')+'</b>':'<span class="escdim">Ninguém a atingiu ainda</span>')+' · '+r.enviados+' enviada'+(+r.enviados===1?'':'s')+'</div>'
+        +'<div class="escacts">'+(+r.pendentes&&r.ativo?'<button type="button" class="escbtn" data-ea="rcver" data-i="'+i+'">🏅 Ver e enviar parabéns</button>':'')
+        +'<button type="button" class="escbtn2" data-ea="rcregra" data-i="'+i+'">✏️ Editar</button><button type="button" class="escbtn2" data-ea="rcapagar" data-i="'+i+'">🗑 Apagar</button></div></div>'; }).join(''); }
+    h+='<h3 style="margin:14px 0 4px;font-size:1rem">🏅 Parabéns já enviados'+(coord?' (todos os professores)':'')+'</h3>';
+    var e2=rcEstado(cl); if(e2) h+=e2; else { var ll=cl.d||[];
+      if(!ll.length) h+='<div class="escdim">Nenhum parabéns enviado nos últimos '+RC.dias.rec+' dias.</div>';
+      else h+='<div class="esccard">'+ll.map(function(x){ return '<div class="escent"><div><b>'+E(x.aluno)+'</b> <span class="escdim">· '+E(x.turma||'')+' · '+E(x.materia||'')+(x.valor!=null?' · '+Math.round(x.valor)+'%':'')+' · para '+RCDEST[x.destino]+'</span></div><div class="escdim">'+(coord?E(x.professor||'')+' · ':'')+dataHora(x.em)+'</div></div>'; }).join('')+'</div>'; }
+    return h; }
+  function rcForm(m,r){
+    var ts=eqTurmas(m), ms=matsDe(m), mat=r?r.materia:(ms[0]||'');
+    if(!ts.length){ aviso('Cadastre uma turma antes.'); return; }
+    var campoM=(soProf(m)&&ms.length)?'<select id="rcMat">'+ms.map(function(x){ return '<option'+(x===mat?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'</select>':'<input id="rcMat" maxlength="60" value="'+E(mat)+'" placeholder="Ex.: Matemática" autocomplete="off">';
+    var d=janela(r?'✏️ Editar meta':'🏅 Nova meta de reconhecimento',
+      campo('Turma','<select id="rcTur">'+opts(ts.map(function(t){ return [t.id,t.nome+(t.turno?' · '+t.turno:'')]; }),r?r.turma_id:ts[0].id)+'</select>')
+      +campo('Matéria',campoM)
+      +campo('Critério','<select id="rcCrit" data-ordem="fixa">'+opts([['media','Média da matéria (todas as notas)'],['ultima','Última nota lançada']],r?r.criterio:'media')+'</select>')
+      +campo('Percentual a atingir <small>(90 = 90% da nota máxima)</small>','<input id="rcLim" type="number" min="1" max="100" step="1" value="'+(r?r.limite:90)+'">')
+      +campo('Quem recebe','<select id="rcDest" data-ordem="fixa">'+opts([['ambos','Aluno e pais'],['aluno','Só o aluno'],['pais','Só os pais']],r?r.destino:'ambos')+'</select>')
+      +campo('Título','<input id="rcTit" maxlength="120" value="'+E(r?r.titulo:'🏅 Parabéns, {aluno}!')+'" autocomplete="off">')
+      +campo('Mensagem <small>({aluno}, {nota}, {materia} e {professor} são trocados na hora do envio)</small>','<textarea id="rcTx" rows="5" maxlength="1500">'+E(r?r.texto:'Parabéns, {aluno}! Você alcançou {nota} em {materia}. Seu esforço está dando resultado. Continue assim! — {professor}')+'</textarea>')
+      +'<label class="escchk"><input type="checkbox" id="rcAt"'+(!r||r.ativo?' checked':'')+'> Meta ativa</label>'
+      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">🔒 Nada sai sozinho: você escolhe quem recebe. A coordenação é avisada de cada envio.</p>',
+      '<button type="button" class="escbtn" data-ok>Salvar meta</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    function v(s){ return d.querySelector(s).value; }
+    ligar(d,function(){ var lim=+v('#rcLim');
+      return rpc('reconhec_regra_salvar',{p_escola:m.escola.id,p_id:r?r.id:null,p_turma:v('#rcTur'),p_materia:v('#rcMat'),p_criterio:v('#rcCrit'),p_limite:lim,p_destino:v('#rcDest'),p_titulo:v('#rcTit'),p_texto:v('#rcTx'),p_ativo:d.querySelector('#rcAt').checked})
+        .then(function(){ rcLimpa(); aberto.xrecon=true; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  function rcVer(m,r){
+    var d=janela('🏅 '+E(r.turma)+' · '+E(r.materia),'<div class="escdim">Carregando…</div>','<button type="button" class="escbtn" data-ok disabled>🏅 Enviar parabéns</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+    var corpo=d.querySelector('.escmcorpo'), ok=d.querySelector('[data-ok]'); d.querySelector('[data-x]').addEventListener('click',fechar);
+    rpc('reconhec_candidatos',{p_regra:r.id}).then(function(l){ l=l||[];
+      if(!l.length){ corpo.innerHTML='<div class="escvazio">Ninguém atingiu a meta (ou todos já receberam).</div>'; return; }
+      var ex=String(r.texto).replace(/\{aluno\}/g,l[0].nome).replace(/\{nota\}/g,Math.round(l[0].valor)+'%').replace(/\{materia\}/g,r.materia).replace(/\{professor\}/g,(atual()||{}).nome||'');
+      corpo.innerHTML='<p class="escdim" style="margin:0 0 6px">Marque quem vai receber ('+RCDEST[r.destino]+'). A coordenação é avisada.</p>'
+        +'<div class="esccard" style="max-height:38vh;overflow:auto">'+l.map(function(x){ return '<label class="escchk"><input type="checkbox" class="rcA" value="'+E(x.aluno_id)+'" checked> <b>'+E(x.nome)+'</b> <span class="escdim">· '+Math.round(x.valor)+'%</span></label>'; }).join('')+'</div>'
+        +'<p class="escdim" style="font-size:.82rem;margin:8px 0 0">Exemplo da mensagem:</p><div class="esccard escdim" style="font-size:.85rem"><b>'+E(String(r.titulo).replace(/\{aluno\}/g,l[0].nome))+'</b><br>'+E(ex)+'</div>';
+      ok.disabled=false;
+    },function(e){ corpo.innerHTML='<div class="escvazio">⚠️ '+E(novErro(e))+'</div>'; });
+    ok.addEventListener('click',function(){ var ids=[].slice.call(d.querySelectorAll('.rcA:checked')).map(function(x){ return x.value; }); if(!ids.length){ aviso('Marque pelo menos um aluno.'); return; }
+      ok.disabled=true;
+      rpc('reconhec_enviar',{p_regra:r.id,p_alunos:ids}).then(function(x){ fechar(); rcLimpa(); aberto.xrecon=true; aviso('🏅 Parabéns enviado para '+(x&&x.enviados||0)+' aluno'+((x&&x.enviados)===1?'':'s')+' · coordenação avisada'); desenhar(); },function(e){ ok.disabled=false; aviso(novErro(e)); }); });
+  }
+
+  // ---- relatório de comunicação (coordenação) ----
+  function rcComConta(m){ var c=RC.com[m.escola.id+'|'+RC.dias.com+'|'+RC.tipo]; if(!c||!xOk(c)) return 'tudo que pais, alunos e professores escrevem'; var n=0,ct=(c.d&&c.d.contagem)||{}; Object.keys(ct).forEach(function(k){ n+=+ct[k]; }); return n+' registro'+(n===1?'':'s')+' no período'; }
+  function rcComHTML(m){ var id=m.escola.id, c=rcCarrega('com',id+'|'+RC.dias.com+'|'+RC.tipo,'comunicacao_relatorio',{p_escola:id,p_dias:RC.dias.com,p_tipo:RC.tipo||null});
+    var h='<p class="escdim" style="margin:0 0 6px">Tudo o que alunos, pais e professores escrevem na escola chega aqui para a coordenação: respostas a avisos, conversas da linha direta e do Fale com a escola, grupos das turmas, ocorrências e parabéns enviados.</p>'
+      +rcChips([[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[0,'Tudo']],RC.dias.com,'rcfiltro','dias_com')+rcChips(RCTIPOS,RC.tipo,'rcfiltro','tipo');
+    var e=rcEstado(c); if(e) return h+e;
+    var d=c.d||{}, ct=d.contagem||{}, it=d.itens||[];
+    h+='<div class="escchc">'+RCTIPOS.slice(1).map(function(t){ return '<span>'+t[1]+': <b>'+(ct[t[0]]||0)+'</b></span>'; }).join('')+'</div>';
+    if(!it.length) return h+'<div class="escvazio">Nada neste período e filtro.</div>';
+    h+='<div class="escacts" style="margin:6px 0"><button type="button" class="escbtn2" data-ea="rccsv" data-w="com">⬇ Baixar planilha</button></div>'
+      +'<div class="esccard">'+it.map(function(x){ return '<div class="escent"><div><b>'+E(x.de||'—')+'</b> <span class="escdim">('+E(RCPAPEL[x.de_papel]||x.de_papel||'')+')</span> → <b>'+E(x.para||'—')+'</b> <span class="escdim">· '+dataHora(x.em)+'</span></div>'
+        +((x.assunto||x.turma)?'<div class="escdim" style="font-size:.8rem">'+E([x.assunto,x.turma].filter(Boolean).join(' · '))+'</div>':'')
+        +'<div class="esctxt">'+linkify(x.texto||'')+'</div></div>'; }).join('')+'</div>'
+      +(it.length>=500?'<p class="escdim" style="font-size:.8rem">Mostrando os 500 mais recentes; use os filtros para ver os outros.</p>':'');
+    return h; }
+
+  // ---- relatório dos professores (coordenação): faltas, motivo, dias substituídos e por quem ----
+  function rcProfConta(m){ var c=RC.prof[m.escola.id+'|'+RC.dias.prof]; if(!c||!xOk(c)) return 'faltas, motivos e substituições'; var f=0; (c.d||[]).forEach(function(p){ f+=(p.faltas||[]).length; }); return f+' falta'+(f===1?'':'s')+' no período'; }
+  function rcProfDias(p){ var mp={}; function g(dt){ return mp[dt]||(mp[dt]={data:dt,motivo:'',fid:null,aulas:[]}); }
+    (p.faltas||[]).forEach(function(f){ var o=g(f.data); o.motivo=f.motivo||''; o.fid=f.id; });
+    (p.substituidas||[]).forEach(function(s){ g(s.data).aulas.push(s); });
+    return Object.keys(mp).sort().reverse().map(function(k){ return mp[k]; }); }
+  function rcProfHTML(m){ var id=m.escola.id, c=rcCarrega('prof',id+'|'+RC.dias.prof,'professores_relatorio',{p_escola:id,p_dias:RC.dias.prof});
+    var h='<p class="escdim" style="margin:0 0 6px">Para cada professor: as faltas com o motivo, os dias em que a aula foi substituída (e por quem) e as aulas que ele deu como substituto. O motivo é informado ao marcar o substituto no Diário da turma, ou aqui em “Registrar falta”.</p>'
+      +rcChips([[30,'30 dias'],[90,'90 dias'],[365,'1 ano'],[0,'Tudo']],RC.dias.prof,'rcfiltro','dias_prof');
+    var e=rcEstado(c); if(e) return h+e; var l=c.d||[];
+    if(!l.length) return h+'<div class="escvazio">Nenhum professor cadastrado.</div>';
+    h+='<div class="escacts" style="margin:6px 0"><button type="button" class="escbtn2" data-ea="rccsv" data-w="prof">⬇ Baixar planilha</button></div>';
+    h+=l.map(function(p){ var dias=rcProfDias(p), nf=(p.faltas||[]).length, ns=(p.substituidas||[]).length, nd=(p.deu||[]).length;
+      return '<details class="esctural" data-tk="rp_'+E(p.id)+'" '+(aberto['rp_'+p.id]?' open':'')+'><summary>🧑‍🏫 '+E(p.nome)+' <span class="escdim">· '+E(p.materia)+' · '+nf+' falta'+(nf===1?'':'s')+' · '+ns+' aula'+(ns===1?'':'s')+' substituída'+(ns===1?'':'s')+(nd?' · deu '+nd+' substituição'+(nd===1?'':'ões'):'')+'</span></summary>'
+        +'<div class="escacts" style="margin:6px 0"><button type="button" class="escbtn2" data-ea="rcfalta" data-p="'+E(p.id)+'">＋ Registrar falta</button></div>'
+        +(dias.length?dias.map(function(x){ return '<div class="escent"><div><b>'+dataBR(x.data)+'</b> · '+(x.motivo?'motivo: '+E(x.motivo):'<span class="escdim">motivo não informado</span>')+(x.fid?' <button type="button" class="esclink" data-ea="rcfaltaapagar" data-id="'+x.fid+'" title="Apagar este registro de falta">🗑</button>':'')+'</div>'
+          +(x.aulas.length?x.aulas.map(function(a){ return '<div class="escdim" style="font-size:.85rem">↳ '+E(a.turma)+' · '+E(a.materia)+' — substituído por <b>'+E(a.substituto)+'</b></div>'; }).join(''):'<div class="escdim" style="font-size:.85rem">↳ sem substituto marcado</div>')+'</div>'; }).join(''):'<div class="escdim">Nenhuma falta no período.</div>')
+        +(nd?'<div style="margin-top:8px"><b>Aulas que deu como substituto</b>'+p.deu.map(function(a){ return '<div class="escdim" style="font-size:.85rem">· '+dataBR(a.data)+' · '+E(a.turma)+' · '+E(a.materia)+'</div>'; }).join('')+'</div>':'')
+        +'</details>'; }).join('');
+    return h; }
+  function rcFaltaForm(m,pid){ var pr=((RC.prof[m.escola.id+'|'+RC.dias.prof]||{}).d||[]).filter(function(p){ return p.id===pid; })[0]; var hj=hojeISO();
+    var d=janela('＋ Registrar falta'+(pr?' · '+E(pr.nome):''),campo('Dia da falta','<input id="rfData" type="date" value="'+hj+'" max="'+hj+'">')+campo('Motivo','<input id="rfMot" maxlength="300" placeholder="Ex.: consulta médica, atestado, curso, licença" autocomplete="off">'),
+      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(d,function(){ var dt=d.querySelector('#rfData').value; if(!dt) return Promise.reject(new Error('Escolha o dia.'));
+      return rpc('falta_registrar',{p_escola:m.escola.id,p_professor:pid,p_data:dt,p_motivo:d.querySelector('#rfMot').value}).then(function(){ rcLimpa(); aberto.xrprof=true; aberto['rp_'+pid]=true; },function(e){ throw new Error(novErro(e)); }); }); }
+  function rcClique(a,b,id,m){
+    if(a==='rcregra'){ var i=b.getAttribute('data-i'), c=RC.regras[m.escola.id]; rcForm(m,i===''||!c||!c.d?null:c.d[+i]); return true; }
+    if(a==='rcver'){ var c2=RC.regras[m.escola.id], r=c2&&c2.d&&c2.d[+b.getAttribute('data-i')]; if(r) rcVer(m,r); return true; }
+    if(a==='rcapagar'){ var c3=RC.regras[m.escola.id], r3=c3&&c3.d&&c3.d[+b.getAttribute('data-i')]; if(!r3) return true;
+      if(!confirm('Apagar a meta de '+r3.turma+' · '+r3.materia+'? Os parabéns já enviados continuam no relatório.')) return true;
+      rpc('reconhec_regra_apagar',{p_id:r3.id}).then(function(){ rcLimpa(); aviso('Meta apagada'); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='rcfiltro'){ var k=b.getAttribute('data-k'), v=b.getAttribute('data-v'); if(k==='tipo') RC.tipo=v; else if(k==='dias_com') RC.dias.com=+v; else if(k==='dias_prof') RC.dias.prof=+v; aberto.xcom=aberto.xcom||k!=='dias_prof'; aberto.xrprof=aberto.xrprof||k==='dias_prof'; desenhar(); return true; }
+    if(a==='rcfalta'){ rcFaltaForm(m,b.getAttribute('data-p')); return true; }
+    if(a==='rcfaltaapagar'){ if(!confirm('Apagar este registro de falta?')) return true; rpc('falta_apagar',{p_id:+b.getAttribute('data-id')}).then(function(){ rcLimpa(); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='rccsv'){ var w=b.getAttribute('data-w'), ci=RC[w==='com'?'com':'prof'][m.escola.id+'|'+(w==='com'?RC.dias.com+'|'+RC.tipo:RC.dias.prof)], nm=String(m.escola.nome).replace(/[^\wÀ-ſ]+/g,'-'); if(!ci||!xOk(ci)) return true;
+      if(w==='com'){ var L=[['Data e hora','Tipo','De','Papel','Para','Assunto','Turma','Texto']]; ((ci.d||{}).itens||[]).forEach(function(x){ L.push([dataHora(x.em),x.tipo,x.de,RCPAPEL[x.de_papel]||x.de_papel,x.para,x.assunto,x.turma,x.texto]); }); rcCSV('comunicacao-'+nm,L); }
+      else { var L2=[['Professor','Matéria do professor','Data','Motivo da falta','Turma','Matéria da aula','Substituído por']]; (ci.d||[]).forEach(function(p){ rcProfDias(p).forEach(function(x){ if(x.aulas.length) x.aulas.forEach(function(s){ L2.push([p.nome,p.materia,dataBR(x.data),x.motivo,s.turma,s.materia,s.substituto]); }); else L2.push([p.nome,p.materia,dataBR(x.data),x.motivo,'','','sem substituto marcado']); });
+          (p.deu||[]).forEach(function(s){ L2.push([p.nome,p.materia,dataBR(s.data),'(deu aula como substituto)',s.turma,s.materia,'']); }); }); rcCSV('professores-faltas-'+nm,L2); }
+      return true; }
+    return false; }
+
   function extProf(m){ var h=ldHTML(m)+faleHTML(m);
     h+=secao('dest','📌 Destaques para as suas turmas',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' publicado'+(destLista[m.escola.id].length===1?'':'s'):'aparecem na tela inicial dos alunos e pais'),destCoordHTML(m));
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
     h+=secao('xautz','✍️ Autorizações','passeios e saídas',autzHTML(m));
+    h+=secao('xrecon','🏅 Reconhecimentos',rcRecConta(m),rcRecHTML(m));
     h+=secao('xocorr','📋 Ocorrências','elogios, observações e advertências',ocorrHTML(m,''));
     if(opc(m).queda_prof) h+=secao('xqueda','📉 Queda de rendimento','alunos das suas turmas',quedaHTML(m,false));
     h+=secao('xevasao','🚸 Risco de evasão',evasaoConta(m)||'alunos das suas turmas',evasaoHTML(m));
@@ -10662,12 +10800,16 @@ if ('serviceWorker' in navigator) {
     h+=secao('xocorr','📋 Ocorrências','elogios, observações e advertências',ocorrHTML(m,''));
     h+=secao('xqueda','📉 Queda de rendimento','últimos 30 dias',quedaHTML(m,false));
     h+=secao('xevasao','🚸 Risco de evasão',evasaoConta(m)||'faltas, acesso, notas e tarefas',evasaoHTML(m));
+    h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
+    h+=secao('xrprof','📑 Relatório dos professores',rcProfConta(m),rcProfHTML(m));
+    h+=secao('xrecon','🏅 Reconhecimentos',rcRecConta(m),rcRecHTML(m));
     h+=secao('xld','💬 Linha direta','conversas pais ↔ professores',ldHTML(m).replace(/^<h2[^>]*>.*?<\/h2>/,''));
     var fn=faleNovas(m); h+=secao('xfale','💬 Fale com a escola',fn?'<b class="escnovas">'+fn+' nova'+(fn===1?'':'s')+'</b>':'mensagens de pais, alunos e professores',faleHTML(m));
     return h; }
   function extBotoesTurma(tid){ return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="ocnova" data-t="'+tid+'">📋 Ocorrência</button><button type="button" class="escbtn2" data-ea="autnova" data-t="'+tid+'">✍️ Autorização</button><button type="button" class="escbtn2" data-ea="grade" data-t="'+tid+'">🕒 Grade</button><button type="button" class="escbtn2 ginbt" data-ea="ginnova" data-t="'+tid+'">🏆 Gincana Rumo ao Diploma</button></div>'; }
   function extClique(a,b,id,m){
     if(ginClique(a,b,id,m)) return true;
+    if(rcClique(a,b,id,m)) return true;
     if(a==='vertudo'){ foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,0); return true; }
     // 05/12/2026: professor volta para as turmas dele (não para a escola toda)
     if(a==='verturmas'){ foco='p:📚 Minhas|p:📚 1|p:📚 2|p:📚 3'; desenhar(); window.scrollTo(0,0); return true; }
