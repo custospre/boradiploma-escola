@@ -6087,9 +6087,9 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var v0=null, avisado=false;
+      var BD_V='bdescola-v184', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
-      function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(!v0){ v0=v; return; } if(v!==v0) mostra(); }); }
+      function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
         avisado=true; var d=document.createElement('div'); d.id='bdNovaVersao'; d.setAttribute('role','status');
         var cor=(window.BD_ESC&&window.BD_ESC.cor)||'#1f4e8c';
@@ -6097,7 +6097,7 @@ if ('serviceWorker' in navigator) {
         d.innerHTML='<span>✨ Nova versão do app</span><button type="button" style="flex:none;border:0;border-radius:999px;background:#fff;color:#16365f;font-weight:700;padding:8px 14px;cursor:pointer">Atualizar agora</button><button type="button" aria-label="Fechar" style="flex:none;border:0;background:none;color:#fff;font-size:18px;cursor:pointer">✕</button>';
         var b=d.querySelectorAll('button');
         b[0].onclick=function(){ try{ if(window.gdFlushAll) window.gdFlushAll(); }catch(_){} setTimeout(function(){ location.reload(); },300); }; // salva o que estava sendo digitado
-        b[1].onclick=function(){ d.remove(); };
+        b[1].onclick=function(){ d.remove(); avisado=false; };   // fechou: volta a avisar na próxima conferência
         document.body.appendChild(d);
       }
       confere(); setInterval(confere,10*60000);
