@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v190', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v191', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9377,7 +9377,7 @@ if ('serviceWorker' in navigator) {
   // ---------- 📝 notas oficiais (professor lança na matéria dele; coordenação em qualquer matéria) ----------
   var notasAb=null, notasMinhas=null, notasFilho={};
   var AVALS=['1º Bimestre','2º Bimestre','3º Bimestre','4º Bimestre','Prova 1','Prova 2','Trabalho','Recuperação'];
-  function nf(v){ return v==null||v===''?'':String(+(+v).toFixed(2)).replace('.',','); }
+  function nf(v){ return v==null||v===''||isNaN(+v)?'':(+v).toFixed(2).replace('.',','); }   // 06/12: notas sempre com 2 casas (8,50)
   // 06/12/2026: matérias do professor (cadastro separado por vírgula); quem também é da coordenação nesta escola escolhe qualquer matéria
   function matsDe(m){ return String((m&&m.materia)||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
   function soProf(m){ return !!(m&&m.papel==='professor'&&matsDe(m).length); }   // 06/12: no Acesso Professor só aparecem as matérias do próprio professor (a coordenação vê todas)
@@ -9435,7 +9435,7 @@ if ('serviceWorker' in navigator) {
     var a=notasAb, bt=box.querySelector('[data-ea="ntsalvar"]'); if(!a||!a.d||!a.d.alunos) return;
     var mx0=+String(box.querySelector('#ntMax').value).replace(',','.')||10, grupos={}, erro='';
     function maxDe(av){ var n=(a.d.notas||[]).filter(function(x){ return String(x.avaliacao).toLowerCase()===String(av).toLowerCase(); })[0]; return n&&+n.nota_max?+n.nota_max:mx0; }
-    [].forEach.call(box.querySelectorAll('[data-nt]'),function(i){ var av=i.getAttribute('data-av')||a.aval, v=i.value.trim().replace(',','.'), o=(i.getAttribute('data-o')||'').trim().replace(',','.'); if(v===o) return;   // só o que mudou
+    [].forEach.call(box.querySelectorAll('[data-nt]'),function(i){ var av=i.getAttribute('data-av')||a.aval, v=i.value.trim().replace(',','.'), o=(i.getAttribute('data-o')||'').trim().replace(',','.'); if(v===o||(v!==''&&o!==''&&+v===+o)) return;   // só o que mudou
       var mx=maxDe(av); if(v!==''&&(isNaN(+v)||+v<0||+v>mx)){ erro=erro||'Confira a nota de '+(i.closest('tr')?i.closest('tr').firstChild.textContent.trim():'')+' em '+av+' (de 0 a '+mx+').'; i.focus(); }
       (grupos[av]=grupos[av]||{mx:mx,l:[]}).l.push({aluno_id:i.getAttribute('data-nt'),nota:v}); });
     if(erro){ aviso(erro); return; } var avs=Object.keys(grupos); if(!avs.length){ aviso('Nenhuma nota nova ou alterada para salvar.'); return; }
