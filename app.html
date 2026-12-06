@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v192', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v193', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8929,6 +8929,7 @@ if ('serviceWorker' in navigator) {
     if(!rk){ var dr=P.risco.d||{}; r=(dr.lista||[]).filter(eu)[0]||null; }
     var NIV={alto:'🔴 Risco alto de evasão',medio:'🟠 Risco médio de evasão',baixo:'🟡 Risco baixo de evasão'};
     h+='<div class="esccard"><h3>👤 '+E(al.nome)+'</h3><p class="escdim" style="margin:0">'+(al.turma?'Turma '+E(al.turma):'')+(m.materia?' · sua matéria: '+E(m.materia):'')+'</p>'
+      +(m.papel==='coordenacao'&&al.id?'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn2" data-ea="dossie" data-id="'+E(al.id)+'" title="Reúne tudo do aluno num arquivo ZIP para entregar a ele ou aos pais">📦 Dossiê de saída (ZIP)</button></div>':'')
       +(rk?'':(r?'<p style="margin:8px 0 0"><b>'+(NIV[r.nivel]||'')+'</b></p>':'<p style="margin:8px 0 0">🟢 Sem sinais de risco de evasão nos últimos 90 dias.</p>'))+'</div>';
     var fr='';
     if(rk) fr=rk;
@@ -10243,8 +10244,73 @@ if ('serviceWorker' in navigator) {
     var ap=d.querySelector('[data-gvapagar]'); if(ap) ap.addEventListener('click',function(){
       var mot=prompt('Apagar a foto da folha de '+a.nome+'?\nEsta ação não tem volta e fica registrada com o seu nome.\n\nEscreva o motivo (obrigatório):'); if(mot===null) return; mot=mot.trim(); if(!mot){ aviso('Escreva o motivo para apagar.'); return; }
       rpc('gabarito_folha_foto_apagar',{p_gabarito:g.id,p_aluno:aluno,p_motivo:mot}).then(function(path){ return window.bdSb.storage.from('escola-provas').remove([path]); }).then(function(){ fechar(); aviso('Foto apagada e registrada.'); var esc0=atual().escola.id; return rpc('gabaritos_lista',{p_escola:esc0}).then(function(l){ gabEsc[esc0]={l:l||[]}; if(novAb&&novAb.tipo==='gab') desenharGabarito(); }); },function(e){ aviso(novErro(e)); }); }); }
+  // ---------- 06/12/2026: DOSSIÊ DE SAÍDA (só a coordenação): ZIP com resumo, planilhas e fotos das provas. Não inclui ocorrências. ----------
+  var CRCT=null;
+  function crc32(u){ if(!CRCT){ CRCT=[]; for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); CRCT[n]=c>>>0; } }
+    var c2=0xFFFFFFFF; for(var i=0;i<u.length;i++) c2=CRCT[(c2^u[i])&255]^(c2>>>8); return (c2^0xFFFFFFFF)>>>0; }
+  function zipCriar(arqs){   // arqs: [{nome, dados:Uint8Array}] — ZIP sem compressão (as fotos já são JPEG), nomes em UTF-8
+    var enc=new TextEncoder(), partes=[], central=[], off=0, agora=new Date();
+    var dt=((agora.getFullYear()-1980)<<9)|((agora.getMonth()+1)<<5)|agora.getDate(), tm=(agora.getHours()<<11)|(agora.getMinutes()<<5)|(agora.getSeconds()>>1);
+    arqs.forEach(function(a){ var nb=enc.encode(a.nome), crc=crc32(a.dados), t=a.dados.length;
+      var lh=new DataView(new ArrayBuffer(30)); lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true); lh.setUint16(10,tm,true); lh.setUint16(12,dt,true); lh.setUint32(14,crc,true); lh.setUint32(18,t,true); lh.setUint32(22,t,true); lh.setUint16(26,nb.length,true); lh.setUint16(28,0,true);
+      partes.push(lh.buffer,nb,a.dados);
+      var ch=new DataView(new ArrayBuffer(46)); ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true); ch.setUint16(12,tm,true); ch.setUint16(14,dt,true); ch.setUint32(16,crc,true); ch.setUint32(20,t,true); ch.setUint32(24,t,true); ch.setUint16(28,nb.length,true); ch.setUint32(42,off,true);
+      central.push(ch.buffer,nb); off+=30+nb.length+t; });
+    var tc=0; central.forEach(function(p){ tc+=(p.byteLength!==undefined?p.byteLength:p.length); });
+    var fim=new DataView(new ArrayBuffer(22)); fim.setUint32(0,0x06054b50,true); fim.setUint16(8,arqs.length,true); fim.setUint16(10,arqs.length,true); fim.setUint32(12,tc,true); fim.setUint32(16,off,true);
+    return new Blob(partes.concat(central,[fim.buffer]),{type:'application/zip'}); }
+  function csvLinha(c){ return c.map(function(v){ v=v==null?'':String(v); return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(';'); }
+  function csvTexto(cab,linhas){ return '﻿'+[csvLinha(cab)].concat(linhas.map(csvLinha)).join('\r\n'); }
+  function nomeArq(t){ return sem(String(t||'')).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50)||'arquivo'; }
+  function dossieHTML(d,fotos){
+    function dd(v){ return v?dataBR(String(v).slice(0,10)):''; }
+    var ntm={}; (d.notas||[]).forEach(function(n){ (ntm[n.materia]=ntm[n.materia]||[]).push(n); });
+    var mats=Object.keys(ntm).sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); });
+    var fr={}; (d.frequencia||[]).forEach(function(x){ var o=fr[x.materia]=fr[x.materia]||{P:0,A:0,F:0}; o[x.status]=(o[x.status]||0)+1; });
+    var fm=Object.keys(fr).sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); }), tp=0,ta=0,tf=0; fm.forEach(function(k){ tp+=fr[k].P; ta+=fr[k].A; tf+=fr[k].F; });
+    function tab(cab,linhas){ return linhas.length?'<table><thead><tr>'+cab.map(function(c){ return '<th>'+E(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+linhas.map(function(l){ return '<tr>'+l.map(function(c){ return '<td>'+E(c==null?'':c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>':'<p class="d">Nenhum registro.</p>'; }
+    var h='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Histórico de '+E(d.aluno)+'</title><style>body{font:14px/1.5 system-ui,Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:22px;margin:0}h2{font-size:16px;margin:26px 0 8px;border-bottom:2px solid #1f4e8c;padding-bottom:3px;color:#1f4e8c}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top}th{background:#eef2f8}.d{color:#666}.n{text-align:right}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.bt{padding:8px 14px;border:0;border-radius:8px;background:#1f4e8c;color:#fff;font-weight:700;cursor:pointer}@media print{.bt{display:none}body{margin:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>'
+      +'<div class="top"><div><h1>Histórico do aluno</h1><div class="d">'+E(d.escola)+'</div></div><button class="bt" onclick="print()">🖨 Imprimir ou salvar em PDF</button></div>'
+      +'<h2>Identificação</h2>'+tab(['Aluno','Turma','Entrada no app','Responsáveis'],[[d.aluno,(d.turma||'')+(d.turno?' · '+d.turno:''),dd(d.entrada),(d.responsaveis||[]).map(function(r){ return r.nome+(r.parentesco?' ('+r.parentesco+')':''); }).join('; ')]])
+      +'<h2>Notas por matéria</h2>'+(mats.length?mats.map(function(m){ var l=ntm[m], vs=l.map(function(n){ return +n.nota/(+n.nota_max||10)*10; }), md=vs.reduce(function(p,c){ return p+c; },0)/vs.length;
+        return '<h3 style="font-size:14px;margin:12px 0 4px">'+E(m)+' — média '+nf(md)+'</h3>'+tab(['Avaliação','Nota','Máxima'],l.map(function(n){ return [n.avaliacao,nf(n.nota),nf(n.nota_max)]; })); }).join(''):'<p class="d">Nenhuma nota lançada.</p>')
+      +'<h2>Frequência</h2>'+(fm.length?tab(['Matéria','Presenças','Atrasos','Faltas','% de presença'],fm.map(function(k){ var o=fr[k], t=o.P+o.A+o.F; return [k,o.P,o.A,o.F,t?nf((o.P+o.A)*100/t)+'%':'']; }).concat([['TOTAL',tp,ta,tf,(tp+ta+tf)?nf((tp+ta)*100/(tp+ta+tf))+'%':'']])):'<p class="d">Nenhuma chamada registrada.</p>')
+      +'<h2>Provas corrigidas</h2>'+tab(['Matéria','Prova','Data','Acertos','Nota','Foto da folha'],(d.provas||[]).map(function(p){ return [p.materia,p.prova,dd(p.em),p.acertos+'/'+p.total,nf(p.nota)+' de '+nf(p.valor),fotos[p.foto]?'fotos_das_provas/'+fotos[p.foto]:(p.foto?'(não incluída)':'')]; }))
+      +'<h2>Simulados</h2>'+tab(['Matéria','Semana','Resultado'],(d.simulados||[]).map(function(x){ return [x.materia,dd(x.semana),x.respondido?x.acertos+'/'+x.total:'não respondido']; }))
+      +'<h2>Redações</h2>'+tab(['Data','Tema','Gênero','Nota da IA','Nota do professor','Comentário do professor'],(d.redacoes||[]).map(function(r){ return [dd(r.enviada_em),r.tema,r.genero,r.nota_ia!=null?r.nota_ia+'/'+r.max_ia:'',r.nota_prof!=null?r.nota_prof:'',r.coment_prof||'']; }))
+      +'<h2>Tarefas entregues</h2>'+tab(['Matéria','Tarefa','Prazo','Entregue em','Nota','Comentário'],(d.tarefas||[]).map(function(t){ return [t.materia,t.titulo,dd(t.prazo),dd(t.entregue_em),t.nota!=null?nf(t.nota):'',t.comentario||'']; }))
+      +'<h2>Reconhecimentos</h2>'+tab(['Data','Matéria','Título','Mensagem'],(d.reconhecimentos||[]).map(function(r){ return [dd(r.em),r.materia||'',r.titulo||'',r.texto||'']; }))
+      +'<p class="d" style="margin-top:28px">Gerado em '+E(dataHora(d.gerado_em))+' por '+E(d.gerado_por)+'. Este dossiê não inclui registros disciplinares (ocorrências). Os arquivos de planilha (.csv) e as fotos das provas estão no mesmo ZIP.</p></body></html>';
+    return h; }
+  function dossieAbrir(alunoId){ var m=atual(); if(!m||m.papel!=='coordenacao') return;
+    var d=janela('📦 Dossiê de saída','<p style="margin-top:0">Vou reunir <b>tudo do aluno</b> num arquivo ZIP, para entregar a ele ou aos pais:</p><ul style="margin:0 0 8px 18px"><li>Resumo do histórico (abre no navegador; dá para imprimir ou salvar em PDF)</li><li>Planilhas de notas, frequência, provas, simulados, redações, tarefas e reconhecimentos</li><li>Fotos das folhas de prova guardadas</li></ul><p class="escdim" style="font-size:.85rem">Não inclui ocorrências. A geração fica registrada com o seu nome. O arquivo contém dados de um aluno: entregue só ao próprio aluno (se maior de idade) ou ao responsável.</p><div id="dsProg" class="escdim"></div>',
+      '<button type="button" class="escbtn" data-ok>📦 Gerar dossiê</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    d.querySelector('[data-x]').addEventListener('click',fechar);
+    d.querySelector('[data-ok]').addEventListener('click',function(){ var ok=this, pr=d.querySelector('#dsProg'); ok.disabled=true; pr.textContent='Reunindo os dados…';
+      rpc('dossie_aluno',{p_aluno:alunoId}).then(function(dados){
+        var fotos={}, arqs=[], enc=new TextEncoder(), lista=(dados.provas||[]).filter(function(p){ return p.foto; }), st=window.bdSb.storage.from('escola-provas'), usados={};
+        return lista.reduce(function(pr0,p,i){ return pr0.then(function(){ pr.textContent='Baixando as fotos das provas ('+(i+1)+' de '+lista.length+')…';
+          return st.download(p.foto).then(function(r){ if(!r||!r.data) return null; return r.data.arrayBuffer(); }).then(function(buf){ if(!buf) return; var base=nomeArq(p.materia)+'/'+nomeArq(p.prova)+'_'+String(p.em||'').slice(0,10), nm=base, c=1; while(usados[nm]) nm=base+'_'+(++c); usados[nm]=1; nm+='.jpg'; fotos[p.foto]=nm; arqs.push({nome:'fotos_das_provas/'+nm,dados:new Uint8Array(buf)}); }).catch(function(){}); }); },Promise.resolve())
+        .then(function(){ pr.textContent='Montando o arquivo…';
+          function dd(v){ return v?String(v).slice(0,10):''; }
+          var html=dossieHTML(dados,fotos);
+          arqs.unshift({nome:'LEIA-ME.txt',dados:enc.encode('DOSSIÊ DE SAÍDA\r\n'+dados.escola+'\r\nAluno: '+dados.aluno+'\r\nTurma: '+(dados.turma||'')+'\r\nGerado em '+dataHora(dados.gerado_em)+' por '+dados.gerado_por+'\r\n\r\nResumo_do_historico.html  -> abra no navegador; para PDF: Imprimir > Salvar como PDF\r\n*.csv                      -> planilhas (abrem no Excel)\r\nfotos_das_provas/          -> fotos das folhas de prova\r\n\r\nNão inclui registros disciplinares. Contém dados pessoais de um aluno: entregue apenas ao próprio aluno (se maior de idade) ou ao responsável.\r\n')});
+          arqs.splice(1,0,{nome:'Resumo_do_historico.html',dados:enc.encode(html)},
+            {nome:'notas.csv',dados:enc.encode(csvTexto(['Matéria','Avaliação','Nota','Nota máxima'],(dados.notas||[]).map(function(n){ return [n.materia,n.avaliacao,nf(n.nota),nf(n.nota_max)]; })))},
+            {nome:'frequencia.csv',dados:enc.encode(csvTexto(['Data','Matéria','Aula','Situação'],(dados.frequencia||[]).map(function(x){ return [dd(x.data),x.materia,x.aula,x.status==='P'?'Presente':(x.status==='A'?'Atraso':'Falta')]; })))},
+            {nome:'provas.csv',dados:enc.encode(csvTexto(['Matéria','Prova','Data','Acertos','Total','Nota','Valor','Foto'],(dados.provas||[]).map(function(p){ return [p.materia,p.prova,dd(p.em),p.acertos,p.total,nf(p.nota),nf(p.valor),fotos[p.foto]?'fotos_das_provas/'+fotos[p.foto]:'']; })))},
+            {nome:'simulados.csv',dados:enc.encode(csvTexto(['Matéria','Semana','Respondido','Acertos','Total'],(dados.simulados||[]).map(function(x){ return [x.materia,dd(x.semana),x.respondido?'sim':'não',x.acertos==null?'':x.acertos,x.total]; })))},
+            {nome:'redacoes.csv',dados:enc.encode(csvTexto(['Data','Tema','Gênero','Nota da IA','Máximo da IA','Nota do professor','Comentário do professor','Texto'],(dados.redacoes||[]).map(function(r){ return [dd(r.enviada_em),r.tema,r.genero,r.nota_ia==null?'':r.nota_ia,r.max_ia,r.nota_prof==null?'':r.nota_prof,r.coment_prof||'',r.texto]; })))},
+            {nome:'tarefas.csv',dados:enc.encode(csvTexto(['Matéria','Tarefa','Prazo','Entregue em','Nota','Comentário'],(dados.tarefas||[]).map(function(t){ return [t.materia,t.titulo,dd(t.prazo),dd(t.entregue_em),t.nota==null?'':nf(t.nota),t.comentario||'']; })))},
+            {nome:'reconhecimentos.csv',dados:enc.encode(csvTexto(['Data','Matéria','Título','Mensagem'],(dados.reconhecimentos||[]).map(function(r){ return [dd(r.em),r.materia||'',r.titulo||'',r.texto||'']; })))});
+          var blob=zipCriar(arqs), url=URL.createObjectURL(blob), nome='Dossie_'+nomeArq(dados.aluno)+'_'+hojeISO()+'.zip';
+          d.querySelector('.escmcorpo').innerHTML='<p style="margin-top:0">✅ Dossiê pronto: <b>'+E(dados.aluno)+'</b> · '+arqs.length+' arquivos · '+(blob.size/1048576).toFixed(1).replace('.',',')+' MB'+(lista.length?' · '+Object.keys(fotos).length+' de '+lista.length+' fotos de prova incluídas':'')+'.</p><p class="escdim" style="font-size:.85rem">A geração ficou registrada em 📋 Registro das fotos das provas.</p>';
+          d.querySelector('.escmbtns').innerHTML='<a class="escbtn" href="'+url+'" download="'+E(nome)+'">⬇ Baixar o ZIP</a><button type="button" class="escbtn2" data-pdf>🖨 Imprimir o resumo (PDF)</button><button type="button" class="escbtn2" data-x>Fechar</button>';
+          d.querySelector('[data-x]').addEventListener('click',function(){ fechar(); setTimeout(function(){ URL.revokeObjectURL(url); },60000); });
+          d.querySelector('[data-pdf]').addEventListener('click',function(){ var w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); } else aviso('O navegador bloqueou a janela. Permita pop-ups e toque de novo.'); }); }); },
+      function(e){ ok.disabled=false; pr.textContent=''; aviso(novErro(e)); }); }); }
   function gabLog(){ var m=atual(); rpc('folhas_log_lista',{p_escola:m.escola.id,p_dias:365}).then(function(l){ l=l||[];
-      var d=janela('📋 Registro das fotos das provas',l.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Quando</th><th>O que</th><th>Aluno</th><th>Prova</th><th>Quem</th><th>Motivo</th></tr></thead><tbody>'+l.map(function(x){ return '<tr><td>'+E(dataHora(x.em))+'</td><td>'+(x.acao==='apagou'?'🗑 apagou':'💾 guardou')+'</td><td>'+E(x.aluno||'')+'</td><td>'+E(x.prova||'')+'</td><td>'+E(x.por||'')+'</td><td>'+E(x.motivo||'')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="escvazio">Nenhuma foto guardada ou apagada nos últimos 12 meses.</div>','<button type="button" class="escbtn" data-x>Fechar</button>');
+      var d=janela('📋 Registro das fotos das provas',l.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Quando</th><th>O que</th><th>Aluno</th><th>Prova</th><th>Quem</th><th>Motivo</th></tr></thead><tbody>'+l.map(function(x){ return '<tr><td>'+E(dataHora(x.em))+'</td><td>'+(x.acao==='apagou'?'🗑 apagou foto':(x.acao==='dossie'?'📦 gerou dossiê':'💾 guardou foto'))+'</td><td>'+E(x.aluno||'')+'</td><td>'+E(x.prova||'')+'</td><td>'+E(x.por||'')+'</td><td>'+E(x.motivo||'')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="escvazio">Nenhuma foto guardada ou apagada nos últimos 12 meses.</div>','<button type="button" class="escbtn" data-x>Fechar</button>');
       d.querySelector('.escmbox').classList.add('escmlarga'); d.querySelector('[data-x]').addEventListener('click',fechar); },function(e){ aviso(novErro(e)); }); }
   function gabFolhas(){ var g=gabarito(novAb.id); if(!g) return;
     var L='ABCDE'.slice(0,g.alternativas||5), n=g.respostas.length;
@@ -10341,6 +10407,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabnovo'){ formGabarito(b.getAttribute('data-t')); return true; }
     if(a==='gababrir'){ abrirGabarito(id); return true; }
     if(a==='gabdig'){ var g=gabarito(novAb&&novAb.id); if(g){ var f=(g.folhas||[]).filter(function(z){ return z.aluno_id===id; })[0]; gabConferir(g,id,f?f.respostas:'',false); } return true; }
+    if(a==='dossie'){ dossieAbrir(id); return true; }
     if(a==='gabver'){ var gv=gabarito(novAb&&novAb.id); if(gv) gabVerFolha(gv,id); return true; }
     if(a==='gablog'){ gabLog(); return true; }
     if(a==='gabfolha'){ gabFolhas(); return true; }
