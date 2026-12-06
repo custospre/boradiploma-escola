@@ -9337,7 +9337,7 @@ if ('serviceWorker' in navigator) {
   function nf(v){ return v==null||v===''?'':String(+(+v).toFixed(2)).replace('.',','); }
   // 06/12/2026: matérias do professor (cadastro separado por vírgula); quem também é da coordenação nesta escola escolhe qualquer matéria
   function matsDe(m){ return String((m&&m.materia)||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
-  function soProf(m){ if(!m||m.papel!=='professor') return false; return !(dados||[]).some(function(x){ return x&&x.papel==='coordenacao'&&x.escola&&m.escola&&x.escola.id===m.escola.id; }); }
+  function soProf(m){ return !!(m&&m.papel==='professor'&&matsDe(m).length); }   // 06/12: no Acesso Professor só aparecem as matérias do próprio professor (a coordenação vê todas)
   function campoMateria(id,a,d,m){ var mats=matsDe(m);
     if(a.prof&&mats.length===1) return '<input id="'+id+'" value="'+E(mats[0])+'" readonly>';
     if(a.prof&&mats.length>1) return '<select id="'+id+'" data-ordem="fixa">'+mats.map(function(x){ return '<option'+(x===a.materia?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'</select>';
