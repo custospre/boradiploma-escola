@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v195', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v196', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7886,7 +7886,7 @@ if ('serviceWorker' in navigator) {
     if(xOk(c)) (c.d||[]).forEach(function(x){ if(x.turma_id===t.id&&x.data>=hj){ n++; if(diasAte(x.data)<=7) n7++; } });
     return '<details class="esctural" data-tk="'+E(k)+'"'+(aberto[k]?' open':'')+'><summary>📅 Agenda da turma ('+n+')'+(n7?' <b class="escnovas">'+n7+' nos próximos 7 dias</b>':' <span class="escdim">· provas, trabalhos e aulas</span>')+'</summary>'+agendaHTML(m,true,t.id)+'</details>'; }
   function turAgrupa(html){
-    var G=[['📋 Aula de hoje',['chamada','notas','diario','grade','cellib','celenc']],['📚 Atividades',['matnovo','tarefanova','rednova','aulanova','gabnovo','ginnova']],['👥 Acompanhamento',['ocnova','autnova']]];
+    var G=[['📋 Aula de hoje',['chamada','notas','diario','grade','cellib','celenc']],['📚 Atividades',['matnovo','tarefanova','rednova','aulanova','gabnovo','provasturma','ginnova']],['👥 Acompanhamento',['ocnova','autnova']]];
     var bts=html.match(/<span class="escliberado">[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g)||[], col=G.map(function(){ return []; }), resto=[], lib='';
     bts.forEach(function(x){ if(/escliberado/.test(x)){ lib=x; return; } var ea=(x.match(/data-ea="([^"]+)"/)||[])[1]||'', i=-1;
       G.forEach(function(g,j){ if(g[1].indexOf(ea)>=0) i=j; });
@@ -10333,7 +10333,7 @@ if ('serviceWorker' in navigator) {
   function novBotoesTurma(tid){
     return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="tarefanova" data-t="'+tid+'">📝 Nova tarefa</button><button type="button" class="escbtn2" data-ea="diario" data-t="'+tid+'">📓 Diário</button>'
       +'<button type="button" class="escbtn2" data-ea="rednova" data-t="'+tid+'">✍️ Redação</button><button type="button" class="escbtn2" data-ea="aulanova" data-t="'+tid+'">🎥 Aula on-line</button>'
-      +'<button type="button" class="escbtn2" data-ea="gabnovo" data-t="'+tid+'">🧮 Corrigir prova</button></div>'+extBotoesTurma(tid);
+      +'<button type="button" class="escbtn2" data-ea="gabnovo" data-t="'+tid+'">🧮 Corrigir prova</button><button type="button" class="escbtn2" data-ea="provasturma" data-t="'+tid+'">📷 Provas e fotos</button></div>'+extBotoesTurma(tid);
   }
   function novSecoesEquipe(m){
     var h0=m.papel==='coordenacao'?extCoord(m):extProf(m);
@@ -10410,6 +10410,8 @@ if ('serviceWorker' in navigator) {
     if(a==='planonovo'){ formPlano(null); return true; }
     if(a==='planover'){ var c=planosEsc[m.escola.id], p=c&&c.l&&c.l[+b.getAttribute('data-i')]; if(p) formPlano(p); return true; }
     if(a==='gabnovo'){ formGabarito(b.getAttribute('data-t')); return true; }
+    if(a==='provasturma'){ var pt=b.getAttribute('data-t'), tk0='tu_'+pt, pd=document.querySelector('details[data-tk="'+tk0+'_pv"]'), td=document.querySelector('details[data-tk="'+tk0+'"]');
+      if(pd){ aberto[tk0]=true; aberto[tk0+'_pv']=true; if(td) td.open=true; pd.open=true; pd.scrollIntoView({behavior:'smooth',block:'start'}); } return true; }
     if(a==='gababrir'){ abrirGabarito(id); return true; }
     if(a==='gabdig'){ var g=gabarito(novAb&&novAb.id); if(g){ var f=(g.folhas||[]).filter(function(z){ return z.aluno_id===id; })[0]; gabConferir(g,id,f?f.respostas:'',false); } return true; }
     if(a==='dossie'){ dossieAbrir(id); return true; }
