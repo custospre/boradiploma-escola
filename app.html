@@ -9412,7 +9412,7 @@ if ('serviceWorker' in navigator) {
     rpc('chamada_abrir',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula}).then(function(d){ if(chamAb!==a) return; a.d=d; a.st={};
       var ps={}; (d.presencas||[]).forEach(function(p){ ps[p.aluno_id]=p.status; });
       (d.alunos||[]).forEach(function(x){ a.st[x.id]=ps[x.id]||'P'; }); a.mudou=false; a.cont=''; a.obs=''; desenharChamada();
-      rpc('diario_um',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula}).then(function(dd){ if(chamAb!==a||!dd) return; a.cont=dd.conteudo||''; a.obs=dd.obs||''; var c1=box.querySelector('#chCont'), c2=box.querySelector('#chObs'); if(c1) c1.value=a.cont; if(c2) c2.value=a.obs; },function(){}); },
+      rpc('diario_um',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula}).then(function(dd){ if(chamAb!==a||!dd) return; a.cont=dd.conteudo||''; a.obs=dd.obs||''; a.subst=dd.substituto||''; var c1=box.querySelector('#chCont'), c2=box.querySelector('#chObs'), c3=box.querySelector('#chSub'); if(c1) c1.value=a.cont; if(c2) c2.value=a.obs; if(c3) c3.value=a.subst; },function(){}); },
       function(e){ if(chamAb===a){ a.d={erro:e.message}; desenharChamada(); } });
   }
   function desenharChamada(){
@@ -9438,7 +9438,7 @@ if ('serviceWorker' in navigator) {
         +'<p class="escdim" style="font-size:.8rem">Pode salvar e voltar depois para corrigir. Os pais só recebem o aviso de falta ou atraso quando você tocar em <b>Liberar</b>.</p>';
       else h+='<div class="escacts"><button type="button" class="escbtn" data-ea="chsalvar">💾 Salvar correção</button></div>';
       h+='<div class="esccard escdiar"><h3>📓 Diário: o que foi dado nesta aula</h3>'+campo('Conteúdo da aula <small>(alunos e pais veem)</small>','<textarea id="chCont" rows="3" maxlength="4000" placeholder="Ex.: Funções do 1º grau: gráfico e coeficientes. Exercícios 1 a 8 da apostila.">'+E(a.cont||'')+'</textarea>')
-        +campo('Observação interna <small>(só professores e coordenação)</small>','<textarea id="chObs" rows="2" maxlength="2000" placeholder="Ex.: turma agitada; retomar o exercício 5">'+E(a.obs||'')+'</textarea>')+'<p class="escdim" style="font-size:.8rem;margin:0">É salvo junto com a chamada.</p></div>';
+        +campoSubst('chSub',a.subst,atual())+campo('Observação interna <small>(só professores e coordenação)</small>','<textarea id="chObs" rows="2" maxlength="2000" placeholder="Ex.: turma agitada; retomar o exercício 5">'+E(a.obs||'')+'</textarea>')+'<p class="escdim" style="font-size:.8rem;margin:0">É salvo junto com a chamada.</p></div>';
       var rc=d.recentes||[];
       if(rc.length) h+='<h2 class="esch2">🗓 Chamadas de '+E(a.materia)+' nesta turma</h2><div class="esccard escpzc">'+rc.map(function(r){ var eu=c&&r.id===c.id;
         return '<div class="escpz"><span class="escpzd">'+dmY(r.data)+'</span><span class="escpzt">'+(eu?'<b>':'')+r.aula+'ª aula'+(eu?'</b> <span class="escdim">(aberta)</span>':'')+' · '+r.faltas+' falta'+(+r.faltas===1?'':'s')+(+r.atrasos?' · '+r.atrasos+' atraso'+(+r.atrasos===1?'':'s'):'')+'<br>'
@@ -9454,7 +9454,7 @@ if ('serviceWorker' in navigator) {
     var jaLib=a.d.chamada&&a.d.chamada.liberada_em;
     rpc('chamada_salvar',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula,p_lista:lista,p_liberar:!!lib}).then(function(r){
       aviso(lib?'Chamada liberada'+(nf+na?' · pais de '+(nf+na)+' aluno'+(nf+na===1?'':'s')+' avisados':''):(jaLib?'Correção salva e avisada':'Chamada salva. Ainda não liberada: ninguém foi avisado.'));
-      chamPend=null; relDados={}; if(a.cont||a.obs||a.dmudou) rpc('diario_salvar',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula,p_conteudo:a.cont||'',p_obs:a.obs||''}).catch(function(e2){ aviso('O diário não foi salvo: '+novErro(e2)); }); a.dmudou=false; buscarChamada(); },
+      chamPend=null; relDados={}; if(a.cont||a.obs||a.subst||a.dmudou) rpc('diario_salvar',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula,p_conteudo:a.cont||'',p_obs:a.obs||'',p_substituto:a.subst||''}).catch(function(e2){ aviso('O diário não foi salvo: '+novErro(e2)); }); a.dmudou=false; buscarChamada(); },
       function(e){ [].forEach.call(box.querySelectorAll('[data-ea="chsalvar"],[data-ea="chliberar"]'),function(b){ b.disabled=false; }); aviso(e.message); });
   }
   function avisoPais(nf,na){ if(!nf&&!na) return 'Ninguém faltou nem chegou atrasado: os pais não recebem aviso.';
@@ -9848,6 +9848,10 @@ if ('serviceWorker' in navigator) {
   }
 
   // ---------------- 2. DIÁRIO DE TURMA ----------------
+  // 06/12/2026: professor substituto (quem deu a aula naquele dia quando o titular faltou)
+  function profNomesDe(m){ var l=[]; ((m&&m.membros)||[]).forEach(function(x){ if(x&&x.papel==='professor'&&x.nome&&l.indexOf(x.nome)<0) l.push(x.nome); }); return l.sort(function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); }); }
+  function campoSubst(id,val,m){ var l=profNomesDe(m);
+    return campo('🔄 Professor substituto <small>(se outro professor deu esta aula, escreva o nome; senão deixe vazio)</small>','<input id="'+id+'"'+(l.length?' list="'+id+'L"':'')+' maxlength="120" value="'+E(val||'')+'" placeholder="Ex.: Prof. Roberto Alves" autocomplete="off">'+(l.length?'<datalist id="'+id+'L">'+l.map(function(x){ return '<option value="'+E(x)+'">'; }).join('')+'</datalist>':'')); }
   function abrirDiario(tid,nomeT,mat){
     pararTudo(); novAb={tipo:'diario',t:tid,nome:nomeT||'',mat:mat||'',l:null}; desenharDiario();
     rpc('diario_lista',{p_turma:tid,p_materia:mat||null,p_limite:120}).then(function(l){ if(novAb&&novAb.tipo==='diario'){ novAb.l=l||[]; desenharDiario(); } },function(e){ if(novAb){ novAb.erro=novErro(e); desenharDiario(); } });
@@ -9862,8 +9866,8 @@ if ('serviceWorker' in navigator) {
       var mm=atual()||{}, nz=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(); };
       function pode(d){ if(mm.papel==='coordenacao') return true; if(mm.papel!=='professor') return false; var ms=String(mm.materia||'').split(',').map(nz).filter(Boolean); return !ms.length||ms.indexOf(nz(d.materia))>=0; }
       h='<div class="esccard escdiario">'+a.l.map(function(d,ix){ var cab=d.data!==ult?'<div class="escdia"><span>'+dataBR(d.data)+'</span></div>':''; ult=d.data;
-        var topo='<div><b>'+E(d.materia)+'</b> <span class="escdim">· '+d.aula+'ª aula'+(d.autor?' · '+E(d.autor):'')+'</span></div>';
-        if(a.ed===ix) return cab+'<div class="escdi">'+topo+'<textarea id="diTxt" rows="4" maxlength="4000" placeholder="O que foi dado nesta aula" style="width:100%;margin-top:6px">'+E(d.conteudo||'')+'</textarea>'
+        var topo='<div><b>'+E(d.materia)+'</b> <span class="escdim">· '+d.aula+'ª aula'+(d.substituto?'':(d.autor?' · '+E(d.autor):''))+'</span></div>'+(d.substituto?'<div class="escsubst" style="margin:2px 0">🔄 Aula dada por <b>'+E(d.substituto)+'</b> <span class="escdim">(professor substituto)</span></div>':'');
+        if(a.ed===ix) return cab+'<div class="escdi">'+topo+campoSubst('diSub',d.substituto,mm)+'<textarea id="diTxt" rows="4" maxlength="4000" placeholder="O que foi dado nesta aula" style="width:100%;margin-top:6px">'+E(d.conteudo||'')+'</textarea>'
           +'<textarea id="diObs" rows="2" maxlength="2000" placeholder="🔒 Observação interna (só a equipe vê)" style="width:100%;margin-top:6px">'+E(d.obs||'')+'</textarea>'
           +'<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn" data-ea="disalvar">💾 Salvar</button><button type="button" class="escbtn2" data-ea="dicancel">Cancelar</button><button type="button" class="escbtn2" data-ea="diapagar">🗑 Apagar</button></div></div>';
         return cab+'<div class="escdi">'+topo
@@ -9876,7 +9880,7 @@ if ('serviceWorker' in navigator) {
       var novo9=a.novo?'<div class="esccard" style="margin-bottom:10px"><h3>＋ Registrar o que foi dado numa aula</h3>'
         +'<div class="escnotf">'+campo('Matéria',(mats9.length===1?'<input id="diMat" value="'+E(mats9[0])+'" readonly>':'<input id="diMat" list="diMats" value="'+E(a.mat||mats9[0]||'')+'" placeholder="Ex.: Matemática" autocomplete="off">'+(mats9.length?'<datalist id="diMats">'+mats9.map(function(x){ return '<option value="'+E(x)+'">'; }).join('')+'</datalist>':'')))
         +campo('Dia','<input id="diData" type="date" value="'+hoje9+'" max="'+hoje9+'">')+campo('Aula nº','<input id="diAula" type="number" min="1" max="12" value="1">')+'</div>'
-        +'<textarea id="diTxtN" rows="4" maxlength="4000" placeholder="O que foi dado nesta aula" style="width:100%"></textarea>'
+        +campoSubst('diSubN','',mm)+'<textarea id="diTxtN" rows="4" maxlength="4000" placeholder="O que foi dado nesta aula" style="width:100%"></textarea>'
         +'<textarea id="diObsN" rows="2" maxlength="2000" placeholder="🔒 Observação interna (só a equipe vê)" style="width:100%;margin-top:6px"></textarea>'
         +'<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn" data-ea="dinovosalvar">💾 Salvar no diário</button><button type="button" class="escbtn2" data-ea="dinovo">Cancelar</button></div></div>'
         :'<button type="button" class="escbtn2 escadd" data-ea="dinovo" style="margin-bottom:10px">＋ Registrar o que foi dado numa aula</button>';
@@ -10161,16 +10165,16 @@ if ('serviceWorker' in navigator) {
     if(a==='diedit'&&novAb&&novAb.tipo==='diario'){ novAb.ed=+b.getAttribute('data-i'); desenharDiario(); return true; }
     if(a==='dinovo'&&novAb&&novAb.tipo==='diario'){ novAb.novo=!novAb.novo; novAb.ed=null; desenharDiario(); return true; }
     if(a==='dinovosalvar'&&novAb&&novAb.tipo==='diario'){ var A1=novAb, mt1=(document.getElementById('diMat')||{}).value||'', dt1=(document.getElementById('diData')||{}).value||'', au1=+((document.getElementById('diAula')||{}).value)||1,
-        tx1=(document.getElementById('diTxtN')||{}).value||'', ob1=(document.getElementById('diObsN')||{}).value||'';
-      if(!mt1.trim()){ aviso('Escreva a matéria.'); return true; } if(!dt1){ aviso('Escolha o dia.'); return true; } if(!tx1.trim()&&!ob1.trim()){ aviso('Escreva o que foi dado na aula.'); return true; }
-      rpc('diario_salvar',{p_turma:A1.t,p_materia:mt1.trim(),p_data:dt1,p_aula:au1,p_conteudo:tx1,p_obs:ob1}).then(function(){
+        tx1=(document.getElementById('diTxtN')||{}).value||'', ob1=(document.getElementById('diObsN')||{}).value||'', sb1=(document.getElementById('diSubN')||{}).value||'';
+      if(!mt1.trim()){ aviso('Escreva a matéria.'); return true; } if(!dt1){ aviso('Escolha o dia.'); return true; } if(!tx1.trim()&&!ob1.trim()&&!sb1.trim()){ aviso('Escreva o que foi dado na aula.'); return true; }
+      rpc('diario_salvar',{p_turma:A1.t,p_materia:mt1.trim(),p_data:dt1,p_aula:au1,p_conteudo:tx1,p_obs:ob1,p_substituto:sb1}).then(function(){
         chamPend=null; relDados={}; A1.novo=false; aviso('Registrado no diário · já vale na chamada e para alunos e pais');
         return rpc('diario_lista',{p_turma:A1.t,p_materia:A1.mat||null,p_limite:120}); }).then(function(l){ if(novAb===A1){ A1.l=l||[]; desenharDiario(); } },function(e){ aviso('Não salvou: '+novErro(e)); }); return true; }
     if(a==='dicancel'&&novAb&&novAb.tipo==='diario'){ novAb.ed=null; desenharDiario(); return true; }
     if((a==='disalvar'||a==='diapagar')&&novAb&&novAb.tipo==='diario'){ var A0=novAb, d0=(A0.l||[])[A0.ed]; if(!d0) return true;
       if(a==='diapagar'&&!confirm('Apagar o registro desta aula do diário? Alunos e pais deixam de ver. Isso não pode ser desfeito.')) return true;
-      var tx=a==='diapagar'?'':(document.getElementById('diTxt')||{}).value||'', ob=a==='diapagar'?'':(document.getElementById('diObs')||{}).value||'';
-      rpc('diario_salvar',{p_turma:A0.t,p_materia:d0.materia,p_data:d0.data,p_aula:d0.aula,p_conteudo:tx,p_obs:ob}).then(function(){
+      var tx=a==='diapagar'?'':(document.getElementById('diTxt')||{}).value||'', ob=a==='diapagar'?'':(document.getElementById('diObs')||{}).value||'', sb0=a==='diapagar'?'':(document.getElementById('diSub')||{}).value||'';
+      rpc('diario_salvar',{p_turma:A0.t,p_materia:d0.materia,p_data:d0.data,p_aula:d0.aula,p_conteudo:tx,p_obs:ob,p_substituto:sb0}).then(function(){
         chamPend=null; relDados={}; A0.ed=null; aviso(a==='diapagar'?'Registro apagado':'Salvo · já vale na chamada e para alunos e pais');
         return rpc('diario_lista',{p_turma:A0.t,p_materia:A0.mat||null,p_limite:120}); }).then(function(l){ if(novAb===A0){ A0.l=l||[]; desenharDiario(); } },function(e){ aviso('Não salvou: '+novErro(e)); }); return true; }
     if(a==='red'){ abrirRedacao(id); return true; }
@@ -11010,7 +11014,7 @@ if ('serviceWorker' in navigator) {
   })(0);
 
   window.bdEscola={ abrir:function(el,modo){ if(!focoNovo) foco=null; focoNovo=false; modoRel=modo==='rel'; if(box!==el){ box=el; box.addEventListener('click',clique);
-    box.addEventListener('input',function(e){ if(chamAb&&(e.target.id==='chCont'||e.target.id==='chObs')){ chamAb[e.target.id==='chCont'?'cont':'obs']=e.target.value; chamAb.dmudou=true; } });
+    box.addEventListener('input',function(e){ if(chamAb&&(e.target.id==='chCont'||e.target.id==='chObs'||e.target.id==='chSub')){ chamAb[e.target.id==='chCont'?'cont':(e.target.id==='chSub'?'subst':'obs')]=e.target.value; chamAb.dmudou=true; } });
     box.addEventListener('change',function(e){ if(e.target.hasAttribute&&e.target.hasAttribute('data-gfoto')){ gabFoto(e.target); return; } if(e.target.id==='mkLogoNome'){ salvarMarca({logo_nome:!!e.target.checked}, e.target.checked?'O nome aparece embaixo da logo':'Só a logo na abertura'); return; } if(e.target.id==='qhPer'){ var mq=atual(); if(mq) quadroCarrega(mq,e.target.value); return; } if(e.target.id==='rkDias'){ var mr=atual(); if(mr) rkCarrega(mr,+e.target.value); return; } if(e.target.id==='agTur'){ agTur=e.target.value; desenhar(); return; } if(e.target.id==='evDias'){ evDias=+e.target.value||30; desenhar(); return; } if(e.target.id==='xCIni'||e.target.id==='xCFim'){ var mh=atual(), ini=box.querySelector('#xCIni').value, fim=box.querySelector('#xCFim').value; if(!ini||!fim) return; if(fim<=ini){ aviso('O fim precisa ser depois do início.'); return; }
       rpc('escola_opcoes_salvar',{p_escola:mh.escola.id,p:{conversa_ini:ini,conversa_fim:fim}}).then(function(){ aviso('Salvo: conversas das '+hTxt(ini)+' às '+hTxt(fim)); xLimpa(); desenhar(); },function(er){ aviso(novErro(er)); }); return; }
     if(e.target.id==='xQLim'){ var mx=atual(), lv=+e.target.value; rpc('escola_opcoes_salvar',{p_escola:mx.escola.id,p:{queda_limite:lv}}).then(function(){ aviso('Salvo: aviso a partir de '+String(lv).replace('.',',')+' ponto'); xLimpa(); desenhar(); },function(er){ aviso(novErro(er)); }); return; } if(e.target.id==='qhNT'||e.target.id==='qhNC'){ var mq2=atual(), vq=+e.target.value; rpc('quadro_config',{p_escola:mq2.escola.id,p_on:null,p_turma:e.target.id==='qhNT'?vq:null,p_colegio:e.target.id==='qhNC'?vq:null}).then(function(){ aviso('Salvo: '+vq+' primeiros '+(e.target.id==='qhNT'?'de cada turma':'do colégio')); quadros={}; desenhar(); },function(er){ aviso(novErro(er)); }); return; } if(chamAb&&/^ch(Mat|Dia|Aula)$/.test(e.target.id)){ var cv=e.target.value.trim();
