@@ -9961,7 +9961,7 @@ if ('serviceWorker' in navigator) {
     return '<h2 class="esch2">✍️ Redação</h2><div class="escgrupos">'+l.map(function(r){ var mi=r.minha, st;
       if(eq) st=(+r.enviadas||0)+' enviada'+(+r.enviadas===1?'':'s');
       else if(!mi) st=r.prazo&&diasAte(r.prazo)<0?'⚠️ prazo encerrado':'✏️ escrever'+(r.prazo?' · até '+dmY(r.prazo):'');
-      else st='✔ enviada'+(mi.correcao?' · IA: '+mi.correcao.total+'/1000':'')+(mi.nota_prof!=null?' · professor: '+mi.nota_prof:'');
+      else st='✔ enviada'+(mi.correcao?' · IA: '+mi.correcao.total+'/'+(mi.correcao.max||1000):'')+(mi.nota_prof!=null?' · professor: '+mi.nota_prof:'');
       return '<button type="button" class="escgrupo" data-ea="red" data-id="'+r.id+'"><span class="escgi">✍️</span><span class="escgt"><b>'+E(r.tema)+'</b><small>'+E(r.turma)+' · '+E(st)+'</small></span><span class="escgq">'+hora(r.em)+'</span></button>'; }).join('')+'</div>';
   }
   function formProposta(tid){
@@ -9984,8 +9984,9 @@ if ('serviceWorker' in navigator) {
   function rascunho(id,v){ var k='bd_red_rasc:'+id; try{ if(v==null) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(_){ return null; } }
   function correcaoHTML(c){ if(!c) return '';
     var nomes=['Norma padrão da língua','Compreensão do tema e do gênero','Argumentos e informações','Coesão do texto','Proposta de intervenção / conclusão'];
-    return '<div class="esccard escred"><h3>🤖 Correção da IA: <b>'+c.total+'</b> de 1000</h3>'+(c.geral?'<p>'+E(c.geral)+'</p>':'')
-      +c.competencias.map(function(x,i){ return '<div class="escredc"><div><b>C'+(i+1)+' · '+nomes[i]+'</b><span>'+x.nota+'/200</span></div><div class="escredb"><i style="width:'+(x.nota/2)+'%"></i></div><p>'+E(x.comentario)+'</p></div>'; }).join('')
+    var esc=c.escala||200, fu=esc===10; if(fu) nomes=c.nomes||nomes;
+    return '<div class="esccard escred"><h3>🤖 Correção da IA: <b>'+c.total+'</b> de '+(c.max||1000)+'</h3>'+(c.geral?'<p>'+E(c.geral)+'</p>':'')
+      +c.competencias.map(function(x,i){ return '<div class="escredc"><div><b>'+(fu?(i+1)+'. ':'C'+(i+1)+' · ')+E(nomes[i]||'')+'</b><span>'+x.nota+'/'+esc+'</span></div><div class="escredb"><i style="width:'+(x.nota*100/esc)+'%"></i></div><p>'+E(x.comentario)+'</p></div>'; }).join('')
       +((c.pontos_fortes||[]).length?'<p><b>👍 Pontos fortes</b></p><ul>'+c.pontos_fortes.map(function(t){ return '<li>'+E(t)+'</li>'; }).join('')+'</ul>':'')
       +((c.melhorar||[]).length?'<p><b>🎯 Para melhorar</b></p><ul>'+c.melhorar.map(function(t){ return '<li>'+E(t)+'</li>'; }).join('')+'</ul>':'')
       +'<p class="escdim" style="font-size:.8rem">A IA pode errar: a nota que vale é a do professor.</p></div>'; }
@@ -9999,7 +10000,7 @@ if ('serviceWorker' in navigator) {
         +'<p class="escdim" style="font-size:.8rem">A IA corrige pelas 5 competências do ENEM. São até 3 correções por redação e 4 por dia. O professor também vê e dá a nota final.</p>';
     } else if(mi.texto) h+='<div class="esccard"><h3>Texto de '+E(primeiro((m.filho||{}).nome))+'</h3><div class="esctxt">'+linkify(mi.texto)+'</div></div>';
     else h+='<div class="escvazio">Ainda não enviada.</div>';
-    if(mi.nota_prof!=null||mi.coment_prof) h+='<div class="esccard"><h3>🧑‍🏫 Professor'+(mi.nota_prof!=null?': <b>'+mi.nota_prof+'</b> de 1000':'')+'</h3>'+(mi.coment_prof?'<p>'+linkify(mi.coment_prof)+'</p>':'')+'</div>';
+    if(mi.nota_prof!=null||mi.coment_prof) h+='<div class="esccard"><h3>🧑‍🏫 Professor'+(mi.nota_prof!=null?': <b>'+mi.nota_prof+'</b> de '+((mi.correcao&&mi.correcao.max)||1000):'')+'</h3>'+(mi.coment_prof?'<p>'+linkify(mi.coment_prof)+'</p>':'')+'</div>';
     h+=correcaoHTML(mi.correcao);
     box.innerHTML=telaNova('✍️ Redação',E(r.turma),h);
     var ta=box.querySelector('#redTx'); if(ta){ var cont=function(){ var t=ta.value, p=(t.trim().match(/\S+/g)||[]).length, l=Math.ceil(t.length/70); box.querySelector('#redCont').textContent=p+' palavras · cerca de '+l+' linhas de caderno (o ENEM pede de 7 a 30)'; a.tx=t; rascunho(r.id,t); }; ta.addEventListener('input',cont); cont(); }
@@ -10027,7 +10028,7 @@ if ('serviceWorker' in navigator) {
   function verRedAluno(i){
     var a=novAb, y=a&&a.l&&a.l[i]; if(!y) return;
     var d=janela('✍️ '+E(y.nome),'<div class="esctxt" style="max-height:40vh;overflow:auto;border:1px solid #dfe5ee;border-radius:8px;padding:8px">'+linkify(y.texto)+'</div>'+correcaoHTML(y.correcao)
-      +campo('Nota do professor (0 a 1000)','<input id="raN" type="number" min="0" max="1000" step="20" value="'+(y.nota_prof!=null?y.nota_prof:(y.correcao?y.correcao.total:''))+'">')
+      +campo('Nota do professor (0 a '+((y.correcao&&y.correcao.max)||1000)+')','<input id="raN" type="number" min="0" max="'+((y.correcao&&y.correcao.max)||1000)+'" step="'+((y.correcao&&y.correcao.max)?1:20)+'" value="'+(y.nota_prof!=null?y.nota_prof:(y.correcao?y.correcao.total:''))+'">')
       +campo('Comentário para o aluno','<textarea id="raC" rows="3" maxlength="2000">'+E(y.coment_prof||'')+'</textarea>'),
       '<button type="button" class="escbtn" data-ok>Salvar avaliação</button><button type="button" class="escbtn2" data-x>Fechar</button>');
     d.querySelector('.escmbox').classList.add('escmlarga');
