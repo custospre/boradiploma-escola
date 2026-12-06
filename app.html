@@ -1658,7 +1658,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📋 Quadro de Avisos e Prazos','Destaques, avisos da escola e dos professores, tarefas, agenda da turma e os seus prazos num lugar só.','@quadro'],
       ['📒 Minhas notas','Notas oficiais de cada matéria.','p:📒'],
       ['✅ Minha frequência','Presenças e faltas de cada aula.','p:✅'],
-      ['✍️ Redação','Escreve a redação e recebe a correção da IA no padrão ENEM.','p:✍️ Reda'],
+      ['✍️ Redação','Escreve a redação e recebe a correção da IA (padrão ENEM no médio; critérios simples no fundamental).','p:✍️ Reda'],
       ['📝 Simulados','Simulado feito pela IA: escolha a matéria, as aulas e um conteúdo específico.','p:📝 Simulados'],
       ['🤖 Tira-dúvidas com IA','Tira dúvidas da matéria, com as regras da escola.','p:🤖'],
       ['📚 Material da escola','Material que os professores enviaram.','p:📚 Material'],
@@ -1692,7 +1692,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🎥 Aulas on-line','Publica aulas de recuperação e aulas virtuais.','k:aulason|p:🎥']]],
       ['📝 Atividades e provas',[
         ['📎 Material e tarefas','Envia para uma ou várias turmas; vê quem entregou e dá nota.','k:tarefas|p:📚 Material'],
-        ['✍️ Redações','Propõe temas; a IA corrige pelas 5 competências do ENEM.','k:reds'],
+        ['✍️ Redações','Propõe temas; a IA corrige pelas 5 competências do ENEM (no fundamental, por 4 critérios simples).','k:reds'],
         ['🧮 Correção de provas (gabarito)','Corrige a folha de respostas pela foto.','k:gabs'],
         ['📊 Simulados das turmas','Acertos dos alunos nos simulados.','p:📊'],
         ['🏆 Gincana Rumo ao Diploma','Conduz a gincana ao vivo, com o telão.','k:ginc'],
@@ -8049,7 +8049,7 @@ if ('serviceWorker' in navigator) {
     if(!pend&&pode){
       var ms=materiasDoAluno(m);
       if(simMatSel!=='__outra'&&ms.indexOf(simMatSel)<0) simMatSel=ms[0]||'__outra';
-      h+='<p>'+(simSaldo!=null?'Você pode gerar <b>'+simSaldo+' simulado'+(simSaldo===1?'':'s')+'</b> agora. Cada um tem':'Toda semana você pode gerar <b>1 simulado</b> com')+' <b>10 questões</b> no estilo ENEM (5 alternativas), feito pela IA a partir do material dos professores, do conhecimento da IA e das <b>aulas, materiais e trabalhos que você marcar</b>. Depois de responder, aparece a explicação de cada alternativa.</p>'
+      h+='<p>'+(simSaldo!=null?'Você pode gerar <b>'+simSaldo+' simulado'+(simSaldo===1?'':'s')+'</b> agora. Cada um tem':'Toda semana você pode gerar <b>1 simulado</b> com')+' <b>10 questões</b> '+(['fund1','fund2'].indexOf(nivelAluno(m))>=0?'no estilo de prova da escola ('+(nivelAluno(m)==='fund1'?'3':'4')+' alternativas)':'no estilo ENEM (5 alternativas)')+', feito pela IA a partir do material dos professores, do conhecimento da IA e das <b>aulas, materiais e trabalhos que você marcar</b>. Depois de responder, aparece a explicação de cada alternativa.</p>'
         +campo('Matéria',(ms.length?'<select id="simMat"'+(simGerando?' disabled':'')+'>'+opts(ms.map(function(x){ return [x,x]; }).concat([['__outra','Outra…']]),simMatSel)+'</select>':'')
           +'<input id="simOutra" maxlength="60" placeholder="Escreva a matéria" autocomplete="off" value="'+E(simOutraPre)+'"'+(simMatSel==='__outra'?'':' hidden')+'>')
         +campo('Conteúdo <small>(opcional: um assunto específico)</small>','<input id="simConteudo" maxlength="200" placeholder="Ex.: funções do 1º grau, Revolução Francesa…" autocomplete="off" value="'+E(simConteudo)+'"'+(simGerando?' disabled':'')+'>')
@@ -9968,7 +9968,7 @@ if ('serviceWorker' in navigator) {
     var m=atual(), tur=eqTurmas(m);
     var d=janela('✍️ Nova proposta de redação',campo('Turma','<select id="rpT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tid||(tur[0]&&tur[0].id))+'</select>')
       +campo('Tema','<input id="rpTema" maxlength="300" placeholder="Ex.: Os desafios da mobilidade urbana no Brasil" autocomplete="off">')
-      +campo('Gênero','<select id="rpGen">'+opts([['dissertativo-argumentativo (ENEM)','Dissertativo-argumentativo (ENEM)'],['dissertativo-argumentativo (vestibular)','Dissertativo-argumentativo (vestibular)'],['narrativo','Narrativo'],['carta argumentativa','Carta argumentativa'],['artigo de opinião','Artigo de opinião']],'dissertativo-argumentativo (ENEM)')+'</select>')
+      +campo('Gênero','<select id="rpGen">'+opts(['fund1','fund2'].indexOf(nivelSerie(tur[0]))>=0?[['narrativo','Narrativo (conto, história)'],['carta','Carta'],['relato pessoal','Relato pessoal'],['descritivo','Descritivo'],['artigo de opinião','Artigo de opinião (simples)']]:[['dissertativo-argumentativo (ENEM)','Dissertativo-argumentativo (ENEM)'],['dissertativo-argumentativo (vestibular)','Dissertativo-argumentativo (vestibular)'],['narrativo','Narrativo'],['carta argumentativa','Carta argumentativa'],['artigo de opinião','Artigo de opinião']],'dissertativo-argumentativo (ENEM)')+'</select>')
       +campo('Textos de apoio e instruções <small>(opcional)</small>','<textarea id="rpApoio" rows="6" maxlength="8000" placeholder="Cole aqui os textos motivadores e as regras (número de linhas etc.)"></textarea>')
       +campo('Prazo <small>(opcional)</small>','<input id="rpPrazo" type="date" min="'+hojeISO()+'">'),
       '<button type="button" class="escbtn" data-ok>✍️ Enviar para a turma</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
@@ -9997,13 +9997,13 @@ if ('serviceWorker' in navigator) {
       h+='<textarea id="redTx" class="escredtx" rows="18" maxlength="12000" placeholder="Escreva a sua redação aqui. Ela fica guardada neste aparelho enquanto você escreve.">'+E(tx)+'</textarea>'
         +'<div class="escdim" id="redCont" style="font-size:.85rem;margin:4px 2px 8px"></div>'
         +'<div class="escacts"><button type="button" class="escbtn" data-ea="redenviar"'+(a.ocupado?' disabled':'')+'>'+(a.ocupado?'⏳ Corrigindo… (até 1 minuto)':'📤 Enviar e pedir a correção da IA')+'</button></div>'
-        +'<p class="escdim" style="font-size:.8rem">A IA corrige pelas 5 competências do ENEM. São até 3 correções por redação e 4 por dia. O professor também vê e dá a nota final.</p>';
+        +'<p class="escdim" style="font-size:.8rem">'+(['fund1','fund2'].indexOf(nivelAluno(m))>=0?'A IA corrige com 4 critérios simples (nota de 0 a 10 em cada um).':'A IA corrige pelas 5 competências do ENEM.')+' São até 3 correções por redação e 4 por dia. O professor também vê e dá a nota final.</p>';
     } else if(mi.texto) h+='<div class="esccard"><h3>Texto de '+E(primeiro((m.filho||{}).nome))+'</h3><div class="esctxt">'+linkify(mi.texto)+'</div></div>';
     else h+='<div class="escvazio">Ainda não enviada.</div>';
     if(mi.nota_prof!=null||mi.coment_prof) h+='<div class="esccard"><h3>🧑‍🏫 Professor'+(mi.nota_prof!=null?': <b>'+mi.nota_prof+'</b> de '+((mi.correcao&&mi.correcao.max)||1000):'')+'</h3>'+(mi.coment_prof?'<p>'+linkify(mi.coment_prof)+'</p>':'')+'</div>';
     h+=correcaoHTML(mi.correcao);
     box.innerHTML=telaNova('✍️ Redação',E(r.turma),h);
-    var ta=box.querySelector('#redTx'); if(ta){ var cont=function(){ var t=ta.value, p=(t.trim().match(/\S+/g)||[]).length, l=Math.ceil(t.length/70); box.querySelector('#redCont').textContent=p+' palavras · cerca de '+l+' linhas de caderno (o ENEM pede de 7 a 30)'; a.tx=t; rascunho(r.id,t); }; ta.addEventListener('input',cont); cont(); }
+    var ta=box.querySelector('#redTx'); if(ta){ var cont=function(){ var t=ta.value, p=(t.trim().match(/\S+/g)||[]).length, l=Math.ceil(t.length/70); box.querySelector('#redCont').textContent=p+' palavras · cerca de '+l+' linhas de caderno'+(['fund1','fund2'].indexOf(nivelAluno(atual()))>=0?'':' (o ENEM pede de 7 a 30)'); a.tx=t; rascunho(r.id,t); }; ta.addEventListener('input',cont); cont(); }
   }
   function enviarRedacao(){
     var a=novAb; if(!a||a.ocupado) return; var tx=(a.tx||'').trim(); if(tx.length<200){ aviso('A redação está muito curta.'); return; }
@@ -11041,8 +11041,9 @@ if ('serviceWorker' in navigator) {
       var al=[].map.call(box.querySelectorAll('[data-gq="'+i+'"][data-c="alt"]'),function(x){ return x.value; }), ck=box.querySelector('input[name="giC'+i+'"]:checked');
       return {enunciado:en.value,alternativas:al,correta:ck?+ck.value:q.correta}; }); }
   // 06/12/2026: nível da turma (1º ao 5º ano, 6º ao 9º, médio, cursinho): ajusta o estilo das perguntas da IA (a função no Supabase usa a mesma regra)
+  function nivelAluno(m){ try{ var t=eqTurmas(m)[0]; var nv=nivelSerie(t); return nv; }catch(_){ return 'medio'; } }
   function nivelSerie(t){ var x=String([t&&t.nome,t&&t.curso].filter(Boolean).join(' · ')).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-    if(/pre-?(vestibular|enem)|cursinho|vestibular/.test(x)) return 'pre'; var n=Number((x.match(/(\d{1,2})\s*(?:o|º|°)?\s*ano/)||x.match(/(\d{1,2})/)||[])[1]);
+    if(/pre-?(vestibular|enem)|cursinho|vestibular/.test(x)) return 'pre'; var n=Number((x.match(/(\d{1,2})\s*(?:o|º|°)?\s*ano/)||x.match(/\b(\d{1,2})\b/)||[])[1]);
     if(/anos? iniciais/.test(x)) return 'fund1'; if(/anos? finais/.test(x)) return 'fund2'; if(/fundamental/.test(x)) return n>=1&&n<=5?'fund1':'fund2'; return 'medio'; }
   function desenharGinEdit(){ var a=novAb, m=atual(), tur=eqTurmas(m);
     var h='<div class="esccard">'+campo('Nome da gincana','<input id="giTit" maxlength="120" value="'+E(a.tit)+'">')
@@ -11792,8 +11793,8 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     ['tarefas e entregas','Tarefas enviadas às turmas, com quem já entregou e a nota dada.'],
     ['tarefas da escola','Tarefas e trabalhos enviados pelos professores, com prazo de entrega.'],
     ['material','Textos, links e arquivos enviados para a turma.'],
-    ['redacoes','Temas de redação. A IA corrige pelas 5 competências do ENEM e o professor confere.'],
-    ['redacao','Redação com correção pelas 5 competências do ENEM.'],
+    ['redacoes','Temas de redação. A IA corrige pelo ENEM (médio) ou por critérios simples (fundamental) e o professor confere.'],
+    ['redacao','Redação com correção da IA (ENEM no médio, critérios simples no fundamental).'],
     ['correcao de provas','Corrige a folha de respostas (gabarito) a partir de uma foto.'],
     ['aulas on-line','Aulas de recuperação, reforço e aulas virtuais publicadas para a turma.'],
     ['gincana','Competição de perguntas ao vivo: passa no telão da sala e os alunos respondem pelo celular.'],
@@ -11849,7 +11850,7 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     celenc:'Encerra a liberação do uso do app antes do tempo.',
     matnovo:'Envia material (arquivo, foto ou texto) para uma ou várias turmas.',
     tarefanova:'Cria uma tarefa com prazo para uma ou várias turmas; você vê quem entregou e dá a nota.',
-    rednova:'Propõe um tema de redação; a IA corrige pelas 5 competências do ENEM e você confere.',
+    rednova:'Propõe um tema de redação; a IA corrige pelo ENEM (médio) ou por critérios simples (fundamental) e você confere.',
     aulanova:'Publica uma aula on-line (recuperação, reforço ou virtual) para a turma.',
     gabnovo:'Corrige prova de múltipla escolha: você cadastra o gabarito, fotografa a folha de respostas de cada aluno e o app corrige e calcula a nota.',
     ginnova:'Gincana ao vivo: as perguntas passam no telão da sala e os alunos respondem pelo celular.',
