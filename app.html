@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v203', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v204', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10177,6 +10177,7 @@ if ('serviceWorker' in navigator) {
   }
 
   // ---------------- 6. LEITOR DE GABARITOS ----------------
+  (function(){ var st=document.createElement('style'); st.textContent='.escprova{margin-bottom:8px}.escprova>.escgrupo{width:100%;margin-bottom:4px}.escprovaac{justify-content:flex-end}'; document.head.appendChild(st); })();
   function gabaritosHTML(m,tid){
     var c=gabEsc[m.escola.id];
     if(!c){ gabEsc[m.escola.id]={carregando:true};
@@ -10186,7 +10187,7 @@ if ('serviceWorker' in navigator) {
     if(c.erro) return '<div class="escdim">⚠️ '+E(c.erro)+'</div>';
     var lst=tid?c.l.filter(function(g){ return String(g.turma_id)===String(tid); }):c.l;
     return '<button type="button" class="escbtn escadd" data-ea="gabnovo"'+(tid?' data-t="'+tid+'"':'')+'>＋ Nova prova (gabarito)</button>'+(lst.length?'<div class="escgrupos">'+lst.map(function(g){ var n=(g.folhas||[]).length, md=n?(g.folhas.reduce(function(s,f){ return s+(+f.nota); },0)/n).toFixed(1):'—';
-      return '<button type="button" class="escgrupo" data-ea="gababrir" data-id="'+g.id+'"><span class="escgi">🧮</span><span class="escgt"><b>'+E(g.titulo)+'</b><small>'+E(g.materia)+' · '+E(g.turma)+' · '+g.respostas.length+' questões · '+n+' de '+(g.alunos||[]).length+' corrigidas · média '+md+'</small></span><span class="escgq">'+hora(g.em)+'</span></button>'; }).join('')+'</div>':'<div class="escdim" style="padding:6px 2px">Nenhuma prova cadastrada.</div>');
+      return '<div class="escprova"><button type="button" class="escgrupo" data-ea="gababrir" data-id="'+g.id+'"><span class="escgi">🧮</span><span class="escgt"><b>'+E(g.titulo)+'</b><small>'+E(g.materia)+' · '+E(g.turma)+' · '+g.respostas.length+' questões · '+n+' de '+(g.alunos||[]).length+' corrigidas · média '+md+'</small></span><span class="escgq">'+hora(g.em)+'</span></button><div class="escacts escprovaac"><button type="button" class="escbtn2" data-ea="gabedit" data-id="'+g.id+'">✏️ Editar</button><button type="button" class="escbtn2" data-ea="gabexc" data-id="'+g.id+'">🗑 Excluir</button></div></div>'; }).join('')+'</div>':'<div class="escdim" style="padding:6px 2px">Nenhuma prova cadastrada.</div>');
   }
   function formGabarito(tid){
     var m=atual(), tur=eqTurmas(m);
@@ -10201,13 +10202,23 @@ if ('serviceWorker' in navigator) {
     ligar(d,function(){ function v(s){ return d.querySelector(s).value; }
       return rpc('gabarito_salvar',{p_escola:m.escola.id,p_turma:v('#gbT'),p_materia:v('#gbMat'),p_titulo:v('#gbTit'),p_respostas:v('#gbResp'),p_alternativas:+v('#gbAlt'),p_valor:+v('#gbVal')}).then(function(){ gabEsc={}; },function(e){ throw new Error(novErro(e)); }); });
   }
+  // 06/12/2026: editar prova (turma e matéria não mudam; notas já corrigidas são recalculadas)
+  function formEditarProva(id){ var g=gabarito(id); if(!g) return; var nc=(g.folhas||[]).length;
+    var d=janela('✏️ Editar prova','<p class="escdim" style="margin-top:0">'+E(g.materia)+' · '+E(g.turma)+(nc?' · <b>'+nc+' folhas já corrigidas</b>: as notas serão recalculadas.':'')+'</p>'
+      +campo('Nome da prova','<input id="geTit" maxlength="120" value="'+E(g.titulo)+'" autocomplete="off">')
+      +'<div class="escnotf">'+campo('Alternativas','<select id="geAlt">'+opts([['5','A a E'],['4','A a D']],String(g.alternativas||5))+'</select>')+campo('Vale','<input id="geVal" type="number" min="1" max="100" step="0.5" value="'+E(String(g.valor))+'">')+'</div>'
+      +campo('Respostas certas <small>(uma letra por questão, em ordem)</small>','<input id="geResp" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+E(g.respostas)+'">'),
+      '<button type="button" class="escbtn" data-ok>Salvar alterações</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(d,function(){ function v(s){ return d.querySelector(s).value; }
+      return rpc('gabarito_editar',{p_id:g.id,p_titulo:v('#geTit'),p_respostas:v('#geResp'),p_alternativas:+v('#geAlt'),p_valor:+v('#geVal')}).then(function(){ gabEsc={}; aviso('Prova alterada'); if(novAb&&novAb.tipo==='gab') sairChat(); },function(e){ throw new Error(novErro(e)); }); });
+  }
   function gabarito(id){ var m=atual(), c=m&&gabEsc[m.escola.id]; return c&&c.l?c.l.filter(function(g){ return String(g.id)===String(id); })[0]:null; }
   function abrirGabarito(id){ var g=gabarito(id); if(!g) return; pararTudo(); novAb={tipo:'gab',id:g.id}; desenharGabarito(); window.scrollTo({top:0}); }
   function desenharGabarito(){
     var g=gabarito(novAb.id); if(!g){ sairChat(); return; }
     var fol={}; (g.folhas||[]).forEach(function(f){ fol[f.aluno_id]=f; });
     var h='<div class="esccard"><p style="margin:0"><b>Gabarito:</b> <span class="escgab">'+g.respostas.replace(/(.{5})/g,'$1 ')+'</span> · '+g.respostas.length+' questões · vale '+g.valor+'</p>'
-      +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn2" data-ea="gabfolha">🖨 Imprimir folhas de resposta</button><button type="button" class="escbtn2" data-ea="gabcsv">⬇ Planilha das notas</button><button type="button" class="escbtn2" data-ea="gabapagar">🗑 Apagar prova</button>'+((atual()||{}).papel==='coordenacao'?'<button type="button" class="escbtn2" data-ea="gablog">📋 Registro das fotos (quem guardou e apagou)</button>':'')+'</div>'
+      +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn2" data-ea="gabfolha">🖨 Imprimir folhas de resposta</button><button type="button" class="escbtn2" data-ea="gabcsv">⬇ Planilha das notas</button><button type="button" class="escbtn2" data-ea="gabedit" data-id="'+g.id+'">✏️ Editar prova</button><button type="button" class="escbtn2" data-ea="gabapagar">🗑 Excluir prova</button>'+((atual()||{}).papel==='coordenacao'?'<button type="button" class="escbtn2" data-ea="gablog">📋 Registro das fotos (quem guardou e apagou)</button>':'')+'</div>'
       +'<p class="escdim" style="font-size:.8rem;margin:8px 0 0">Para cada aluno: tire a foto da folha (a IA lê as marcações) ou digite as letras. Confira antes de salvar. As notas não viram nota oficial sozinhas: lance em 📝 Lançar notas.</p></div>';
     h+='<div class="esccard">'+(g.alunos||[]).map(function(a){ var f=fol[a.id];
       return '<div class="escent"><div><b>'+E(a.nome)+'</b> '+(f?'<span class="escok">✔ '+f.acertos+'/'+g.respostas.length+' · nota '+f.nota+'</span>'+(f.lida_ia?' <span class="escdim">· lida pela IA</span>':''):'<span class="escdim">não corrigida</span>')+'</div>'
@@ -10324,7 +10335,7 @@ if ('serviceWorker' in navigator) {
           d.querySelector('[data-pdf]').addEventListener('click',function(){ var w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); } else aviso('O navegador bloqueou a janela. Permita pop-ups e toque de novo.'); }); }); },
       function(e){ ok.disabled=false; pr.textContent=''; aviso(novErro(e)); }); }); }
   function gabLog(){ var m=atual(); rpc('folhas_log_lista',{p_escola:m.escola.id,p_dias:365}).then(function(l){ l=l||[];
-      var d=janela('📋 Registro das fotos das provas',l.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Quando</th><th>O que</th><th>Aluno</th><th>Prova</th><th>Quem</th><th>Motivo</th></tr></thead><tbody>'+l.map(function(x){ return '<tr><td>'+E(dataHora(x.em))+'</td><td>'+(x.acao==='apagou'?'🗑 apagou foto':(x.acao==='dossie'?'📦 gerou dossiê':'💾 guardou foto'))+'</td><td>'+E(x.aluno||'')+'</td><td>'+E(x.prova||'')+'</td><td>'+E(x.por||'')+'</td><td>'+E(x.motivo||'')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="escvazio">Nenhuma foto guardada ou apagada nos últimos 12 meses.</div>','<button type="button" class="escbtn" data-x>Fechar</button>');
+      var d=janela('📋 Registro das fotos das provas',l.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Quando</th><th>O que</th><th>Aluno</th><th>Prova</th><th>Quem</th><th>Motivo</th></tr></thead><tbody>'+l.map(function(x){ return '<tr><td>'+E(dataHora(x.em))+'</td><td>'+(x.acao==='apagou'?'🗑 apagou foto':(x.acao==='dossie'?'📦 gerou dossiê':(x.acao==='editou'?'✏️ editou a prova':(x.acao==='excluiu'?'🗑 excluiu a prova':'💾 guardou foto'))))+'</td><td>'+E(x.aluno||'')+'</td><td>'+E(x.prova||'')+'</td><td>'+E(x.por||'')+'</td><td>'+E(x.motivo||'')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="escvazio">Nenhuma foto guardada ou apagada nos últimos 12 meses.</div>','<button type="button" class="escbtn" data-x>Fechar</button>');
       d.querySelector('.escmbox').classList.add('escmlarga'); d.querySelector('[data-x]').addEventListener('click',fechar); },function(e){ aviso(novErro(e)); }); }
   function gabFolhas(){ var g=gabarito(novAb.id); if(!g) return;
     var L='ABCDE'.slice(0,g.alternativas||5), n=g.respostas.length;
@@ -10432,7 +10443,10 @@ if ('serviceWorker' in navigator) {
     if(a==='gablog'){ gabLog(); return true; }
     if(a==='gabfolha'){ gabFolhas(); return true; }
     if(a==='gabcsv'){ gabCSV(); return true; }
-    if(a==='gabapagar'){ if(!confirm('Apagar esta prova e todas as correções dela?')) return true; rpc('gabarito_apagar',{p_id:novAb.id}).then(function(){ gabEsc={}; aviso('Prova apagada'); sairChat(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='gabedit'){ formEditarProva(id); return true; }
+    if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
+      if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
+      rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
     if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs')){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
