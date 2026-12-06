@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v198', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v199', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7929,7 +7929,7 @@ if ('serviceWorker' in navigator) {
     var ms=matsDe(m).slice().sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); }), selM=matPre(m);
     if(ms.length>1) chips+='<div class="escchips" style="margin:6px 0"><span class="escdim" style="align-self:center">Matéria:</span><button type="button" class="'+(selM?'':'on')+'" data-ea="atalhomat" data-t="">Todas</button>'+ms.map(function(x){ return '<button type="button" class="'+(x===selM?'on':'')+'" data-ea="atalhomat" data-t="'+E(x)+'" title="Já vem preenchida em Enviar material, Chamada, Notas e Diário">📖 '+E(x)+'</button>'; }).join('')+'</div>';
     var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material para esta turma</button><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Fazer chamada</button><button type="button" class="escbtn2" data-ea="notas" data-t="'+sel+'">📝 Lançar notas</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>');
-    return (semTitulo?'':'<h2 class="esch2">⚡ Atalhos do dia</h2>')+'<div class="esccard"><p class="escdim" style="margin:0 0 6px">Escolha a turma e use os botões direto daqui, igual ao quadro de dentro de cada turma. Em <b>🌐 Todas as turmas</b>, <b>Enviar material</b> e <b>Nova tarefa</b> já vão para todas; os outros botões perguntam de qual turma.</p>'+chips+board+'</div>'; }
+    return (semTitulo?'':'<h2 class="esch2">⚡ Atalhos do dia</h2>')+'<div class="esccard escquadro"><p class="escdim" style="margin:0 0 6px">Escolha a turma e use os botões direto daqui, igual ao quadro de dentro de cada turma. Em <b>🌐 Todas as turmas</b>, <b>Enviar material</b> e <b>Nova tarefa</b> já vão para todas; os outros botões perguntam de qual turma.</p>'+chips+board+'</div>'; }
   // 06/12/2026: no quadro "Todas as turmas", botão que só vale para uma turma pergunta qual turma e então faz o mesmo que o quadro da turma
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button[data-ea][data-t="*"]'); if(!b) return;
     var ea=b.getAttribute('data-ea'); if(ea==='matnovo'||ea==='tarefanova'||ea==='atalhoturma') return;
@@ -11022,8 +11022,8 @@ if ('serviceWorker' in navigator) {
   function extClique(a,b,id,m){
     if(ginClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
-    if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); return true; }
-    if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); return true; }
+    if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
+    if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='vertudo'){ foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,0); return true; }
     // 05/12/2026: professor volta para as turmas dele (não para a escola toda)
     if(a==='verturmas'){ foco='p:📚 Minhas|p:📚 1|p:📚 2|p:📚 3'; desenhar(); window.scrollTo(0,0); return true; }
