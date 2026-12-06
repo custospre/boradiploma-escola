@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v191', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v192', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10192,19 +10192,19 @@ if ('serviceWorker' in navigator) {
     var g=gabarito(novAb.id); if(!g){ sairChat(); return; }
     var fol={}; (g.folhas||[]).forEach(function(f){ fol[f.aluno_id]=f; });
     var h='<div class="esccard"><p style="margin:0"><b>Gabarito:</b> <span class="escgab">'+g.respostas.replace(/(.{5})/g,'$1 ')+'</span> · '+g.respostas.length+' questões · vale '+g.valor+'</p>'
-      +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn2" data-ea="gabfolha">🖨 Imprimir folhas de resposta</button><button type="button" class="escbtn2" data-ea="gabcsv">⬇ Planilha das notas</button><button type="button" class="escbtn2" data-ea="gabapagar">🗑 Apagar prova</button></div>'
+      +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn2" data-ea="gabfolha">🖨 Imprimir folhas de resposta</button><button type="button" class="escbtn2" data-ea="gabcsv">⬇ Planilha das notas</button><button type="button" class="escbtn2" data-ea="gabapagar">🗑 Apagar prova</button>'+((atual()||{}).papel==='coordenacao'?'<button type="button" class="escbtn2" data-ea="gablog">📋 Registro das fotos (quem guardou e apagou)</button>':'')+'</div>'
       +'<p class="escdim" style="font-size:.8rem;margin:8px 0 0">Para cada aluno: tire a foto da folha (a IA lê as marcações) ou digite as letras. Confira antes de salvar. As notas não viram nota oficial sozinhas: lance em 📝 Lançar notas.</p></div>';
     h+='<div class="esccard">'+(g.alunos||[]).map(function(a){ var f=fol[a.id];
       return '<div class="escent"><div><b>'+E(a.nome)+'</b> '+(f?'<span class="escok">✔ '+f.acertos+'/'+g.respostas.length+' · nota '+f.nota+'</span>'+(f.lida_ia?' <span class="escdim">· lida pela IA</span>':''):'<span class="escdim">não corrigida</span>')+'</div>'
         +(f?'<div class="escgab">'+f.respostas.split('').map(function(l,i){ return '<i class="'+(l===g.respostas[i]?'ok':'er')+'" title="Questão '+(i+1)+(l===g.respostas[i]?'':' · certa: '+g.respostas[i])+'">'+l+'</i>'; }).join('')+'</div>':'')
-        +'<div class="escacts"><label class="escbtn2">📷 Foto da folha<input type="file" accept="image/*" capture="environment" hidden data-gfoto="'+a.id+'"></label><button type="button" class="escbtn2" data-ea="gabdig" data-id="'+a.id+'">⌨️ Digitar</button></div></div>'; }).join('')+'</div>';
+        +'<div class="escacts"><label class="escbtn2">📷 Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-gfoto="'+a.id+'"></label><label class="escbtn2">🖼 Escolher da galeria<input type="file" accept="image/*" hidden data-gfoto="'+a.id+'"></label><button type="button" class="escbtn2" data-ea="gabdig" data-id="'+a.id+'">⌨️ Digitar</button>'+(f&&f.foto?'<button type="button" class="escbtn2" data-ea="gabver" data-id="'+a.id+'">🔍 Ver folha</button>':'')+'</div></div>'; }).join('')+'</div>';
     box.innerHTML=telaNova('🧮 '+E(g.titulo),E(g.materia)+' · '+E(g.turma),h);
   }
   function fotoDataURL(f){ return new Promise(function(ok,no){ var img=new Image(), u=URL.createObjectURL(f);
     img.onload=function(){ var k=Math.min(1,1800/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg',0.85)); };
     img.onerror=function(){ URL.revokeObjectURL(u); no(new Error('Não consegui abrir a foto.')); }; img.src=u; }); }
-  function gabConferir(g,aluno,resp,ia){
+  function gabConferir(g,aluno,resp,ia,blob){
     var a=(g.alunos||[]).filter(function(x){ return x.id===aluno; })[0]||{nome:''};
     var d=janela('🧮 '+E(a.nome),(ia?'<p class="escdim" style="margin-top:0">A IA leu a folha. Confira cada questão e corrija se precisar ( - = em branco, * = mais de uma marcada).</p>':'<p class="escdim" style="margin-top:0">Digite a letra que o aluno marcou em cada questão ( - = em branco).</p>')
       +'<div class="escgabin">'+g.respostas.split('').map(function(c,i){ return '<label><small>'+(i+1)+'</small><input maxlength="1" data-q="'+i+'" value="'+E((resp||'')[i]||'')+'" autocomplete="off" autocapitalize="characters"></label>'; }).join('')+'</div><div id="gbRes" class="escdim"></div>',
@@ -10216,13 +10216,36 @@ if ('serviceWorker' in navigator) {
     [].forEach.call(ins,function(x,i){ x.addEventListener('input',function(){ conta(); if(x.value&&ins[i+1]) ins[i+1].focus(); }); }); conta();
     ligar(d,function(){ var r=[].map.call(ins,function(x){ return x.value.toUpperCase()||'-'; }).join('');
       var esc0=atual().escola.id;
-      return rpc('gabarito_folha_salvar',{p_gabarito:g.id,p_aluno:aluno,p_respostas:r,p_lida_ia:!!ia}).then(function(){ return rpc('gabaritos_lista',{p_escola:esc0}); },function(e){ throw new Error(novErro(e)); })
+      return rpc('gabarito_folha_salvar',{p_gabarito:g.id,p_aluno:aluno,p_respostas:r,p_lida_ia:!!ia}).then(function(){ return blob?gabGuardaFoto(g,aluno,blob,esc0):null; },function(e){ throw new Error(novErro(e)); }).then(function(){ return rpc('gabaritos_lista',{p_escola:esc0}); })
         .then(function(l){ gabEsc[esc0]={l:l||[]}; if(novAb&&novAb.tipo==='gab') desenharGabarito(); }); });
   }
   function gabFoto(inp){ var g=gabarito(novAb&&novAb.id), aluno=inp.getAttribute('data-gfoto'), f=inp.files&&inp.files[0]; inp.value=''; if(!g||!f) return;
     aviso('📷 Lendo a folha… (até 30 segundos)');
+    var reduzida=null; fotoBlobReduzida(f).then(function(b){ reduzida=b; },function(){ reduzida=null; });
     fotoDataURL(f).then(function(url){ return invocar('ia-escola-extra',{tipo:'gabarito',gabarito:g.id,foto:url}); })
-      .then(function(r){ if(r&&r.legivel===false) aviso('A IA não conseguiu ler bem a foto. Confira com atenção ou tire outra.'); gabConferir(g,aluno,r.respostas,true); },function(e){ aviso(novErro(e)); }); }
+      .then(function(r){ if(r&&r.legivel===false) aviso('A IA não conseguiu ler bem a foto. Confira com atenção ou tire outra.'); gabConferir(g,aluno,r.respostas,true,reduzida); },function(e){ aviso(novErro(e)); }); }
+  // 06/12/2026: a foto da folha fica guardada (reduzida) enquanto o aluno estiver na escola; só a coordenação apaga, com motivo e registro
+  function fotoBlobReduzida(f){ return new Promise(function(ok,no){ var img=new Image(), u=URL.createObjectURL(f);
+    img.onload=function(){ var k=Math.min(1,1400/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(function(b){ b?ok(b):no(new Error('sem imagem')); },'image/jpeg',0.72); };
+    img.onerror=function(){ URL.revokeObjectURL(u); no(new Error('foto')); }; img.src=u; }); }
+  function gabGuardaFoto(g,aluno,blob,esc0){ var path=esc0+'/'+g.turma_id+'/'+g.id+'/'+aluno+'.jpg';
+    return window.bdSb.storage.from('escola-provas').upload(path,blob,{contentType:'image/jpeg',upsert:true}).then(function(r){ if(r&&r.error) throw new Error(r.error.message); return rpc('gabarito_folha_foto',{p_gabarito:g.id,p_aluno:aluno,p_path:path}); })
+      .catch(function(e){ aviso('A correção foi salva, mas não consegui guardar a foto: '+(e&&e.message||e)); }); }
+  function gabVerFolha(g,aluno){ var a=(g.alunos||[]).filter(function(x){ return x.id===aluno; })[0]||{nome:''}, f=(g.folhas||[]).filter(function(z){ return z.aluno_id===aluno; })[0]; if(!f||!f.foto){ aviso('Esta folha não tem foto guardada.'); return; }
+    var coord=(atual()||{}).papel==='coordenacao';
+    var d=janela('🔍 Folha de '+E(a.nome),'<p class="escdim" style="margin:0 0 8px">'+E(g.titulo)+' · '+f.acertos+'/'+g.respostas.length+' · nota '+nf(f.nota)+'</p><div id="gvImg" class="escdim">Carregando a foto…</div>'
+      +(coord?'<p class="escdim" style="font-size:.8rem;margin:10px 0 0">Só a coordenação apaga a foto. Fica registrado quem apagou, quando e o motivo.</p>':''),
+      (coord?'<button type="button" class="escbtn2" data-gvapagar>🗑 Apagar foto</button>':'')+'<button type="button" class="escbtn" data-x>Fechar</button>');
+    d.querySelector('.escmbox').classList.add('escmlarga');
+    d.querySelector('[data-x]').addEventListener('click',fechar);
+    window.bdSb.storage.from('escola-provas').createSignedUrl(f.foto,600).then(function(r){ var el=d.querySelector('#gvImg'); if(!el) return; if(r&&r.data&&r.data.signedUrl) el.innerHTML='<img src="'+r.data.signedUrl+'" alt="Folha de '+E(a.nome)+'" style="max-width:100%;border-radius:10px;border:1px solid var(--line)">'; else el.textContent='Não consegui abrir a foto.'; });
+    var ap=d.querySelector('[data-gvapagar]'); if(ap) ap.addEventListener('click',function(){
+      var mot=prompt('Apagar a foto da folha de '+a.nome+'?\nEsta ação não tem volta e fica registrada com o seu nome.\n\nEscreva o motivo (obrigatório):'); if(mot===null) return; mot=mot.trim(); if(!mot){ aviso('Escreva o motivo para apagar.'); return; }
+      rpc('gabarito_folha_foto_apagar',{p_gabarito:g.id,p_aluno:aluno,p_motivo:mot}).then(function(path){ return window.bdSb.storage.from('escola-provas').remove([path]); }).then(function(){ fechar(); aviso('Foto apagada e registrada.'); var esc0=atual().escola.id; return rpc('gabaritos_lista',{p_escola:esc0}).then(function(l){ gabEsc[esc0]={l:l||[]}; if(novAb&&novAb.tipo==='gab') desenharGabarito(); }); },function(e){ aviso(novErro(e)); }); }); }
+  function gabLog(){ var m=atual(); rpc('folhas_log_lista',{p_escola:m.escola.id,p_dias:365}).then(function(l){ l=l||[];
+      var d=janela('📋 Registro das fotos das provas',l.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Quando</th><th>O que</th><th>Aluno</th><th>Prova</th><th>Quem</th><th>Motivo</th></tr></thead><tbody>'+l.map(function(x){ return '<tr><td>'+E(dataHora(x.em))+'</td><td>'+(x.acao==='apagou'?'🗑 apagou':'💾 guardou')+'</td><td>'+E(x.aluno||'')+'</td><td>'+E(x.prova||'')+'</td><td>'+E(x.por||'')+'</td><td>'+E(x.motivo||'')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="escvazio">Nenhuma foto guardada ou apagada nos últimos 12 meses.</div>','<button type="button" class="escbtn" data-x>Fechar</button>');
+      d.querySelector('.escmbox').classList.add('escmlarga'); d.querySelector('[data-x]').addEventListener('click',fechar); },function(e){ aviso(novErro(e)); }); }
   function gabFolhas(){ var g=gabarito(novAb.id); if(!g) return;
     var L='ABCDE'.slice(0,g.alternativas||5), n=g.respostas.length;
     var q=''; for(var i=0;i<n;i++) q+='<div class="q"><b>'+(i+1)+'</b>'+L.split('').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div>';
@@ -10318,6 +10341,8 @@ if ('serviceWorker' in navigator) {
     if(a==='gabnovo'){ formGabarito(b.getAttribute('data-t')); return true; }
     if(a==='gababrir'){ abrirGabarito(id); return true; }
     if(a==='gabdig'){ var g=gabarito(novAb&&novAb.id); if(g){ var f=(g.folhas||[]).filter(function(z){ return z.aluno_id===id; })[0]; gabConferir(g,id,f?f.respostas:'',false); } return true; }
+    if(a==='gabver'){ var gv=gabarito(novAb&&novAb.id); if(gv) gabVerFolha(gv,id); return true; }
+    if(a==='gablog'){ gabLog(); return true; }
     if(a==='gabfolha'){ gabFolhas(); return true; }
     if(a==='gabcsv'){ gabCSV(); return true; }
     if(a==='gabapagar'){ if(!confirm('Apagar esta prova e todas as correções dela?')) return true; rpc('gabarito_apagar',{p_id:novAb.id}).then(function(){ gabEsc={}; aviso('Prova apagada'); sairChat(); },function(e){ aviso(novErro(e)); }); return true; }
