@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v186', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v187', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9383,13 +9383,13 @@ if ('serviceWorker' in navigator) {
   function soProf(m){ return !!(m&&m.papel==='professor'&&matsDe(m).length); }   // 06/12: no Acesso Professor só aparecem as matérias do próprio professor (a coordenação vê todas)
   function campoMateria(id,a,d,m){ var mats=matsDe(m);
     if(a.prof&&mats.length===1) return '<input id="'+id+'" value="'+E(mats[0])+'" readonly>';
-    if(a.prof&&mats.length>1) return '<select id="'+id+'" data-ordem="fixa">'+mats.map(function(x){ return '<option'+(x===a.materia?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'</select>';
+    if(a.prof&&mats.length>1) return '<select id="'+id+'" data-ordem="fixa">'+(a.materia?'':'<option value="" selected>— Escolha a matéria —</option>')+mats.map(function(x){ return '<option'+(x===a.materia?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'</select>';
     var lst=mats.slice(); ((d&&d.materias)||[]).forEach(function(x){ if(lst.indexOf(x)<0) lst.push(x); }); if(a.materia&&lst.indexOf(a.materia)<0) lst.push(a.materia);
     lst.sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); });
     return '<select id="'+id+'" data-ordem="fixa">'+(a.materia?'':'<option value="">Escolha a matéria</option>')+lst.map(function(x){ return '<option'+(x===a.materia?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'<option value="__outra">＋ Outra matéria…</option></select>'; }
   function abrirNotas(tid){
     var m=atual(), t=(m.turmas||[]).filter(function(x){ return x.id===tid; })[0]; if(!t) return;
-    pararTudo(); notasAb={t:t,materia:m.papel==='professor'?(matPre(m)||matsDe(m)[0]||''):'',aval:'1º Bimestre',max:10,d:null,prof:soProf(m)};
+    pararTudo(); notasAb={t:t,materia:m.papel==='professor'?(matsDe(m).length===1?matsDe(m)[0]:''):'',aval:'1º Bimestre',max:10,d:null,prof:soProf(m)};
     desenharNotas(); buscarNotas(); window.scrollTo({top:0});
   }
   function buscarNotas(){
@@ -9404,7 +9404,7 @@ if ('serviceWorker' in navigator) {
     h+='<div class="escnotf">'+campo('Matéria',campoMateria('ntMat',a,d,atual()))
       +campo('Avaliação','<input id="ntAv" list="ntAvs" value="'+E(a.aval)+'" autocomplete="off"><datalist id="ntAvs">'+avs.map(function(x){ return '<option value="'+E(x)+'">'; }).join('')+'</datalist>')
       +campo('Nota máxima','<input id="ntMax" type="number" min="1" max="1000" step="0.5" value="'+a.max+'">')+'</div>';
-    if(!a.materia) h+='<div class="escvazio">Escreva a matéria e toque fora do campo.</div>';
+    if(!a.materia) h+='<div class="escvazio">⚠️ Escolha a matéria acima antes de lançar as notas. Assim as notas não vão para a matéria errada.</div>';
     else if(!d) h+='<div class="escvazio">Carregando…</div>';
     else if(d.erro) h+='<div class="escvazio">⚠️ '+E(d.erro)+'</div>';
     else {
