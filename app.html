@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v202', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v203', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10422,9 +10422,9 @@ if ('serviceWorker' in navigator) {
     if(a.indexOf('painel')===0){ var pp=a.slice(6), pt2=b.getAttribute('data-t'), tk1='tu_'+pt2, td2=document.querySelector('details[data-tk="'+tk1+'"]'); if(!td2) return true;
       aberto[tk1]=true; td2.open=true; var ps=[].slice.call(td2.querySelectorAll('.esctpan')), alvo=ps.filter(function(x){ return x.getAttribute('data-p')===pp; })[0], ja=alvo&&!alvo.hidden;
       ps.forEach(function(x){ x.hidden=true; }); aberto[tk1+'_pn']='';
-      if(alvo&&!ja){ alvo.hidden=false; aberto[tk1+'_pn']=pp; alvo.scrollIntoView({behavior:'smooth',block:'start'}); } return true; }
+      if(alvo&&!ja){ alvo.hidden=false; aberto[tk1+'_pn']=pp; } return true; }
     if(a==='provasturma'){ var pt=b.getAttribute('data-t'), tk0='tu_'+pt, pd=document.querySelector('details[data-tk="'+tk0+'_pv"]'), td=document.querySelector('details[data-tk="'+tk0+'"]');
-      if(pd){ aberto[tk0]=true; aberto[tk0+'_pv']=true; if(td) td.open=true; pd.open=true; pd.scrollIntoView({behavior:'smooth',block:'start'}); } return true; }
+      if(pd){ aberto[tk0]=true; aberto[tk0+'_pv']=true; if(td) td.open=true; pd.open=true; } return true; }
     if(a==='gababrir'){ abrirGabarito(id); return true; }
     if(a==='gabdig'){ var g=gabarito(novAb&&novAb.id); if(g){ var f=(g.folhas||[]).filter(function(z){ return z.aluno_id===id; })[0]; gabConferir(g,id,f?f.respostas:'',false); } return true; }
     if(a==='dossie'){ dossieAbrir(id); return true; }
@@ -11901,8 +11901,8 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
   document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest||t.closest('.escmodal,input,select,textarea,a[href]')) return;
     var it=t.closest('button,summary,.escficn,[data-ea]'); if(!it) return;
     var sec=it.closest('.escsec'); var gh=sec&&sec.querySelector(':scope>.escgh'); if(!gh||gh.getAttribute('data-k')!=='sf_Minhasturmas'||gh===it) return;
-    if(it.tagName==='SUMMARY'||/^painel/.test(it.getAttribute('data-ea')||'')) return;   // sanfonas: o aoTopo geral cuida; painéis: rolam sozinhos
-    var alvo=it.closest('.escquadro,details.escturma,.esccard')||it; setTimeout(function(){ aoTopo(alvo); },160); });
+    if(it.tagName==='SUMMARY') return;   // sanfonas: o aoTopo geral cuida
+    setTimeout(function(){ aoTopo(it); },160); });   // o item tocado vai para o topo e continua aparecendo
   // o espaço extra some quando o usuário sobe e ele fica fora da tela
   window.addEventListener('scroll',function(){ if(esp&&esp.offsetHeight&&esp.getBoundingClientRect().top>window.innerHeight+40) esp.style.height='0px'; },{passive:true});
   document.addEventListener('click',function(e){
