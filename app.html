@@ -11023,10 +11023,10 @@ if ('serviceWorker' in navigator) {
 
   // ----- montar a gincana (professor/coordenação) -----
   function ginEditar(g,tid){ var m=atual(); pararTudo();
-    novAb={tipo:'ginedit',id:g?g.id:null,tit:g?g.titulo:'Gincana Rumo ao Diploma',turmas:g?(g.turma_ids||[]):(tid?[tid]:[]),tempo:g?g.tempo:45,area:'',tema:'',qtd:10,q:g?JSON.parse(JSON.stringify(g.questoes||[])):[]};
+    novAb={tipo:'ginedit',id:g?g.id:null,tit:g?g.titulo:'Gincana Rumo ao Diploma',turmas:g?(g.turma_ids||[]):(tid?[tid]:[]),tempo:g?g.tempo:45,area:'',tema:'',qtd:10,matC:'',per:30,qtdC:10,q:g?JSON.parse(JSON.stringify(g.questoes||[])):[]};
     desenharGinEdit(); window.scrollTo({top:0}); }
   function ginLeForm(){ var a=novAb; if(!a||a.tipo!=='ginedit') return; var v=function(s){ var e=box.querySelector(s); return e?e.value:null; };
-    if(v('#giTit')!=null) a.tit=v('#giTit'); if(v('#giTempo')!=null) a.tempo=+v('#giTempo'); if(v('#giArea')!=null) a.area=v('#giArea'); if(v('#giTema')!=null) a.tema=v('#giTema'); if(v('#giQtd')!=null) a.qtd=+v('#giQtd');
+    if(v('#giTit')!=null) a.tit=v('#giTit'); if(v('#giTempo')!=null) a.tempo=+v('#giTempo'); if(v('#giArea')!=null) a.area=v('#giArea'); if(v('#giTema')!=null) a.tema=v('#giTema'); if(v('#giQtd')!=null) a.qtd=+v('#giQtd'); if(v('#giMatC')!=null) a.matC=v('#giMatC'); if(v('#giPer')!=null) a.per=+v('#giPer'); if(v('#giQtdC')!=null) a.qtdC=+v('#giQtdC');
     a.turmas=[].map.call(box.querySelectorAll('.giT:checked'),function(c){ return c.value; });
     a.q=a.q.map(function(q,i){ var en=box.querySelector('[data-gq="'+i+'"][data-c="en"]'); if(!en) return q;
       var al=[].map.call(box.querySelectorAll('[data-gq="'+i+'"][data-c="alt"]'),function(x){ return x.value; }), ck=box.querySelector('input[name="giC'+i+'"]:checked');
@@ -11037,7 +11037,12 @@ if ('serviceWorker' in navigator) {
       +'<div class="escnotf">'+campo('Tempo por pergunta','<select id="giTempo">'+opts([['20','20 s'],['30','30 s'],['45','45 s'],['60','1 min'],['90','1 min 30 s']],String(a.tempo))+'</select>')+'</div></div>'
       +'<div class="esccard"><h3>✨ Criar perguntas no estilo ENEM com a IA</h3><div class="escnotf">'+campo('Área','<select id="giArea">'+opts(AREAS,a.area)+'</select>')+campo('Quantas','<select id="giQtd">'+opts([['5','5'],['10','10'],['15','15'],['20','20']],String(a.qtd))+'</select>')+'</div>'
       +campo('Conteúdo <small>(o que deve cair; ex.: funções do 1º grau, Revolução Industrial, ecologia)</small>','<textarea id="giTema" rows="2" maxlength="600">'+E(a.tema)+'</textarea>')
-      +'<button type="button" class="escbtn" data-ea="gingerar"'+(a.gerando?' disabled':'')+'>'+(a.gerando?'⏳ Criando as perguntas…':'✨ Gerar perguntas')+'</button> <span class="escdim" style="font-size:.8rem">As novas entram no fim da lista. Revise antes de usar: a IA pode errar.</span></div>';
+      +'<button type="button" class="escbtn" data-ea="gingerar"'+(a.gerando?' disabled':'')+'>'+(a.gerando?'⏳ Criando as perguntas…':'✨ Gerar perguntas')+'</button> <span class="escdim" style="font-size:.8rem">As novas entram no fim da lista. Revise antes de usar: a IA pode errar.</span></div>'
+      +'<div class="esccard"><h3>📚 Perguntas do que foi dado em aula</h3><p class="escdim" style="margin:0 0 8px">A IA usa só o conteúdo que o professor registrou no <b>Diário da turma</b> naquela matéria e período. Assim a gincana cobra o que os alunos realmente viram.</p>'
+      +'<div class="escnotf">'+campo('Matéria','<select id="giMatC" data-ordem="fixa">'+(a.matC?'':'<option value="">Escolha a matéria</option>')+ginMats(m,a.matC).map(function(x){ return '<option'+(x===a.matC?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'</select>')
+      +campo('Período do conteúdo','<select id="giPer">'+opts([['14','Últimas 2 semanas'],['30','Último mês'],['60','Últimos 2 meses'],['120','Últimos 4 meses']],String(a.per||30))+'</select>')
+      +campo('Quantas','<select id="giQtdC">'+opts([['5','5'],['10','10'],['15','15'],['20','20']],String(a.qtdC||10))+'</select>')+'</div>'
+      +'<button type="button" class="escbtn" data-ea="gingerardado"'+(a.gerando?' disabled':'')+'>'+(a.gerando?'⏳ Criando as perguntas…':'📚 Gerar do conteúdo dado')+'</button> <span class="escdim" style="font-size:.8rem">Entram no fim da lista. Revise antes de usar.</span></div>';
     h+='<h2 class="esch2">Perguntas ('+a.q.length+')</h2>'+a.q.map(function(q,i){ var al=(q.alternativas||[]).slice(); while(al.length<5) al.push('');
       return '<div class="esccard ginq"><div class="ginqh"><b>'+(i+1)+'.</b><button type="button" class="escib" data-ea="ginqdel" data-i="'+i+'" title="Tirar">🗑</button></div>'
         +'<textarea rows="3" data-gq="'+i+'" data-c="en" maxlength="1500" placeholder="Texto-base e comando da questão">'+E(q.enunciado||'')+'</textarea>'
@@ -11045,6 +11050,22 @@ if ('serviceWorker' in navigator) {
       +'<button type="button" class="escbtn2" data-ea="ginqadd">＋ Pergunta escrita à mão</button>'
       +'<div class="escacts" style="margin-top:12px"><button type="button" class="escbtn" data-ea="ginsalvar">💾 Salvar gincana</button>'+(a.id?'<button type="button" class="escbtn2" data-ea="ginapagar">🗑 Apagar</button>':'')+'</div>';
     box.innerHTML=telaNova('🏆 Gincana Rumo ao Diploma',a.id?'editar':'nova',h); }
+  function ginMats(m,atualM){ var l=[]; function poe(x){ x=String(x||'').trim(); if(x&&l.indexOf(x)<0) l.push(x); }
+    if(soProf(m)) matsDe(m).forEach(poe); else (m.membros||[]).forEach(function(x){ if(x&&x.papel==='professor') String(x.materia||'').split(',').forEach(poe); });
+    poe(atualM); return l.sort(function(p,q){ return p.localeCompare(q,'pt',{sensitivity:'base'}); }); }
+  // 06/12/2026: perguntas da gincana a partir do conteúdo que o professor registrou no Diário (o que realmente foi dado)
+  function ginGerarDado(){ ginLeForm(); var a=novAb, m=atual(); if(!a.turmas.length){ aviso('Marque a turma.'); return; } if(!a.matC){ aviso('Escolha a matéria.'); return; }
+    var c=new Date(); c.setDate(c.getDate()-(+a.per||30)); var cs=c.getFullYear()+'-'+('0'+(c.getMonth()+1)).slice(-2)+'-'+('0'+c.getDate()).slice(-2);
+    var t=turma(a.turmas[0])||eqTurmas(m).filter(function(x){ return x.id===a.turmas[0]; })[0]||{};
+    a.gerando=true; desenharGinEdit();
+    Promise.all(a.turmas.map(function(tid){ return rpc('diario_lista',{p_turma:tid,p_materia:a.matC,p_limite:200}).catch(function(){ return []; }); })).then(function(ls){
+      var vistos={}, it=[]; ls.forEach(function(l){ (l||[]).forEach(function(d){ var k=String(d.conteudo||'').trim(); if(k&&(!d.data||String(d.data).slice(0,10)>=cs)&&!vistos[k]){ vistos[k]=1; it.push({data:String(d.data||'').slice(0,10),txt:k}); } }); });
+      it.sort(function(x,y){ return x.data<y.data?1:-1; });   // mais recentes primeiro (a IA lê no máximo 600 caracteres)
+      if(!it.length){ a.gerando=false; if(novAb===a) desenharGinEdit(); aviso('Não há conteúdo registrado no Diário de '+a.matC+' neste período. Registre o que foi dado no Diário da turma.'); return; }
+      var txt='', usados=0; it.forEach(function(x){ var p=(x.data?dmY(x.data)+': ':'')+x.txt.replace(/\s+/g,' '); if(txt.length+p.length+3<=500){ txt+=(txt?' | ':'')+p; usados++; } else if(!txt){ txt=p.slice(0,500); usados=1; } }); it=it.slice(0,Math.max(1,usados));
+      return invocar('ia-escola-extra',{tipo:'gincana',escola:m.escola.id,area:'',tema:'Use SOMENTE este conteúdo, realmente dado em aula de '+a.matC+': '+txt,quantidade:a.qtdC||10,serie:[t.nome,t.curso].filter(Boolean).join(' · ')})
+        .then(function(d){ a.gerando=false; if(novAb!==a) return; var q=(d&&d.questoes)||[]; a.q=a.q.concat(q); desenharGinEdit(); aviso('📚 '+q.length+' perguntas do conteúdo dado ('+it.length+' registro'+(it.length===1?'':'s')+' do Diário) · revise antes de usar'); }); })
+    .catch(function(e){ a.gerando=false; if(novAb===a) desenharGinEdit(); aviso(novErro(e)); }); }
   function ginGerar(){ ginLeForm(); var a=novAb, m=atual(); if(!a.turmas.length){ aviso('Marque a turma.'); return; }
     var t=turma(a.turmas[0])||eqTurmas(m).filter(function(x){ return x.id===a.turmas[0]; })[0]||{};
     a.gerando=true; desenharGinEdit();
@@ -11116,6 +11137,7 @@ if ('serviceWorker' in navigator) {
     if(a==='ginnova'){ ginEditar(null,b.getAttribute('data-t')); return true; }
     if(a==='ginedit'){ var c=gincs[m.escola.id], g=c&&c.l&&c.l.filter(function(x){ return String(x.id)===String(id); })[0]; if(g) ginEditar(g); return true; }
     if(a==='gingerar'){ ginGerar(); return true; }
+    if(a==='gingerardado'){ ginGerarDado(); return true; }
     if(a==='ginqadd'){ ginLeForm(); novAb.q.push({enunciado:'',alternativas:['','','','',''],correta:0}); desenharGinEdit(); return true; }
     if(a==='ginqdel'){ ginLeForm(); novAb.q.splice(+b.getAttribute('data-i'),1); desenharGinEdit(); return true; }
     if(a==='ginsalvar'){ ginSalvar(); return true; }
