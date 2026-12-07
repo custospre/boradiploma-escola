@@ -6211,7 +6211,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v309', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v310', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11941,6 +11941,9 @@ if ('serviceWorker' in navigator) {
     return Object.keys(mp).sort().reverse().map(function(k){ return mp[k]; }); }
   function rcDiasSrv(){ return RC.dias.prof>0?RC.dias.prof:3650; }
   function rcCor(v){ return v>=80?'#2e7d32':(v>=60?'#b07800':'#c0392b'); }
+  // 07/12/2026: "Aula por aula" pode ser ordenada por data (padrão), matéria, professor ou turma
+  function rcOrdHor(l){ var k=RC.ordHor; if(k!=='materia'&&k!=='professor'&&k!=='turma') return l;
+    return l.slice().sort(function(a,b){ return String(a[k]||'').localeCompare(String(b[k]||''),'pt',{numeric:true,sensitivity:'base'})||String(b.data).localeCompare(String(a.data))||(+a.aula)-(+b.aula); }); }
   function rcHorHTML(m){ var id=m.escola.id, c=rcCarrega('hor',id+'|'+RC.dias.prof,'professores_horarios',{p_escola:id,p_dias:rcDiasSrv()}); var e=rcEstado(c); if(e) return e; var l=c.d||[];
     if(!l.length) return '<div class="escvazio">Nenhuma aula com horário registrado neste período. O professor registra em Chamada → ▶ Iniciar aula e ⏹ Encerrar aula.</div>';
     var por={}; l.forEach(function(x){ var o=por[x.professor]||(por[x.professor]={n:0,pont:0,atr:0,somaAtr:0,sai:0}); o.n++; var a=x.atraso; if(a!=null&&a>5){ o.atr++; o.somaAtr+=a; } else o.pont++; if(x.saida!=null&&x.saida>5) o.sai++; });
@@ -11949,7 +11952,7 @@ if ('serviceWorker' in navigator) {
       +'<div class="escacts" style="margin:6px 0"><button type="button" class="escbtn2" data-ea="rccsv" data-w="hor">📄 Ver em PDF</button></div>'
       +tbHTML('Pontualidade dos professores',['Professor','Aulas','Pontual','Atrasos','Média do atraso','Saídas antecipadas'],nomes.map(function(n){ var o=por[n], pc=Math.round(100*o.pont/o.n);
         return [E(n),o.n,'<b style="color:'+rcCor(pc)+'">'+pc+'%</b>',o.atr,o.atr?Math.round(o.somaAtr/o.atr)+' min':'',o.sai]; }),true)
-      +'<h3 style="margin:12px 0 4px;font-size:1rem">Aula por aula</h3>'+tbHTML('Aula por aula',['Data','Professor','Turma','Matéria','Aula','Previsto','Real','Observação'],l.slice(0,200).map(function(x){
+      +'<h3 style="margin:12px 0 4px;font-size:1rem">Aula por aula</h3><div class="escdim">Ordenar por:</div>'+rcChips([['data','Data'],['materia','Matéria'],['professor','Professor'],['turma','Turma']],RC.ordHor||'data','rcfiltro','ordhor')+tbHTML('Aula por aula',['Data','Professor','Turma','Matéria','Aula','Previsto','Real','Observação'],rcOrdHor(l).slice(0,200).map(function(x){
         var av=[]; if(x.atraso!=null&&x.atraso>5) av.push('<b style="color:#c0392b">⚠ começou '+x.atraso+' min depois</b>'); if(x.saida!=null&&x.saida>5) av.push('<b style="color:#c0392b">⚠ saiu '+x.saida+' min antes</b>'); if(!x.fim) av.push('<span class="escdim">sem encerrar</span>');
         return [dataBR(x.data),E(x.professor),E(x.turma),E(x.materia),x.aula+'ª',E(x.prev_ini||'—')+' às '+E(x.prev_fim||'—'),E(x.inicio)+' às '+E(x.fim||'—'),av.length?av.join(' · '):(x.atraso!=null?'✔ no horário':'')]; }),true)
       +(l.length>200?'<p class="escdim" style="font-size:.8rem">Mostrando as 200 mais recentes; o PDF traz todas.</p>':'');
@@ -11986,12 +11989,12 @@ if ('serviceWorker' in navigator) {
     if(a==='rcapagar'){ var c3=RC.regras[m.escola.id], r3=c3&&c3.d&&c3.d[+b.getAttribute('data-i')]; if(!r3) return true;
       if(!confirm('Apagar a meta de '+r3.turma+' · '+r3.materia+'? Os parabéns já enviados continuam no relatório.')) return true;
       rpc('reconhec_regra_apagar',{p_id:r3.id}).then(function(){ rcLimpa(); aviso('Meta apagada'); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
-    if(a==='rcfiltro'){ var k=b.getAttribute('data-k'), v=b.getAttribute('data-v'); if(k==='tipo') RC.tipo=v; else if(k==='dias_com') RC.dias.com=+v; else if(k==='dias_prof') RC.dias.prof=+v; else if(k==='vis') RC.vis=v; aberto.xcom=aberto.xcom||k==='tipo'||k==='dias_com'; desenhar(); return true; }
+    if(a==='rcfiltro'){ var k=b.getAttribute('data-k'), v=b.getAttribute('data-v'); if(k==='tipo') RC.tipo=v; else if(k==='dias_com') RC.dias.com=+v; else if(k==='dias_prof') RC.dias.prof=+v; else if(k==='ordhor') RC.ordHor=v; else if(k==='vis') RC.vis=v; aberto.xcom=aberto.xcom||k==='tipo'||k==='dias_com'; desenhar(); return true; }
     if(a==='rcfalta'){ rcFaltaForm(m,b.getAttribute('data-p')); return true; }
     if(a==='rcfaltaapagar'){ if(!confirm('Apagar este registro de falta?')) return true; rpc('falta_apagar',{p_id:+b.getAttribute('data-id')}).then(function(){ rcLimpa(); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     if(a==='rccsv'){ var w=b.getAttribute('data-w'), ci=RC[w][m.escola.id+'|'+(w==='com'?RC.dias.com+'|'+RC.tipo:RC.dias.prof)], nm=String(m.escola.nome).replace(/[^\wÀ-ſ]+/g,'-'); if(!ci||!xOk(ci)) return true;
       if(w==='com'){ var L=[['Data e hora','Tipo','De','Papel','Para','Assunto','Turma','Texto']]; ((ci.d||{}).itens||[]).forEach(function(x){ L.push([dataHora(x.em),x.tipo,x.de,RCPAPEL[x.de_papel]||x.de_papel,x.para,x.assunto,x.turma,x.texto]); }); rcCSV('comunicacao-'+nm,L); }
-      else if(w==='hor'){ var L3=[['Data','Professor','Turma','Matéria','Aula','Previsto (início)','Previsto (fim)','Real (início)','Real (fim)','Atraso na entrada (min)','Saída antecipada (min)','Duração (min)']]; (ci.d||[]).forEach(function(x){ L3.push([dataBR(x.data),x.professor,x.turma,x.materia,x.aula,x.prev_ini,x.prev_fim,x.inicio,x.fim,x.atraso,x.saida,x.dur]); }); rcCSV('horarios-aulas-'+nm,L3); }
+      else if(w==='hor'){ var L3=[['Data','Professor','Turma','Matéria','Aula','Previsto (início)','Previsto (fim)','Real (início)','Real (fim)','Atraso na entrada (min)','Saída antecipada (min)','Duração (min)']]; rcOrdHor(ci.d||[]).forEach(function(x){ L3.push([dataBR(x.data),x.professor,x.turma,x.materia,x.aula,x.prev_ini,x.prev_fim,x.inicio,x.fim,x.atraso,x.saida,x.dur]); }); rcCSV('horarios-aulas-'+nm,L3); }
       else if(w==='pla'){ var L4=[['Professor','Turma','Matéria','Planos no período','Entregues no prazo','Planos com % marcado','Avanço médio do plano (%)','Aulas previstas na grade','Aulas iniciadas','Rendimento (%)']]; (ci.d||[]).forEach(function(x){ L4.push([x.professor,x.turma,x.materia,x.planos,x.no_prazo,x.com_pct,x.media_pct,x.previstas,x.dadas,rcIndPlano(x)]); }); rcCSV('avanco-plano-'+nm,L4); }
       else { var L2=[['Professor','Matéria do professor','Data','Motivo da falta','Turma','Matéria da aula','Substituído por']]; (ci.d||[]).forEach(function(p){ rcProfDias(p).forEach(function(x){ if(x.aulas.length) x.aulas.forEach(function(s){ L2.push([p.nome,p.materia,dataBR(x.data),x.motivo,s.turma,s.materia,s.substituto]); }); else L2.push([p.nome,p.materia,dataBR(x.data),x.motivo,'','','sem substituto marcado']); });
           (p.deu||[]).forEach(function(s){ L2.push([p.nome,p.materia,dataBR(s.data),'(deu aula como substituto)',s.turma,s.materia,'']); }); }); rcCSV('professores-faltas-'+nm,L2); }
