@@ -231,6 +231,7 @@ html,body{overflow-x:clip;max-width:100%}
   --font-head:Calibri,Carlito,"Segoe UI",Arial,sans-serif;   /* 03/12/2026: Calibri no app inteiro */
   --font-body:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
 }
+input,select,textarea,button,optgroup{font-family:var(--font-body)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#17150f; --surface:#211e17; --fg:#ece7dc; --muted:#a79f90;
   --line:#352f25; --accent:#e4a0a0; --accent-soft:#3a2420; --mark:#4a3f12; --mark-on:#8a6a16;
@@ -816,7 +817,7 @@ html.bd-semsel #editor::selection,html.bd-semsel #editor ::selection{background:
 #marcaPop .mok{font-weight:700;margin-top:6px;border:1px solid #999}
 ::highlight(bd-erro){text-decoration:underline wavy #d40000;text-decoration-skip-ink:none;text-decoration-thickness:1.5px}
 @media print{::highlight(bd-erro){text-decoration:none}}
-.ortpop,.ortpop button{font-family:system-ui,'Segoe UI',Roboto,Arial,sans-serif;font-size:.95rem}
+.ortpop,.ortpop button{font-family:var(--font-head);font-size:.95rem}
 .ortpop{position:fixed;z-index:100000;display:flex;flex-direction:column;min-width:190px;max-width:280px;padding:6px;background:var(--bg,#fff);color:var(--fg,#222);border:1px solid var(--line,#ccc);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .ortpop .orttit{font-size:.78rem;opacity:.7;padding:4px 8px}
 .ortpop button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;font-weight:700}
@@ -861,7 +862,7 @@ html.bd-semsel #editor::selection,html.bd-semsel #editor ::selection{background:
 .dhandle:hover{color:var(--accent)}
 .dragging{opacity:.35}
 .tnode.dropalvo>.trow{outline:3px dashed var(--accent);outline-offset:2px;background:var(--gold,#c8921a) !important;color:#fff !important}
-.movepop{position:fixed;z-index:3000;background:var(--bg,#fff);border:1px solid var(--line,#ccc);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:220px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.movepop{position:fixed;z-index:3000;background:var(--bg,#fff);border:1px solid var(--line,#ccc);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:220px;font-family:var(--font-head)}
 .movepop[hidden]{display:none}
 .movepop .movetit{font-size:.82rem;color:var(--muted,#666);padding:2px 4px 4px;max-width:260px}
 .movepop button{text-align:left;padding:10px 12px;border-radius:9px;border:1px solid var(--accent,#7a1f2b);background:var(--accent-soft,#f6e9ea);color:var(--accent,#7a1f2b);font-weight:700;font-size:.95rem;cursor:pointer}
@@ -2827,14 +2828,18 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(window.bdPerTxt){ titulo=bdPerTxt(titulo); if(sub) sub=bdPerTxt(sub); linhas=linhas.map(function(l){ return l.map(function(c){ return bdPerTxt(c); }); }); }
     var esc=function(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
     var blocos=[[]]; linhas.forEach(function(l){ if(!l.length){ blocos.push([]); return; } blocos[blocos.length-1].push(l); });
-    var cols=Math.max.apply(null,linhas.map(function(l){ return l.length; }).concat([1])), fs=cols>9?9:(cols>6?11:13);
+    var cols=Math.max.apply(null,linhas.map(function(l){ return l.length; }).concat([1])), fs=cols>12?10.5:(cols>9?11.5:(cols>6?13:14));
+    // 07/12/2026: coluna só de números, datas e posições fica centralizada
+    var soNum=/^\s*[\d.,%º\/:+\-–—→▲▼= ]*(de\s+\d+)?\s*(\(\d+%\))?\s*(min)?\s*$/;
+    function meio(b){ return b[0].map(function(_,i){ var tem=false, ok=b.slice(1).every(function(l){ var v=String(l[i]==null?'':l[i]); if(/\d/.test(v)) tem=true; return soNum.test(v); }); return ok&&tem; }); }
     // 07/12/2026: cabeçalho em todos os relatórios (colégio, logo, título, filtros, data e quem gerou)
     var cab=(window.bdCabecalho&&window.bdCabecalho())||{};
-    var h='<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1f4e8c;padding:0 0 8px;margin:0 0 10px">'+(cab.logo?'<img src="'+esc(cab.logo)+'" alt="" style="height:46px;max-width:120px;object-fit:contain">':'')
+    var h='<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1f4e8c;padding:0 0 8px;margin:0 0 10px">'+(cab.logo?'<img src="'+esc(cab.logo)+'" alt="" style="max-height:56px;width:auto">':'')
       +'<div style="flex:1"><div style="font-size:16px;font-weight:700;color:#1f4e8c">'+esc(cab.escola||'BoraDiploma Escola')+'</div><div style="font-size:11px;color:#555">BoraDiploma Escola</div></div>'
       +'<div style="font-size:11px;color:#555;text-align:right">Gerado em '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(cab.quem?'<br>por '+esc(cab.quem):'')+'</div></div>'
-      +'<h2 style="margin:0 0 2px;font-size:18px">'+esc(titulo)+'</h2><p style="margin:0 0 10px;color:#555;font-size:12px">'+esc(sub||'')+'</p>'
-      +blocos.filter(function(b){ return b.length; }).map(function(b){ return '<table style="width:100%;font-size:'+fs+'px;margin:0 0 12px"><thead><tr>'+b[0].map(function(c){ return '<th style="text-align:left;background:#e8ecf7">'+esc(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+b.slice(1).map(function(l){ return '<tr>'+l.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>'; }).join('');
+      +'<h2 style="margin:0 0 2px;font-size:18px">'+esc(titulo)+'</h2><p style="margin:0 0 10px;color:#555;font-size:13px">'+esc(sub||'').replace(' · Pesos:','<br><b>Pesos:</b>')+'</p>'
+      +blocos.filter(function(b){ return b.length; }).map(function(b){ var c0=meio(b), al=function(i){ return c0[i]?'text-align:center;':'text-align:left;'; };
+        return '<table style="width:100%;font-size:'+fs+'px;margin:0 0 12px"><thead><tr>'+b[0].map(function(c,i){ return '<th style="'+al(i)+'background:#dfe6f5;vertical-align:middle">'+esc(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+b.slice(1).map(function(l,n){ return '<tr'+(n%2?' style="background:#f4f6fb"':'')+'>'+l.map(function(c,i){ return '<td style="'+al(i)+'">'+esc(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>'; }).join('');
     toast('Montando o PDF…');
     window.bdHtmlPdf(h,true).then(function(pdf){ bdLerPdf(pdf,nomePdf(titulo)); },function(){ toast('Não consegui montar o PDF. Confira a internet e tente de novo.'); });
   };
@@ -3732,7 +3737,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       function acaba(b,e){ if(fim) return; fim=true; clearTimeout(limite); fr.remove(); if(b) ok(b); else no(e||new Error('pdf')); }
       document.body.appendChild(fr);
       var d=fr.contentDocument; d.open();
-      d.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>body{margin:0;background:#fff;color:#111;font-family:Georgia,serif;font-size:15px;line-height:1.55}#c{width:703px}.folha{box-sizing:border-box;width:100%;padding:0 4px;overflow:hidden;overflow-wrap:break-word}.folha *{max-width:100%!important;box-sizing:border-box}pre,.folha [style*="nowrap"]{white-space:pre-wrap!important}img{max-width:100%;height:auto!important;max-height:960px;object-fit:contain}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 5px}.pdfatt{display:block;padding:8px 10px;border-left:4px solid #1f4e8c;background:#e8eef7;margin:6px 0}.pdfatt span{margin-right:6px}.deitado #c{width:1032px}.deitado{line-height:1.3}.deitado th,.deitado td{overflow-wrap:normal;word-break:normal;vertical-align:top}</style></head><body'+(deitado?' class="deitado"':'')+'><div id="c"></div></body></html>');
+      d.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>body{margin:0;background:#fff;color:#111;font-family:Calibri,Carlito,Arial,sans-serif;font-size:15px;line-height:1.5}#c{width:703px}.folha{box-sizing:border-box;width:100%;padding:0 4px;overflow:hidden;overflow-wrap:break-word}.folha *{max-width:100%!important;box-sizing:border-box}pre,.folha [style*="nowrap"]{white-space:pre-wrap!important}img{max-width:100%;height:auto!important;max-height:960px;object-fit:contain}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 5px}.pdfatt{display:block;padding:8px 10px;border-left:4px solid #1f4e8c;background:#e8eef7;margin:6px 0}.pdfatt span{margin-right:6px}.deitado #c{width:1032px}.deitado{line-height:1.3}.deitado th,.deitado td{overflow-wrap:normal;word-break:normal;vertical-align:top}</style></head><body'+(deitado?' class="deitado"':'')+'><div id="c"></div></body></html>');
       d.close();
       var s=d.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
       s.onerror=function(){ acaba(null,new Error('cdn')); };
@@ -6214,13 +6219,13 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v316', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v317', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
         avisado=true; var d=document.createElement('div'); d.id='bdNovaVersao'; d.setAttribute('role','status');
         var cor=(window.BD_ESC&&window.BD_ESC.cor)||'#1f4e8c';
-        d.setAttribute('style','position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100000;display:flex;gap:10px;align-items:center;width:max-content;max-width:94vw;padding:10px 12px 10px 16px;border-radius:999px;background:'+cor+';color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);font:600 15px system-ui,sans-serif');
+        d.setAttribute('style','position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100000;display:flex;gap:10px;align-items:center;width:max-content;max-width:94vw;padding:10px 12px 10px 16px;border-radius:999px;background:'+cor+';color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);font:600 15px Calibri,Carlito,Arial,sans-serif');
         d.innerHTML='<span>✨ Nova versão do app</span><button type="button" style="flex:none;border:0;border-radius:999px;background:#fff;color:#16365f;font-weight:700;padding:8px 14px;cursor:pointer">Atualizar agora</button><button type="button" aria-label="Fechar" style="flex:none;border:0;background:none;color:#fff;font-size:18px;cursor:pointer">✕</button>';
         var b=d.querySelectorAll('button');
         b[0].onclick=function(){ try{ if(window.gdFlushAll) window.gdFlushAll(); }catch(_){} setTimeout(function(){ location.reload(); },300); }; // salva o que estava sendo digitado
@@ -11025,7 +11030,7 @@ if ('serviceWorker' in navigator) {
     var fr={}; (d.frequencia||[]).forEach(function(x){ var o=fr[x.materia]=fr[x.materia]||{P:0,A:0,F:0}; o[x.status]=(o[x.status]||0)+1; });
     var fm=Object.keys(fr).sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); }), tp=0,ta=0,tf=0; fm.forEach(function(k){ tp+=fr[k].P; ta+=fr[k].A; tf+=fr[k].F; });
     function tab(cab,linhas){ return linhas.length?'<table><thead><tr>'+cab.map(function(c){ return '<th>'+E(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+linhas.map(function(l){ return '<tr>'+l.map(function(c){ return '<td>'+E(c==null?'':c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>':'<p class="d">Nenhum registro.</p>'; }
-    var h='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Histórico de '+E(d.aluno)+'</title><style>body{font:14px/1.5 system-ui,Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:22px;margin:0}h2{font-size:16px;margin:26px 0 8px;border-bottom:2px solid #1f4e8c;padding-bottom:3px;color:#1f4e8c}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top}th{background:#eef2f8}.d{color:#666}.n{text-align:right}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.bt{padding:8px 14px;border:0;border-radius:8px;background:#1f4e8c;color:#fff;font-weight:700;cursor:pointer}@media print{.bt{display:none}body{margin:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>'
+    var h='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Histórico de '+E(d.aluno)+'</title><style>body{font:15px/1.5 Calibri,Carlito,Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:22px;margin:0}h2{font-size:16px;margin:26px 0 8px;border-bottom:2px solid #1f4e8c;padding-bottom:3px;color:#1f4e8c}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top}th{background:#eef2f8}.d{color:#666}.n{text-align:right}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.bt{padding:8px 14px;border:0;border-radius:8px;background:#1f4e8c;color:#fff;font-weight:700;cursor:pointer}@media print{.bt{display:none}body{margin:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>'
       +'<div class="top"><div><h1>Histórico do aluno</h1><div class="d">'+E(d.escola)+'</div></div><button class="bt" onclick="print()">🖨 Imprimir ou salvar em PDF</button></div>'
       +'<h2>Identificação</h2>'+tab(['Aluno','Turma','Entrada no app','Responsáveis'],[[d.aluno,(d.turma||'')+(d.turno?' · '+d.turno:''),dd(d.entrada),(d.responsaveis||[]).map(function(r){ return r.nome+(r.parentesco?' ('+r.parentesco+')':''); }).join('; ')]])
       +'<h2>Notas por matéria</h2>'+(mats.length?mats.map(function(m){ var l=ntm[m], vs=l.map(function(n){ return +n.nota/(+n.nota_max||10)*10; }), md=vs.reduce(function(p,c){ return p+c; },0)/vs.length;
@@ -11067,7 +11072,7 @@ if ('serviceWorker' in navigator) {
     var L='ABCDE'.slice(0,g.alternativas||5), n=g.respostas.length;
     var q=''; for(var i=0;i<n;i++) q+='<div class="q"><b>'+(i+1)+'</b>'+L.split('').map(function(l){ return '<span>'+l+'</span>'; }).join('')+'</div>';
     var folha=function(nome){ return '<section><h2>'+E(g.titulo)+'</h2><p>'+E(g.materia)+' · '+E(g.turma)+'</p><p class="nm">Aluno: <b>'+E(nome||'')+'</b>'+(nome?'':'______________________________')+'</p><p class="ins">Pinte totalmente uma só bolinha por questão, com caneta azul ou preta.</p><div class="qs">'+q+'</div></section>'; };
-    var html='<!doctype html><meta charset="utf-8"><title>Folhas de resposta</title><style>body{font-family:Arial,sans-serif;margin:0}section{page-break-after:always;padding:18mm}h2{margin:0 0 4px}p{margin:2px 0}.nm{margin:10px 0;font-size:15px}.ins{color:#555;font-size:12px}.qs{columns:'+(n>20?2:1)+';margin-top:12px}.q{display:flex;align-items:center;gap:10px;break-inside:avoid;margin:7px 0;font-size:15px}.q b{width:28px;text-align:right}.q span{width:24px;height:24px;border:2px solid #222;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}</style>'
+    var html='<!doctype html><meta charset="utf-8"><title>Folhas de resposta</title><style>body{font-family:Calibri,Carlito,Arial,sans-serif;margin:0}section{page-break-after:always;padding:18mm}h2{margin:0 0 4px}p{margin:2px 0}.nm{margin:10px 0;font-size:15px}.ins{color:#555;font-size:12px}.qs{columns:'+(n>20?2:1)+';margin-top:12px}.q{display:flex;align-items:center;gap:10px;break-inside:avoid;margin:7px 0;font-size:15px}.q b{width:28px;text-align:right}.q span{width:24px;height:24px;border:2px solid #222;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}</style>'
       +(g.alunos||[]).map(function(a){ return folha(a.nome); }).join('')+folha('')+'<script>print()<\/script>';
     var u=URL.createObjectURL(new Blob([html],{type:'text/html'})); window.open(u,'_blank'); setTimeout(function(){ URL.revokeObjectURL(u); },120000); }
   function gabCSV(){ var g=gabarito(novAb.id); if(!g) return; var fol={}; (g.folhas||[]).forEach(function(f){ fol[f.aluno_id]=f; });
