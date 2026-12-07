@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v204', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v205', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11916,7 +11916,13 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     var it=t.closest('button,summary,.escficn,[data-ea]'); if(!it) return;
     var sec=it.closest('.escsec'); var gh=sec&&sec.querySelector(':scope>.escgh'); if(!gh||gh.getAttribute('data-k')!=='sf_Minhasturmas'||gh===it) return;
     if(it.tagName==='SUMMARY') return;   // sanfonas: o aoTopo geral cuida
-    setTimeout(function(){ aoTopo(it); },160); });   // o item tocado vai para o topo e continua aparecendo
+    // 07/12/2026: ao tocar num item, o quadro inteiro (ou o painel aberto) vai para o topo, sem cortar o cabeçalho
+    var painel=/^painel/.test(it.getAttribute('data-ea')||'');
+    setTimeout(function(){ var cx=it.closest('details.escturma,.escquadro'), alvo=null;
+      if(painel) alvo=document.querySelector('details[data-tk="tu_'+it.getAttribute('data-t')+'"] .esctpan:not([hidden])');
+      if(!alvo) alvo=it.closest('.esctpan')||cx||it.closest('.esccard')||it;
+      if(!painel&&it.getBoundingClientRect().bottom-alvo.getBoundingClientRect().top>window.innerHeight-12) alvo=it;   // lista comprida: o item não pode sumir
+      aoTopo(alvo); },160); });
   // o espaço extra some quando o usuário sobe e ele fica fora da tela
   window.addEventListener('scroll',function(){ if(esp&&esp.offsetHeight&&esp.getBoundingClientRect().top>window.innerHeight+40) esp.style.height='0px'; },{passive:true});
   document.addEventListener('click',function(e){
@@ -12046,12 +12052,12 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
   (function(){ var bal=null;
     function esc(){ if(bal){ bal.remove(); bal=null; } }
     document.addEventListener('mouseover',function(e){ var el=e.target.closest&&e.target.closest('.escturbt[data-bal],.escturenc[data-bal]'); if(!el){ esc(); return; }
-      esc(); bal=document.createElement('div'); bal.className='escbal'; bal.textContent=el.getAttribute('data-bal'); document.body.appendChild(bal);
+      esc(); bal=document.createElement('div'); bal.className='escdicabal'; bal.textContent=el.getAttribute('data-bal'); document.body.appendChild(bal);
       var r=el.getBoundingClientRect(), w=bal.offsetWidth, h=bal.offsetHeight, x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)), y=r.top-h-8; if(y<8) y=r.bottom+8;
       bal.style.left=x+'px'; bal.style.top=y+'px'; });
     document.addEventListener('mouseout',function(e){ if(!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.escturbt[data-bal],.escturenc[data-bal]'))) esc(); });
     document.addEventListener('click',esc,true);
-    var st=document.createElement('style'); st.textContent='.escbal{position:fixed;z-index:99999;max-width:260px;background:#1f2937;color:#fff;font-size:.82rem;line-height:1.35;padding:8px 10px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none}.esctph{margin:0 0 8px;font-size:.95rem}.esctpan{margin-top:10px}'; document.head.appendChild(st); })();
+    var st=document.createElement('style'); st.textContent='.escdicabal{position:fixed;z-index:99999;max-width:260px;background:#1f2937;color:#fff;font-size:.82rem;line-height:1.35;padding:8px 10px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none}.esctph{margin:0 0 8px;font-size:.95rem}.esctpan{margin-top:10px}'; document.head.appendChild(st); })();
   var tm=null; function agenda(){ if(tm) return; tm=setTimeout(function(){ tm=null; roda(); },80); }
   if(window.MutationObserver) new MutationObserver(agenda).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',roda); else roda();
