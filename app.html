@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v216', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v217', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7717,7 +7717,7 @@ if ('serviceWorker' in navigator) {
     if(m.bloqueado) h+='<div class="esccard escden"><h3>⛔ Seu acesso a esta escola está bloqueado</h3><p>A coordenação bloqueou o seu acesso aos grupos e às informações da escola. Fale com a escola para saber mais.</p></div>';
     else if(precisaTermo(m)) h+=termoHTML(m);
     else if(modoRel) h+=telaRelatorios(m);
-    else if(m.papel==='coordenacao') h+=telaCoord(m);
+    else if(m.papel==='coordenacao') h+=ocAlertaHTML(m)+telaCoord(m);
     else if(m.papel==='aluno') h+=telaAluno(m);
     else if(m.papel==='responsavel') h+=telaResp(m);
     else h+=telaProf(m);
@@ -7779,7 +7779,7 @@ if ('serviceWorker' in navigator) {
     var nv=avisosEsc.reduce(function(n,a){ return n+(+a.novas||0); },0);
     h+=secao('dest','📌 Destaques da tela inicial',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' no mural':'mural vazio'),destCoordHTML(m));
     h+=secao('avisos','📢 Avisos da escola',avisosEsc.length+' enviado'+(avisosEsc.length===1?'':'s')+(nv?' · <b class="escnovas">'+nv+' resposta'+(nv===1?'':'s')+' nova'+(nv===1?'':'s')+'</b>':''),
-      '<button type="button" class="escbtn escadd" data-ea="novoaviso">＋ Novo aviso</button>'+listaAvisosEsc());
+      '<button type="button" class="escbtn escadd" data-ea="novoaviso">＋ Novo aviso</button> <button type="button" class="escbtn2" data-ea="ocrel" data-tipo="aviso">📑 Confirmações</button>'+listaAvisosEsc());
     var ml=mats.filter(function(x){ return x.escola_id===m.escola.id; });
     h+=secao('mats','📚 Material das turmas',ml.length+(ml.length===1?' material':' materiais'),
       '<button type="button" class="escbtn escadd" data-ea="matnovo">＋ Enviar material</button>'+listaMats(ml,true));
@@ -8173,7 +8173,7 @@ if ('serviceWorker' in navigator) {
   function sairChat(){ pararTudo(); desenhar(); carregar(); window.scrollTo({top:0}); }
 
   // ---------- avisos da escola ----------
-  var ALVO={alunos:'Todos os alunos',turma:'Alunos da turma',pais:'Todos os pais',pais_turma:'Pais da turma',aluno:'Aluno',pais_aluno:'Pais de'};
+  var ALVO={alunos:'Todos os alunos',turma:'Alunos da turma',pais:'Todos os pais',pais_turma:'Pais da turma',turma_todos:'Alunos e pais da turma',aluno:'Aluno',pais_aluno:'Pais de'};
   function dataHora(iso){ return dia(iso)+' '+hhmm(iso); }
   function alvoTexto(a){ return ALVO[a.alvo]+(a.turma?' '+a.turma:'')+(a.aluno?(a.alvo==='aluno'?': ':' ')+a.aluno:''); }
   function destAvisosHTML(m){ cssDest();
@@ -9030,22 +9030,19 @@ if ('serviceWorker' in navigator) {
   // usa o mesmo mural dos destaques: o servidor só deixa o professor publicar para as turmas dele
   function formAvisoTurma(tid){
     var m=atual(), tur=((m&&m.turmas)||[]).filter(function(t){ return t.id; }); if(!tur.length) return;
-    var f=new Date(Date.now()+7*864e5), ate=f.getFullYear()+'-'+('0'+(f.getMonth()+1)).slice(-2)+'-'+('0'+f.getDate()).slice(-2);
     var d=janela('📢 Enviar aviso',
       campo('Turma','<select id="atvT">'+opts(tur.map(function(t){ return [t.id,t.nome+(t.turno?' · '+t.turno:'')]; }),tid)+'</select>')
       +campo('Para quem','<select id="atvP" data-ordem="fixa">'+opts([['todos','Alunos e pais'],['alunos','Só alunos'],['pais','Só pais']],'todos')+'</select>')
-      +campo('Título','<input id="atvTit" maxlength="90" placeholder="Ex.: Trazer o livro na sexta" autocomplete="off">')
-      +campo('Mensagem','<textarea id="atvTx" rows="5" maxlength="600" style="width:100%;box-sizing:border-box" placeholder="Escreva o aviso" spellcheck="true" lang="pt-BR"></textarea>')
-      +campo('Mostrar até','<input id="atvAte" type="date" value="'+ate+'">')
-      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Aparece na tela inicial de quem você escolher e some depois da data. Quem permitiu notificações é avisado no celular (entre 22h e 6h, o aviso chega às 6h).</p>',
+      +campo('Título','<input id="atvTit" maxlength="120" placeholder="Ex.: Trazer o livro na sexta" autocomplete="off">')
+      +campo('Mensagem','<textarea id="atvTx" rows="5" maxlength="4000" style="width:100%;box-sizing:border-box" placeholder="Escreva o aviso" spellcheck="true" lang="pt-BR"></textarea>')
+      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Fica nos Avisos de quem receber, com notificação no celular (entre 22h e 6h, chega às 6h). Veja quem leu em 📑 Confirmações.</p>',
       '<button type="button" class="escbtn" data-ok>📢 Enviar aviso</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     ligar(d,function(){ function v(s){ return d.querySelector(s).value.trim(); }
       if(v('#atvTit').length<3) return Promise.reject(new Error('Escreva o título do aviso.'));
-      return rpc('escola_destaque_salvar',{p_escola:m.escola.id,p:{id:'',titulo:v('#atvTit'),texto:v('#atvTx'),quando:'',ate:v('#atvAte'),publico:v('#atvP'),turma_id:v('#atvT'),fixado:false}})
-        .then(function(id){ delete destLista[m.escola.id];
-          // o aviso já está publicado: se a notificação falhar, não repete a publicação, só conta o que houve
-          return rpc('escola_destaque_avisar',{p_id:id}).then(function(n){ return 'Aviso publicado · notificação para '+n+' pessoa'+(n===1?'':'s'); },function(){ return 'Aviso publicado, mas a notificação no celular não foi enviada'; })
-            .then(function(txt){ setTimeout(function(){ aviso(txt); },700); }); },function(e){ throw new Error(novErro(e)); }); });
+      if(!v('#atvTx')) return Promise.reject(new Error('Escreva a mensagem do aviso.'));
+      return rpc('aviso_turma_enviar',{p_turma:v('#atvT'),p_publico:v('#atvP'),p_titulo:v('#atvTit'),p_texto:v('#atvTx')})
+        .then(function(r){ X.conf={}; var sem=r.destinatarios-r.com_acesso; setTimeout(function(){ aviso('Aviso enviado para '+r.destinatarios+' pessoa'+(r.destinatarios===1?'':'s')+(sem?' · '+sem+' ainda sem acesso ao app':'')); },700); },
+          function(e){ throw new Error(novErro(e)); }); });
   }
   function destSalvar(m){
     var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
@@ -10842,72 +10839,94 @@ if ('serviceWorker' in navigator) {
   function ocorrHTML(m,titulo){ var c=xCarrega('ocorr',m.escola.id,'ocorrencias_lista',{p_escola:m.escola.id}); if(!xOk(c)) return '';
     var l=c.d||[], eq=m.papel==='coordenacao'||m.papel==='professor';
     if(!eq&&!l.length) return '';
-    var h=(titulo?'<h2 class="esch2">'+titulo+'</h2>':'')+(eq?'<button type="button" class="escbtn escadd" data-ea="ocnova">＋ Registrar ocorrência</button> <button type="button" class="escbtn2" data-ea="ocrel">📑 Confirmações dos pais</button>':'');
+    var h=(titulo?'<h2 class="esch2">'+titulo+'</h2>':'')+(eq?'<button type="button" class="escbtn escadd" data-ea="ocnova">＋ Registrar ocorrência</button> <button type="button" class="escbtn2" data-ea="ocrel">📑 Confirmações</button>':'');
     if(!l.length) return h+'<div class="escdim" style="padding:4px 2px">Nenhuma ocorrência.</div>';
     var pri=l.slice(0,eq?20:10), resto=l.slice(pri.length);
     function lin(x){ return '<div class="escent oc-'+x.tipo+'"'+(eq&&!x.ciente_em?' style="border-left:4px solid #b3261e;padding-left:8px;background:#fdecea;color:#222"':'')+'><div><b>'+OTIPO[x.tipo]+'</b> '+(eq||m.papel==='responsavel'?'· '+E(x.aluno)+' ':'')+'<span class="escdim">· '+E(x.turma||'')+' · '+dmh(x.em)+' · '+E(x.autor||'')+'</span></div><div class="esctxt">'+linkify(x.texto)+'</div>'
       +(x.ciente_em?'<div class="escdim">✔ Ciente: '+E(x.ciente_nome||'')+' em '+dmh(x.ciente_em)+'</div>':(x.sou_resp?'<button type="button" class="escbtn2" data-ea="occiente" data-id="'+x.id+'">✔ Estou ciente</button>':(eq?'<div style="color:#b3261e;font-weight:700">⏳ família ainda não confirmou</div>':'')))+'</div>'; }
     return h+'<div class="esccard">'+pri.map(lin).join('')+(resto.length?'<details><summary class="escdim">Ver mais '+resto.length+'</summary>'+resto.map(lin).join('')+'</details>':'')+'</div>';
   }
-  // ---------- 📑 confirmações das ocorrências pelos pais (07/12/2026: pedido do dono) ----------
-  var ocR=null;
-  function ocRel(sit){
-    var m=atual(); ocR={m:m,l:null,tur:'',alu:'',tipo:'',sit:sit||'',meu:m.papel==='professor'&&!!sit};
-    rpc('ocorrencias_lista',{p_escola:m.escola.id}).then(function(l){ ocR.l=Array.isArray(l)?l:[]; ocRelJanela(); },function(e){ aviso(novErro(e)); });
+  // ---------- 📑 confirmações de recebimento: ocorrências, avisos e autorizações (07/12/2026) ----------
+  var ocR=null, CTIPO={ocorrencia:'📋 Ocorrência',aviso:'📢 Aviso',autorizacao:'✍️ Autorização'};
+  // lista única; enquanto o servidor não tiver a parte nova, mostra só as ocorrências
+  function confDados(m){
+    return rpc('confirmacoes_lista',{p_escola:m.escola.id}).then(function(r){ return {novo:true,auto:!!(r&&r.auto),itens:(r&&r.itens)||[]}; },function(){
+      return rpc('ocorrencias_lista',{p_escola:m.escola.id}).then(function(l){ return {novo:false,itens:(l||[]).map(function(x){ return {tipo:'ocorrencia',item:x.id,aluno_id:x.aluno_id,aluno:x.aluno,turma:x.turma,
+        titulo:String(OTIPO[x.tipo]||'').replace(/^\S+\s/,'')+': '+x.texto,autor:x.autor,em:x.em,feito_em:x.ciente_em,feito_por:x.ciente_nome,meu:x.autor===m.nome,vencido:!x.ciente_em&&Date.now()-new Date(x.em).getTime()>864e5}; })}; }); });
+  }
+  function confCache(m){ X.conf=X.conf||{}; var k=m.escola.id, c=X.conf[k];
+    if(!c){ c=X.conf[k]={carregando:true}; confDados(m).then(function(d){ X.conf[k]={d:d}; },function(){ X.conf[k]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
+    return xOk(c)?c.d.itens:[]; }
+  function ocSub(m){ var n=confCache(m).filter(function(x){ return x.tipo==='ocorrencia'&&!x.feito_em&&(m.papel!=='professor'||x.meu); }).length;
+    return n?'<b class="escnovas">⏳ '+n+' sem confirmação dos pais</b>':'elogios, observações e advertências'; }
+  // professor: tudo o que ELE enviou e falta confirmar; coordenação: só o que passou de 24 h
+  function ocAlertaHTML(m){ if(m.papel!=='professor'&&m.papel!=='coordenacao') return '';
+    var prof=m.papel==='professor', l=confCache(m).filter(function(x){ return !x.feito_em&&(prof?x.meu:x.vencido); }); if(!l.length) return '';
+    var velha=Math.max.apply(null,l.map(ocRelDias));
+    return '<div class="esccard" style="border:2px solid #b3261e;background:#fdecea;color:#7a1a14;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">'
+      +'<div><b>⏳ '+l.length+(prof?(l.length===1?' envio seu':' envios seus')+' sem confirmação':' sem confirmação há mais de 24 h')+'</b><br><small>'+(velha===0?'de hoje':'o mais antigo há '+velha+' dia'+(velha===1?'':'s'))+'</small></div>'
+      +'<button type="button" class="escbtn" data-ea="ocrel" data-sit="'+(prof?'p':'v')+'">Ver pendentes</button></div>'; }
+  function ocRel(sit,tipo){
+    var m=atual(); ocR={m:m,l:null,tur:'',alu:'',tipo:tipo||'',sit:sit||'',meu:m.papel==='professor'&&!!sit,novo:false,auto:false};
+    confDados(m).then(function(d){ ocR.l=d.itens; ocR.novo=d.novo; ocR.auto=d.auto; ocRelJanela(); },function(e){ aviso(novErro(e)); });
   }
   function ocRelDias(x){ return Math.max(0,Math.floor((Date.now()-new Date(x.em).getTime())/864e5)); }
   function ocRelDiasTxt(x){ var n=ocRelDias(x); return n===0?'de hoje':'há '+n+' dia'+(n===1?'':'s'); }
   function ocRelFiltro(){
-    var f=ocR.l.filter(function(x){ return (!ocR.meu||x.autor===ocR.m.nome)&&(!ocR.tur||x.turma===ocR.tur)&&(!ocR.alu||x.aluno===ocR.alu)&&(!ocR.tipo||x.tipo===ocR.tipo)&&(!ocR.sit||(ocR.sit==='p')===!x.ciente_em); });
-    // pendentes primeiro (a que espera há mais tempo no alto); confirmadas da mais nova para a mais antiga
-    return f.sort(function(a,b){ if(!a.ciente_em!==!b.ciente_em) return a.ciente_em?1:-1; return a.ciente_em?String(b.em).localeCompare(String(a.em)):String(a.em).localeCompare(String(b.em)); });
+    var f=ocR.l.filter(function(x){ var st=ocR.sit;
+      return (!ocR.meu||x.meu)&&(!ocR.tur||x.turma===ocR.tur)&&(!ocR.alu||x.aluno===ocR.alu)&&(!ocR.tipo||x.tipo===ocR.tipo)
+        &&(!st||(st==='c'?!!x.feito_em:!x.feito_em&&(st!=='v'||x.vencido)&&(st!=='s'||x.sem_acesso))); });
+    // pendentes primeiro (o que espera há mais tempo no alto); confirmados do mais novo para o mais antigo
+    return f.sort(function(a,b){ if(!a.feito_em!==!b.feito_em) return a.feito_em?1:-1; return (a.feito_em?String(b.em).localeCompare(String(a.em)):String(a.em).localeCompare(String(b.em)))||String(a.aluno).localeCompare(String(b.aluno),'pt'); });
   }
   function ocRelUnicos(campoN){ var v={}; ocR.l.forEach(function(x){ if(campoN==='aluno'&&ocR.tur&&x.turma!==ocR.tur) return; if(x[campoN]) v[x[campoN]]=1; }); return Object.keys(v).sort(function(a,b){ return a.localeCompare(b,'pt',{numeric:true,sensitivity:'base'}); }).map(function(x){ return [x,x]; }); }
   function ocRelJanela(){
-    var d=janela('📑 Confirmações dos pais',
+    var coord=ocR.m.papel==='coordenacao';
+    var d=janela('📑 Confirmações dos pais e alunos',
       '<div class="escnotf">'+campo('Turma','<select id="orT">'+opts([['','Todas as turmas']].concat(ocRelUnicos('turma')),ocR.tur)+'</select>')
       +campo('Aluno','<select id="orA">'+opts([['','Todos os alunos']].concat(ocRelUnicos('aluno')),ocR.alu)+'</select>')
-      +campo('Tipo','<select id="orTipo">'+opts([['','Todos os tipos'],['advertencia',OTIPO.advertencia],['elogio',OTIPO.elogio],['observacao',OTIPO.observacao]],ocR.tipo)+'</select>')
-      +campo('Situação','<select id="orS" data-ordem="fixa">'+opts([['','Todas'],['p','Só pendentes'],['c','Só confirmadas']],ocR.sit)+'</select>')+'</div>'+(ocR.m.papel==='professor'?'<label class="escchk"><input type="checkbox" id="orMeu"'+(ocR.meu?' checked':'')+'> Só as que eu registrei</label>':'')+'<div id="orC"></div>',
-      '<button type="button" class="escbtn" data-lembrar>🔔 Lembrar os pais</button><button type="button" class="escbtn2" data-csv>⬇ Baixar planilha</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+      +campo('O quê','<select id="orTipo">'+opts([['','Tudo'],['autorizacao','Autorizações'],['aviso','Avisos'],['ocorrencia','Ocorrências']],ocR.tipo)+'</select>')
+      +campo('Situação','<select id="orS" data-ordem="fixa">'+opts([['','Todas'],['p','Pendentes'],['v','Pendentes há mais de 24 h'],['s','Sem acesso ao app (ligar)'],['c','Confirmadas']],ocR.sit)+'</select>')+'</div>'
+      +(ocR.m.papel==='professor'?'<label class="escchk"><input type="checkbox" id="orMeu"'+(ocR.meu?' checked':'')+'> Só o que eu enviei</label>':'')
+      +(!ocR.novo?'<p class="escdim">Por enquanto só aparecem as ocorrências: falta ativar a parte nova no servidor.</p>'
+        :(coord?'<label class="escchk"><input type="checkbox" id="orAuto"'+(ocR.auto?' checked':'')+'> 🔁 Reenviar automaticamente 24 h depois do envio (uma vez, só em dias úteis)</label>'
+          :'<p class="escdim" style="margin:4px 0">🔁 Reenvio automático após 24 h: '+(ocR.auto?'ligado':'desligado pela coordenação')+'</p>'))
+      +'<div id="orC"></div>',
+      '<button type="button" class="escbtn" data-lembrar>🔔 Lembrar agora</button><button type="button" class="escbtn2" data-csv>⬇ Baixar planilha</button><button type="button" class="escbtn2" data-x>Fechar</button>');
     d.querySelector('.escmbox').classList.add('escmxl'); ocRelLista(d);
-    d.addEventListener('change',function(e){ var id=e.target.id; if(id==='orT'){ ocR.tur=e.target.value; ocR.alu=''; ocRelJanela(); return; } if(id==='orA') ocR.alu=e.target.value; else if(id==='orTipo') ocR.tipo=e.target.value; else if(id==='orS') ocR.sit=e.target.value; else if(id==='orMeu') ocR.meu=e.target.checked; else return; ocRelLista(d); });
+    d.addEventListener('change',function(e){ var id=e.target.id; if(id==='orT'){ ocR.tur=e.target.value; ocR.alu=''; ocRelJanela(); return; }
+      if(id==='orAuto'){ var lig=e.target.checked; rpc('confirmacoes_auto',{p_escola:ocR.m.escola.id,p_ligado:lig}).then(function(){ ocR.auto=lig; aviso(lig?'Reenvio automático ligado':'Reenvio automático desligado'); },function(er){ e.target.checked=!lig; aviso(novErro(er)); }); return; }
+      if(id==='orA') ocR.alu=e.target.value; else if(id==='orTipo') ocR.tipo=e.target.value; else if(id==='orS') ocR.sit=e.target.value; else if(id==='orMeu') ocR.meu=e.target.checked; else return; ocRelLista(d); });
     d.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; if(b.hasAttribute('data-x')) fechar(); else if(b.hasAttribute('data-csv')) ocRelCSV(); else if(b.hasAttribute('data-lembrar')) ocRelLembrar(b); });
     d.addEventListener('keydown',function(e){ if(e.key==='Escape') fechar(); });
   }
   function ocRelLista(d){
-    var f=ocRelFiltro(), pend=f.filter(function(x){ return !x.ciente_em; }).length;
-    d.querySelector('#orC').innerHTML='<p style="margin:10px 0"><b>'+f.length+'</b> ocorrência'+(f.length===1?'':'s')+' · <b style="color:#1b7a3a">'+(f.length-pend)+' confirmada'+(f.length-pend===1?'':'s')+'</b> · <b style="color:#b3261e">'+pend+' pendente'+(pend===1?'':'s')+'</b></p>'
-      +(f.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th><th>Turma</th><th>Tipo</th><th>Registrada</th><th>Ocorrência</th><th>Confirmação</th></tr></thead><tbody>'
-      +f.map(function(x){ return '<tr><td>'+E(x.aluno)+'</td><td>'+E(x.turma||'')+'</td><td style="white-space:nowrap">'+(OTIPO[x.tipo]||E(x.tipo))+'</td><td>'+dmh(x.em)+'<br><small class="escdim">'+E(x.autor||'')+'</small></td><td style="min-width:180px;white-space:normal">'+E(x.texto)+'</td><td>'
-        +(x.ciente_em?'<span style="color:#1b7a3a">✔ '+E(x.ciente_nome||'')+'<br><small>'+dmh(x.ciente_em)+'</small></span>':'<b style="color:#b3261e">⏳ pendente</b><br><small>'+ocRelDiasTxt(x)+'</small>')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="escdim">Nenhuma ocorrência com estes filtros.</div>')
-      +(ocR.l.length>=400?'<p class="escdim" style="font-size:.8rem">Mostra as 400 ocorrências mais recentes da escola.</p>':'');
-    var bt=d.querySelector('[data-lembrar]'); bt.disabled=!pend; bt.textContent='🔔 Lembrar os pais'+(pend?' ('+pend+')':'');
+    var f=ocRelFiltro(), pend=f.filter(function(x){ return !x.feito_em; }).length, sem=f.filter(function(x){ return x.sem_acesso; }).length, ver=f.slice(0,300);
+    d.querySelector('#orC').innerHTML='<p style="margin:10px 0"><b>'+f.length+'</b> envio'+(f.length===1?'':'s')+' · <b style="color:#1b7a3a">'+(f.length-pend)+' confirmado'+(f.length-pend===1?'':'s')+'</b> · <b style="color:#b3261e">'+pend+' pendente'+(pend===1?'':'s')+'</b>'+(sem?' · 📞 '+sem+' sem acesso ao app':'')+'</p>'
+      +(f.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th><th>Turma</th><th>O que foi enviado</th><th>Enviado</th><th>Confirmação</th></tr></thead><tbody>'
+      +ver.map(function(x){ return '<tr><td>'+E(x.aluno||'')+'</td><td>'+E(x.turma||'')+'</td><td style="min-width:200px;white-space:normal"><small>'+CTIPO[x.tipo]+'</small><br>'+E(String(x.titulo||'').slice(0,200))+'</td><td>'+dmh(x.em)+'<br><small class="escdim">'+E(x.autor||'')+'</small></td><td>'
+        +(x.feito_em?'<span style="color:#1b7a3a">✔ '+E(x.feito_por||'')+'<br><small>'+dmh(x.feito_em)+'</small></span>'
+          :'<b style="color:#b3261e">⏳ pendente</b><br><small>'+(x.tipo==='aviso'&&x.feito_por?E(x.feito_por)+' · ':'')+ocRelDiasTxt(x)+(x.sem_acesso?'<br>📞 sem acesso ao app':'')+(x.lembrado_em?'<br>🔁 reenviado '+dmh(x.lembrado_em):'')+'</small>')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="escdim">Nada com estes filtros.</div>')
+      +(f.length>ver.length?'<p class="escdim" style="font-size:.8rem">Mostrando 300 de '+f.length+'. Use os filtros; a planilha traz tudo.</p>':'');
+    var bt=d.querySelector('[data-lembrar]'); bt.disabled=!pend; bt.textContent='🔔 Lembrar agora'+(pend?' ('+pend+')':'');
   }
   function ocRelCSV(){
     function c(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
-    var l=[['Aluno','Turma','Tipo','Registrada em','Registrada por','Ocorrência','Situação','Confirmada por','Confirmada em']].concat(ocRelFiltro().map(function(x){
-      return [x.aluno,x.turma||'',String(OTIPO[x.tipo]||x.tipo).replace(/^\S+\s/,''),dmh(x.em),x.autor||'',x.texto,x.ciente_em?'Confirmada':'Pendente',x.ciente_nome||'',x.ciente_em?dmh(x.ciente_em):'']; }));
+    var l=[['Aluno','Turma','Tipo','Assunto','Enviado em','Enviado por','Situação','Confirmado por / falta','Confirmado em','Sem acesso ao app','Reenviado em']].concat(ocRelFiltro().map(function(x){
+      return [x.aluno||'',x.turma||'',CTIPO[x.tipo].replace(/^\S+\s/,''),x.titulo||'',dmh(x.em),x.autor||'',x.feito_em?'Confirmado':'Pendente',x.feito_por||'',x.feito_em?dmh(x.feito_em):'',x.sem_acesso?'sim':'',x.lembrado_em?dmh(x.lembrado_em):'']; }));
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+l.map(function(r){ return r.map(c).join(';'); }).join('\r\n')],{type:'text/csv;charset=utf-8'}));
-    a.download='confirmacoes-ocorrencias.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },60000);
+    a.download='confirmacoes.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },60000);
   }
   function ocRelLembrar(bt){
-    var ids=ocRelFiltro().filter(function(x){ return !x.ciente_em; }).map(function(x){ return x.id; }); if(!ids.length) return;
-    if(!confirm('Mandar lembrete no celular dos responsáveis de '+ids.length+' ocorrência'+(ids.length===1?'':'s')+' pendente'+(ids.length===1?'':'s')+'?')) return;
+    var p=ocRelFiltro().filter(function(x){ return !x.feito_em; }).slice(0,ocR.novo?1500:400); if(!p.length) return;
+    if(!confirm('Mandar lembrete no celular de quem falta confirmar ('+p.length+' pendente'+(p.length===1?'':'s')+')?')) return;
     bt.disabled=true;
-    rpc('ocorrencias_lembrar',{p_ids:ids}).then(function(r){ r=r||{}; bt.disabled=false;
-      aviso('Lembrete para '+(r.avisos||0)+' responsável(is)'+(r.sem_acesso?' · '+r.sem_acesso+' ocorrência(s) sem responsável com acesso ao app':'')); },
+    var ped=ocR.novo?rpc('confirmacoes_lembrar',{p_escola:ocR.m.escola.id,p_itens:p.map(function(x){ return {tipo:x.tipo,item:x.item,aluno_id:x.aluno_id,membro_id:x.membro_id}; })})
+      :rpc('ocorrencias_lembrar',{p_ids:p.map(function(x){ return x.item; })});
+    ped.then(function(r){ r=r||{}; bt.disabled=false;
+      aviso('Lembrete para '+(r.avisos||0)+' pessoa(s)'+(r.sem_acesso?' · '+r.sem_acesso+' sem acesso ao app (ligar)':'')); },
       function(e){ bt.disabled=false; aviso(novErro(e)); });
   }
-  // 07/12/2026: destaque do que ainda não foi confirmado pelos pais (o professor vê o que ele mesmo registrou)
-  function ocPend(m){ var c=xCarrega('ocorr',m.escola.id,'ocorrencias_lista',{p_escola:m.escola.id}); if(!xOk(c)) return [];
-    return (c.d||[]).filter(function(x){ return !x.ciente_em&&(m.papel!=='professor'||x.autor===m.nome); }); }
-  function ocSub(m){ var n=ocPend(m).length; return n?'<b class="escnovas">⏳ '+n+' sem confirmação dos pais</b>':'elogios, observações e advertências'; }
-  function ocAlertaHTML(m){ var l=ocPend(m); if(!l.length) return '';
-    var velha=Math.max.apply(null,l.map(ocRelDias));
-    return '<div class="esccard" style="border:2px solid #b3261e;background:#fdecea;color:#7a1a14;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">'
-      +'<div><b>⏳ '+l.length+' ocorrência'+(l.length===1?' sua':'s suas')+' sem confirmação dos pais</b><br><small>'+(velha===0?'registrada'+(l.length===1?'':'s')+' hoje':'a mais antiga há '+velha+' dia'+(velha===1?'':'s'))+'</small></div>'
-      +'<button type="button" class="escbtn" data-ea="ocrel" data-sit="p">Ver pendentes</button></div>'; }
   function ocNova(aluno){ var m=atual(), tur=eqTurmas(m); if(!tur.length) return;
     var d=janela('📋 Registrar ocorrência',campo('Turma','<select id="ocT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tur[0].id)+'</select>')+campo('Aluno','<select id="ocA"><option>Carregando…</option></select>')
       +campo('Tipo','<select id="ocTipo">'+opts([['elogio','⭐ Elogio'],['observacao','📝 Observação'],['advertencia','⚠️ Advertência']],'elogio')+'</select>')
@@ -11599,7 +11618,7 @@ if ('serviceWorker' in navigator) {
     if(a==='simcorrigir'){ corrigirSimulado(); return; }
     if(a==='notas'){ abrirNotas(b.getAttribute('data-t')); return; }
     if(a==='ntsalvar'){ salvarNotas(); return; }
-    if(a==='ocrel'){ ocRel(b.getAttribute('data-sit')); return; }
+    if(a==='ocrel'){ ocRel(b.getAttribute('data-sit'),b.getAttribute('data-tipo')); return; }
     if(a==='avturma'){ formAvisoTurma(b.getAttribute('data-t')); return; }
     if(a==='somabim'){ somaBim(b.getAttribute('data-t'),b.getAttribute('data-m'),b.getAttribute('data-id')); return; }
     if(a==='ntcolar'){ colarNotas(); return; }
