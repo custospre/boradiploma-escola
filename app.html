@@ -1636,7 +1636,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     [].forEach.call(tree.querySelectorAll('.tleaf[data-act]'),function(x){ if(x.getAttribute('data-act')===k) x.classList.add('ultimo'); }); }
   function marcaUlt(leaf){ var a=leaf&&leaf.getAttribute('data-act'); if(a){ try{ localStorage.setItem('bd_ult_leaf',a); }catch(_){} } pintaUlt(); }
   function renderTree(){ if(!tree)return; tree.innerHTML=buildTree().map(function(n){return nodeHTML(n,1);}).join(''); pintaUlt(); }
-  function resetHome(){ renderTree(); var v=null; try{ v=JSON.parse(sessionStorage.getItem('bd_tree_volta')||'null'); sessionStorage.removeItem('bd_tree_volta'); }catch(_){}
+  window.bdInicio=function(){ showIndex(); };
+  function resetHome(){ window.bdDoIndice=false; renderTree(); var v=null; try{ v=JSON.parse(sessionStorage.getItem('bd_tree_volta')||'null'); sessionStorage.removeItem('bd_tree_volta'); }catch(_){}
     if(v&&v.length){ treeReopen(v); setTimeout(function(){ var ns=tree&&tree.querySelectorAll('.tnode.open'); var u=ns&&ns[ns.length-1]; if(u) bdTreeTopo(); },80); } else bdTreeTopo(); }
   // 04/12/2026: o índice fica sempre alinhado em cima: o bloco aberto de 1º nível no topo da página; tudo fechado, o Início no topo
   function bdTreeTopo(nd){ setTimeout(function(){ var a=nd; if(a&&!a.classList.contains('open')){ var pa=a.parentNode&&a.parentNode.closest?a.parentNode.closest('.tnode.open'):null; a=pa; } if(!a) a=tree&&tree.querySelector(':scope>.tnode.open'); if(a&&a.classList.contains('open')&&window.bdAoTopo){ window.bdAoTopo(a); return; } if(a&&a.classList.contains('open')){ var y=a.getBoundingClientRect().top+window.pageYOffset-8; window.scrollTo({top:Math.max(0,y)}); } else window.scrollTo({top:0}); },30); }
@@ -1789,6 +1790,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var mp=null; try{ mp=JSON.parse(localStorage.getItem('bd_esc_mapa')||'null'); }catch(_){}
     var me=null; ((mp&&mp.papeis)||[]).some(function(p){ if(p.papel===a.p){ me=p.id; return true; } });
     if(me){ try{ sessionStorage.setItem('bd_tree_volta',JSON.stringify(treeOpenKeys())); }catch(_){}
+      window.bdDoIndice=true;
       if(x[2]==='@painel'){ location.href='app-painel.html'; return; }
       if(x[2]==='@quadro'){ if(window.bdAbrirPrazos) window.bdAbrirPrazos(); return; }
       if(x[2]==='@quadroeq'){ if(window.bdQuadroEquipe) window.bdQuadroEquipe(me); return; }
@@ -1807,7 +1809,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(!act)return;
     if(act==='painelesc'){ guardaVolta(); location.href='app-painel.html'; return; }
     if(act.indexOf('acesso:')===0){ var q0=act.split(':'); acessoAbre(q0[1],q0[2],q0[3]); return; }
-    if(act.indexOf('escir:')===0){ guardaVolta(); var r0=act.slice(6), c0=r0.indexOf(':'); if(window.bdEscolaIr) window.bdEscolaIr(r0.slice(0,c0),decodeURIComponent(r0.slice(c0+1))); else openEscola(); return; }
+    if(act.indexOf('escir:')===0){ guardaVolta(); window.bdDoIndice=true; var r0=act.slice(6), c0=r0.indexOf(':'); if(window.bdEscolaIr) window.bdEscolaIr(r0.slice(0,c0),decodeURIComponent(r0.slice(c0+1))); else openEscola(); return; }
     if(act==='prazos'){ openPrazos(); return; }
     if(act==='comofunc'){ if(window.bdComoFunciona) window.bdComoFunciona('app-como-funciona.html'); return; }
     if(act==='manual'){ openManual(); return; }
@@ -6217,7 +6219,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v303', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v304', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9694,7 +9696,7 @@ if ('serviceWorker' in navigator) {
     document.body.appendChild(o); var f=function(){ o.remove(); window.removeEventListener('message',msg); };
     var msg=function(e){ if(e.origin===location.origin&&e.data==='bdFecharComo') f(); };
     window.addEventListener('message',msg); o.querySelector('#bdComoVolta').addEventListener('click',f); };
-  window.bdEscVerTudo=function(){ foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,0); };
+  window.bdEscVerTudo=function(){ window.bdDoIndice=false; profPag=''; profDe=''; foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,0); };
   window.bdEscolaIr=function(membro,alvo){ irCham=null; if(alvo==='@chpend'){ irCham=membro; alvo='p:📚 Minhas'; } profPag=''; profDe=''; coordPag=false; if(alvo==='k:evasao'){ relAba='evasao'; alvo='k:relat2'; } viaAcesso=true; pendSel=membro||null; pendAlvo=alvo||null; pendTent=0; pendFim=0; foco=alvo||null; focoNovo=true; if(window.bdAbrirEscola) window.bdAbrirEscola(); };
   var irCham=null;
   function abrePendente(){ var m=atual(); if(!irCham||!m||m.membro_id!==irCham||ocupado()) return; pendentesHTML(m); if(!Array.isArray(chamPend)) return;
@@ -12834,14 +12836,14 @@ if ('serviceWorker' in navigator) {
     if(a==='sel'){ sel=+b.getAttribute('data-i')||0; denuncias=[]; desenhar(); carregar(); return; }
     if(a==='chat'){ abrirChat(b.getAttribute('data-t'),b.getAttribute('data-g')); return; }
     if(a==='avvermat'){ pararTudo(); profPag='mat'; profPagT=b.getAttribute('data-t')||'*'; desenhar(); window.scrollTo(0,0); return; }
-    if(a==='profpag'){ if(b.getAttribute('data-p')==='tar') tpFechaTudo(); profDe=profPag==='tur'?'tur':''; profPag=b.getAttribute('data-p'); profPagT=b.getAttribute('data-t')||'*'; profY=window.pageYOffset; desenhar(); window.scrollTo(0,0); return; }
+    if(a==='profpag'){ if(!profPag) window.bdDoIndice=false; if(b.getAttribute('data-p')==='tar') tpFechaTudo(); profDe=profPag==='tur'?'tur':''; profPag=b.getAttribute('data-p'); profPagT=b.getAttribute('data-t')||'*'; profY=window.pageYOffset; desenhar(); window.scrollTo(0,0); return; }
     if(a==='ctper'){ ctF.dias=+b.getAttribute('data-v'); ctF.ini=''; ctF.fim=''; ctD={}; var yc=window.pageYOffset; desenhar(); window.scrollTo(0,yc); return; }
     if(a==='ficturma'){ aberto.ficT=b.getAttribute('data-t'); aberto.ficbusca=true; var yf=window.pageYOffset; desenhar(); window.scrollTo(0,yf); return; }
     if(a==='coordpag'){ var al=b.getAttribute('data-a'); if(al==='@painel'){ location.href='app-painel.html'; return; }
       if(al==='@estudo'){ estudoAbrir(); return; }
       if(al==='k:evasao'){ relAba='evasao'; al='k:relat2'; } coordY=window.pageYOffset; coordPag=true; aberto[al.slice(2)]=true; foco=al; desenhar(); window.scrollTo(0,0); return; }
     if(a==='sair'&&b.hasAttribute('data-coord')){ coordPag=false; foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,coordY); return; }
-    if(a==='sair'&&b.hasAttribute('data-prof')){ profPag=profPag==='tur'?'':profDe; profDe=''; foco=null; desenhar(); window.scrollTo(0,profY); return; }
+    if(a==='sair'&&b.hasAttribute('data-prof')){ if(window.bdDoIndice&&!(profPag!=='tur'&&profDe)&&window.bdInicio){ profPag=''; profDe=''; foco=null; window.bdInicio(); return; } profPag=profPag==='tur'?'':profDe; profDe=''; foco=null; desenhar(); window.scrollTo(0,profY); return; }
     if(a==='sair'){ if(!chamadaMudou()) return; if(novAb&&novAb.tipo==='trab'&&trabMudancas().length&&!confirm('Há notas não salvas. Voltar mesmo assim?')) return; sairChat(); return; }
     if(a==='chamada'){ abrirChamada(b.getAttribute('data-t')); return; }
     if(a==='cellib'){ formLiberar(b.getAttribute('data-t')); return; }
@@ -12935,7 +12937,7 @@ if ('serviceWorker' in navigator) {
     if(a==='dstag'){ var dg=destaques.filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; if(!dg||!dg.quando) return; dstAgendar(dg); return;
       var qq=new Date(dg.quando), rr=window.bdAgendaAdd?window.bdAgendaAdd({titulo:dg.titulo,data:qq.getFullYear()+'-'+('0'+(qq.getMonth()+1)).slice(-2)+'-'+('0'+qq.getDate()).slice(-2),hora:('0'+qq.getHours()).slice(-2)+':'+('0'+qq.getMinutes()).slice(-2),obs:'Destaque da escola'}):'erro';
       aviso(rr==='ok'?'📅 Guardado na sua agenda pessoal (com aviso 1 hora antes)':(rr==='ja'?'Já está na sua agenda':'Não consegui guardar na agenda')); return; }
-    if(a==='eqquadro'){ eqAbrir(false,atual()); return; }
+    if(a==='eqquadro'){ window.bdDoIndice=false; eqAbrir(false,atual()); return; }
     if(a==='przab'){ var mq=atual(); if(mq&&eqEquipe(mq.papel)) eqAbrir(false,mq); else if(window.bdAbrirPrazos) window.bdAbrirPrazos(); return; }
     if(a==='dstsalvar'){ destSalvar(m); return; }
     if(a==='dstimg'){ destImagem(m); return; }
