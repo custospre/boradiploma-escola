@@ -2801,7 +2801,12 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var esc=function(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
     var blocos=[[]]; linhas.forEach(function(l){ if(!l.length){ blocos.push([]); return; } blocos[blocos.length-1].push(l); });
     var cols=Math.max.apply(null,linhas.map(function(l){ return l.length; }).concat([1])), fs=cols>9?9:(cols>6?11:13);
-    var h='<h2 style="margin:0 0 2px;font-size:18px">'+esc(titulo)+'</h2><p style="margin:0 0 10px;color:#555;font-size:12px">'+esc(sub||'')+(sub?' · ':'')+'gerado em '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'</p>'
+    // 07/12/2026: cabeçalho em todos os relatórios (colégio, logo, título, filtros, data e quem gerou)
+    var cab=(window.bdCabecalho&&window.bdCabecalho())||{};
+    var h='<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1f4e8c;padding:0 0 8px;margin:0 0 10px">'+(cab.logo?'<img src="'+esc(cab.logo)+'" alt="" style="height:46px;max-width:120px;object-fit:contain">':'')
+      +'<div style="flex:1"><div style="font-size:16px;font-weight:700;color:#1f4e8c">'+esc(cab.escola||'BoraDiploma Escola')+'</div><div style="font-size:11px;color:#555">BoraDiploma Escola</div></div>'
+      +'<div style="font-size:11px;color:#555;text-align:right">Gerado em '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(cab.quem?'<br>por '+esc(cab.quem):'')+'</div></div>'
+      +'<h2 style="margin:0 0 2px;font-size:18px">'+esc(titulo)+'</h2><p style="margin:0 0 10px;color:#555;font-size:12px">'+esc(sub||'')+'</p>'
       +blocos.filter(function(b){ return b.length; }).map(function(b){ return '<table style="width:100%;font-size:'+fs+'px;margin:0 0 12px"><thead><tr>'+b[0].map(function(c){ return '<th style="text-align:left;background:#e8ecf7">'+esc(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+b.slice(1).map(function(l){ return '<tr>'+l.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>'; }).join('');
     toast('Montando o PDF…');
     window.bdHtmlPdf(h).then(function(pdf){ bdLerPdf(pdf,nomePdf(titulo)); },function(){ toast('Não consegui montar o PDF. Confira a internet e tente de novo.'); });
@@ -6148,7 +6153,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v257', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v258', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9216,6 +9221,7 @@ if ('serviceWorker' in navigator) {
     h+='<button type="button" class="dstlk" data-dst="'+pri.id+'" data-avisos="1">📢 Ver avisos da escola'+(destaques.length>1?' (+'+(destaques.length-1)+' destaque'+(destaques.length>2?'s':'')+')':'')+' ›</button>'+przBt;
     box.innerHTML=h; posDest(box);
   }
+  window.bdCabecalho=function(){ var m=atual(); if(!m||!m.escola) return null; var mk=marcaDe(m.escola.id)||{}; return {escola:m.escola.nome,logo:/^(data:image|https:)/.test(mk.logo||'')?mk.logo:'',quem:m.nome||''}; };
   window.bdDesenhaDestaques=function(l){ if(Array.isArray(l)) destaques=l; desenhaDestaques(); };
   function carregarMarca(){ return rpc('escola_marca').then(function(l){ marcas=Array.isArray(l)?l:[]; aplicarMarca(); },function(){}); }
   function aplicarMarca(){
@@ -9387,7 +9393,7 @@ if ('serviceWorker' in navigator) {
   // ---------- 📈 relatórios da escola (coordenação) — o desenho fica em relatorios.js (o mesmo do Painel) ----------
   var relDados={}, relScript=null, boletimGraf=false;
   function carregaRelJs(){ if(window.BDRelatorios) return Promise.resolve(); if(relScript) return relScript;
-    return relScript=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src='relatorios.js?v=6'; s.onload=ok; s.onerror=function(){ relScript=null; erro(new Error('Não consegui abrir os relatórios (precisa de internet).')); }; document.head.appendChild(s); }); }
+    return relScript=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src='relatorios.js?v=7'; s.onload=ok; s.onerror=function(){ relScript=null; erro(new Error('Não consegui abrir os relatórios (precisa de internet).')); }; document.head.appendChild(s); }); }
   function relatoriosHTML(m){
     var k=m.membro_id||m.escola.id, r=relDados[k];
     if(!r){ relDados[k]={carregando:true};
@@ -12685,14 +12691,14 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
       var r=porRotulo(el); if(r) return r;
       if(tag==='SUMMARY') return 'Toque para abrir ou fechar.';
       var a=el.getAttribute('aria-label'); return a||''; }
-    function mostra(el){ var d=texto(el); if(!d||!el.isConnected) return; bal=document.createElement('div'); bal.className='escdicabal'; bal.textContent=d; document.body.appendChild(bal);
+    function mostra(el){ var d=texto(el); if(!d||!el.isConnected) return; bal=document.createElement('div'); bal.className='escdicabal'; bal.textContent=d; var nl=d.split('\n').length; if(nl>12){ var nc=Math.min(4,Math.ceil(nl/14),Math.max(1,Math.floor((innerWidth-16)/180))); bal.style.columnCount=nc; bal.style.maxWidth=Math.min(innerWidth-16,nc*200)+'px'; bal.style.width=bal.style.maxWidth; } document.body.appendChild(bal);
       var r=el.getBoundingClientRect(), w=bal.offsetWidth, h=bal.offsetHeight, x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)), y=r.top-h-8; if(y<8) y=r.bottom+8;
       bal.style.left=x+'px'; bal.style.top=y+'px'; }
     document.addEventListener('mouseover',function(e){ var el=e.target.closest&&e.target.closest(SB); if(el===alvo) return; esc(); if(!el||el===document.body||el===document.documentElement||el.isContentEditable) return;
       alvo=el; var t=el.getAttribute('title'); if(t) texto(el);   // evita a dica do navegador junto com o balão
       tm=setTimeout(function(){ mostra(el); },350); });
     document.addEventListener('mouseout',function(e){ if(alvo&&!(e.relatedTarget&&alvo.contains(e.relatedTarget))) esc(); });
-    document.addEventListener('click',function(e){ var m=e.target.closest&&e.target.closest('.avmedia'); if(m){ if(!bal) mostra(m); return; } esc(); },true);
+    document.addEventListener('click',function(e){ var m=e.target.closest&&e.target.closest('.avmedia,.rl-nm'); if(m){ clearTimeout(tm); if(!bal) mostra(m); return; } esc(); },true);
     document.addEventListener('keydown',esc,true); window.addEventListener('scroll',esc,true);
     var st=document.createElement('style'); st.textContent='.escdicabal{white-space:pre-line;position:fixed;z-index:99999;max-width:260px;background:var(--accent-soft,#e3ebf6);color:var(--accent,#1f4e8c);border:1px solid var(--accent,#1f4e8c);font-size:.82rem;line-height:1.35;padding:8px 10px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14);pointer-events:none}.esctph{margin:0 0 8px;font-size:.95rem}.esctpan{margin-top:10px}'; document.head.appendChild(st); })();
   var tm=null; function agenda(){ if(tm) return; tm=setTimeout(function(){ tm=null; roda(); },80); }

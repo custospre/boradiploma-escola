@@ -2,7 +2,7 @@
    Recebe os dados de escola_relatorio (SQL em _montagem/relatorios-escola.sql) e agrupa por colégio, curso, turma,
    disciplina, idade, notas, engajamento, famílias e aniversariantes. Cada tabela baixa em planilha (CSV para o Excel). */
 (function(){
-  var ABAS=[['geral','📋 Visão geral'],['turma','🏷️ Por turma'],['curso','🎓 Por curso'],['disc','📚 Por disciplina'],['idade','🎂 Por idade'],
+  var ABAS=[['geral','📋 Visão geral'],['turma','🏷️ Por turma'],['curso','🎓 Média por curso'],['disc','📚 Média por disciplina'],['medias','🧮 Médias'],['idade','🎂 Por idade'],
     ['notas','📊 Por notas'],['freq','✅ Frequência'],['atencao','⚠️ Alunos em atenção'],['engaj','📱 Uso do app'],['familia','👨‍👩‍👧 Famílias'],['aniv','🎉 Aniversariantes']];
   // 05/12/2026: regra do dono: abas em ordem alfabética (ignora o emoji)
   ABAS.sort(function(a,b){ function k(x){ return x[1].replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); } return k(a).localeCompare(k(b),'pt',{sensitivity:'base'}); });
@@ -33,6 +33,7 @@
       +'.rl-rosca{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.rl-rosca svg{width:128px;height:128px;flex:0 0 auto}.rl-rl{flex:1 1 120px;font-size:.82rem}.rl-rl div{display:flex;align-items:center;gap:6px;padding:3px 0}.rl-rl i{width:11px;height:11px;border-radius:3px;flex:0 0 auto}.rl-rl b{margin-left:auto;white-space:nowrap}'
       +'.rl-bl{display:grid;grid-template-columns:minmax(80px,34%) minmax(0,1fr) 52px;gap:8px;align-items:center;padding:4px 0;font-size:.84rem}.rl-bl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}.rl-tr{height:16px;border-radius:8px;background:rgba(127,127,127,.13);overflow:hidden}.rl-tr i{display:block;height:100%;border-radius:8px}.rl-bl b{white-space:nowrap}'
       +'.rl-mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 12px}.rl-mini .rl-gc{margin:0;padding:8px 10px}.rl-mini b{font-size:1.35rem}.rl-mini svg{width:100%;height:44px;display:block}.rl-sobe{color:#0a7a1a;font-weight:700;font-size:.8rem}.rl-desce{color:#c02a2b;font-weight:700;font-size:.8rem}.rl-san>summary{cursor:pointer;font-weight:700;padding:7px 2px}.rl-gc.rl-san{padding:6px 14px}.rl-gc.rl-san[open]{padding-bottom:12px}.rl-k{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.rl-bl{grid-template-columns:minmax(80px,30%) minmax(0,1fr) 92px}.rl-cab{font-weight:700;font-size:.76rem;opacity:.75;border-bottom:1px solid var(--line,#ddd);margin-bottom:3px}.rl-cab b{white-space:normal;line-height:1.15}.rl-sub{font-size:.76rem;opacity:.75;margin:-2px 0 5px;padding-left:calc(30% + 8px)}.rl-med{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:.84rem}.rl-med select{padding:6px 9px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--bg,#fff);color:inherit;font:inherit}';
+    st.textContent+='.rl-lin>summary{list-style:none;cursor:pointer}.rl-lin>summary::-webkit-details-marker{display:none}.rl-lin>summary>span:first-child::before{content:"▸ ";opacity:.6}.rl-lin[open]>summary>span:first-child::before{content:"▾ "}.rl-nomes{columns:200px;column-gap:18px;font-size:.82rem;padding:2px 6px 10px}.rl-nomes div{break-inside:avoid;padding:2px 0}.rl-nm{cursor:help;border-bottom:1px dotted currentColor}.rl-md{border:1px solid var(--line,#ddd);border-radius:12px;padding:2px 12px;margin:0 0 8px}.rl-md .rl-md{margin:6px 0}.rl-md[open]{padding-bottom:8px}.rl-md>summary{cursor:pointer;font-weight:700;padding:7px 0}';
     document.head.appendChild(st);
   }
   function idade(n){ if(!n) return null; var p=String(n).split('-'), h=new Date(), i=h.getFullYear()-(+p[0]); if(h.getMonth()+1<+p[1]||(h.getMonth()+1===+p[1]&&h.getDate()<+p[2])) i--; return i; }
@@ -81,19 +82,20 @@
     var ix=lin.map(function(_,i){ return i; }), nome=function(i,j){ return String(csv[i][cn]).localeCompare(String(csv[j][cn]),'pt',{numeric:true,sensitivity:'base'}); };
     ix.sort(function(i,j){ if(ORD==='az') return nome(i,j); if(ORD==='za') return nome(j,i); var a=num(csv[i][cv]), b=num(csv[j][cv]); if(a==null||b==null) return (a==null?1:0)-(b==null?1:0)||nome(i,j); return (ORD==='maior'?b-a:a-b)||nome(i,j); });
     return [ix.map(function(i){ return lin[i]; }),ix.map(function(i){ return csv[i]; })]; }
-  function tabela(id,cab,linhas,csv){ // cab: [[título,'n'?]], linhas: [[html...]], csv: [[texto...]]
+  function tabela(id,cab,linhas,csv,solta){ // cab: [[título,'n'?]], linhas: [[html...]], csv: [[texto...]]
     var o=ordenar(id,cab,linhas,csv); linhas=o[0]; csv=o[1];
     if(!linhas.length) return '<div class="rl-dim" style="padding:6px 2px">Nada para mostrar com estes filtros.</div>';
     var tb='<div class="rl-tw"><table class="rl-t"><thead><tr>'+cab.map(function(c){ return '<th'+(c[1]?' class="n"':'')+'>'+c[0]+'</th>'; }).join('')+'</tr></thead><tbody>'
       +linhas.map(function(l){ return '<tr>'+l.map(function(v,i){ return '<td class="'+(cab[i][1]||'')+'">'+v+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'
       +'<div class="rl-x"><button type="button" data-rlcsv="'+id+'">'+(window.bdTabelaPdf?'📄 Ver em PDF':'⬇ Baixar planilha')+'</button></div>';
     CSV[id]=[cab.map(function(c){ return c[0].replace(/<[^>]+>/g,''); })].concat(csv);
-    return linhas.length>10&&id!=='rank'?sanfona('t-'+id,'','📋 Ver a lista ('+linhas.length+' linhas)',tb):tb;
+    return linhas.length>10&&id!=='rank'&&!solta?sanfona('t-'+id,'','📋 Ver a lista ('+linhas.length+' linhas)',tb):tb;
   }
   var CSV={};
-  function baixa(id,nome){
+  var TIT={geral:'Resumo por turma',turma:'Resultados por turma',curso:'Média por curso',disc:'Média por disciplina',medias:'Médias por curso, turma e matéria',idade:'Resultados por idade',dist:'Alunos acima da idade da série',notas:'Alunos por faixa de média',top:'Maiores médias',bot:'Menores médias',rank:'Classificação completa',bol:'Boletim (média por disciplina)',freq:'Frequência por turma',freqd:'Frequência por disciplina',freqa:'Frequência por aluno',atencao:'Alunos em atenção',engaj:'Uso do app',engaj2:'Uso do app por aluno',familia:'Famílias no app por turma',familia2:'Alunos sem família no app',aniv:'Aniversariantes'};
+  function baixa(id,nome,sub){
     var L=CSV[id]; if(!L) return;
-    if(window.bdTabelaPdf){ window.bdTabelaPdf(String(nome).replace(/[-_]+/g,' '),L); return; }
+    if(window.bdTabelaPdf){ window.bdTabelaPdf(TIT[id]||'Relatório',L,sub); return; }
     function c(v){ v=String(v==null?'':v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
     var b=new Blob(['﻿'+L.map(function(l){ return l.map(c).join(';'); }).join('\r\n')],{type:'text/csv;charset=utf-8'});
     var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
@@ -114,6 +116,46 @@
   }
   var CABG=[['Grupo'],['Alunos','n'],['Já entraram','n'],['Usaram em 7 dias','n'],['Média das notas'],['Abaixo de 6','n'],['Simulados (acertos)'],['Fizeram o da semana','n'],['Leram os avisos','n'],['Faltas','n'],['Presença']];
 
+  var BALG={};   // balões com nomes, por relação e por linha
+  function az(a,b){ return String(a).localeCompare(String(b),'pt',{numeric:true,sensitivity:'base'}); }
+  function listaQ(titulo,obj,suf){ var l=Object.keys(obj).map(function(k){ return {n:k,v:obj[k]}; }).filter(function(x){ return x.v; }).sort(function(a,b){ return b.v-a.v||az(a.n,b.n); });
+    if(!l.length) return titulo+': ninguém'; return titulo+' ('+l.length+'):\n'+l.map(function(x){ return x.n+': '+x.v+(suf||''); }).join('\n'); }
+  function marca(txt,bal){ return '<span class="rl-nm" data-bal="'+E(bal)+'">'+txt+'</span>'; }
+  function nomesDiv(l){ return '<div class="rl-nomes">'+l.map(function(t){ return '<div>'+E(t)+'</div>'; }).join('')+'</div>'; }
+  // linha com barra que abre a lista de nomes
+  function linhaNomes(chave,rotulo,v,max,cor,nomes,texto){ var d='<span>'+E(rotulo)+'</span><span class="rl-tr"><i style="width:'+(v?Math.max(2,100*v/(max||1)):0)+'%;background:'+cor+'"></i></span><b>'+E(texto==null?v:texto)+'</b>';
+    return v?'<details class="rl-lin" data-rlsan="'+chave+'"'+(ABERTO[chave]?' open':'')+'><summary class="rl-bl">'+d+'</summary>'+nomesDiv(nomes)+'</details>':'<div class="rl-bl">'+d+'</div>'; }
+  function famGrupos(A){ var n=function(l){ return l.map(function(a){ return a.nome+' ('+a.turma+')'; }).sort(az); };
+    return [['Responsável usa o app','#0a8f1f',n(A.filter(function(a){ return +a.resp_entraram>0; }))],
+      ['Responsável nunca entrou','#e39b00',n(A.filter(function(a){ return !(+a.resp_entraram>0)&&+a.resp>0; }))],
+      ['Sem responsável cadastrado','#dc3c3d',n(A.filter(function(a){ return !(+a.resp_entraram>0)&&!(+a.resp>0); }))]]; }
+  var FAM_EXPL='<p class="rl-dim" style="margin:0 0 8px"><b>Responsável</b> é o pai, a mãe ou quem cuida do aluno. <b>Sem responsável cadastrado</b>: a escola ainda não registrou ninguém para o aluno, então nenhum adulto recebe notas, faltas e avisos. <b>Nunca entrou</b>: está cadastrado, mas ainda não abriu o app.</p>';
+  function famCartao(A){ var g=famGrupos(A);
+    return cartao('👥 Quem está em cada situação (toque para ver os nomes)',FAM_EXPL+g.map(function(x,i){ return linhaNomes('fam-'+i,x[0],x[2].length,A.length,x[1],x[2],x[2].length+(x[2].length===1?' aluno':' alunos')); }).join('')); }
+  // 🧮 Médias: curso › turma › disciplina e alunos
+  function medias(F){ var A=F.A, N=F.N, linhas=[];
+    function med(als){ var set=new Set(als); return media(N.filter(function(n){ return set.has(n.aluno); }).map(function(n){ return n.v; })); }
+    function ordena(l){ return l.sort(function(a,b){ if(ORD==='za') return az(b.n,a.n); if(ORD==='maior'||ORD==='menor'){ var x=a.m==null?-1:a.m, y=b.m==null?-1:b.m; return (ORD==='maior'?y-x:x-y)||az(a.n,b.n); } return az(a.n,b.n); }); }
+    function junta(als,ch){ var g={}; als.forEach(function(a){ var k=ch(a); (g[k]=g[k]||[]).push(a); }); return ordena(Object.keys(g).map(function(k){ return {n:k,A:g[k],m:med(g[k])}; })); }
+    function bloco(chave,titulo,corpo){ return '<details class="rl-md" data-rlsan="'+chave+'"'+(ABERTO[chave]?' open':'')+'><summary>'+titulo+'</summary>'+corpo+'</details>'; }
+    function tit(ic,n,m,q){ return ic+' '+E(n)+' · média '+(m==null?'–':'<span style="color:'+cor(m)+'">'+f1(m)+'</span>')+' <span class="rl-dim">('+q+(q===1?' aluno':' alunos')+')</span>'; }
+    var h='<p class="rl-dim">Toque no curso para ver as turmas, e na turma para ver as matérias e os alunos.</p>';
+    if(!A.length) return h;
+    h+='<div class="rl-k"><div><b>'+f1(med(A))+'</b>média geral neste filtro</div></div>';
+    junta(A,function(a){ return a.curso; }).forEach(function(c){
+      var dentro=junta(c.A,function(a){ return a.turma; }).map(function(t){
+        var set=new Set(t.A), mm={}; N.forEach(function(n){ if(set.has(n.aluno)) (mm[n.materia]=mm[n.materia]||[]).push(n.v); });
+        var mats=ordena(Object.keys(mm).map(function(k){ return {n:k,m:media(mm[k])}; }));
+        mats.forEach(function(x){ linhas.push([c.n,t.n,x.n,f1(x.m)]); });
+        var als=ordena(t.A.map(function(a){ return {n:a.nome,m:a.med}; }));
+        var tab=function(cab,l){ return '<div class="rl-tw"><table class="rl-t"><thead><tr><th>'+cab+'</th><th>Média</th></tr></thead><tbody>'+l.map(function(x){ return '<tr><td>'+E(x.n)+'</td><td>'+barra10(x.m)+'</td></tr>'; }).join('')+'</tbody></table></div>'; };
+        return bloco('md-'+c.n+'|'+t.n,tit('🏷️',t.n,t.m,t.A.length),bloco('mdm-'+t.n,'📚 Por matéria',tab('Matéria',mats))+bloco('mda-'+t.n,'👤 Por aluno',tab('Aluno',als)));
+      }).join('');
+      h+=bloco('mdc-'+c.n,tit('🎓',c.n,c.m,c.A.length),dentro);
+    });
+    CSV.medias=[['Curso','Turma','Matéria','Média']].concat(linhas);
+    return h+'<div class="rl-x"><button type="button" data-rlcsv="medias">'+(window.bdTabelaPdf?'📄 Ver em PDF':'⬇ Baixar planilha')+'</button></div>';
+  }
   function abas(id,P,F,ctx){
     var A=F.A, N=F.N, S=F.S, h='';
     if(id==='geral'){
@@ -127,6 +169,7 @@
       var g=grupo(A,N,S,function(a){ return a.turma; }).map(linhaGrupo);
       h+='<div class="rl-h">Resumo por turma</div>'+tabela('geral',[['Turma']].concat(CABG.slice(1)),g.map(function(x){ return x.h; }),g.map(function(x){ return x.c; }));
     }
+    else if(id==='medias'){ h=medias(F); }
     else if(id==='turma'||id==='curso'){
       var g2=grupo(A,N,S,function(a){ return id==='turma'?a.turma:a.curso; }).map(linhaGrupo);
       h=tabela(id,[[id==='turma'?'Turma':'Curso']].concat(CABG.slice(1)),g2.map(function(x){ return x.h; }),g2.map(function(x){ return x.c; }));
@@ -178,15 +221,25 @@
         +'<div class="rl-k"><div><b>'+(tau?Math.round(100*(tau-tfa)/tau)+'%':'–')+'</b>presença média</div><div><b>'+tfa+'</b>faltas registradas</div><div class="vm"><b>'+baixa.length+'</b>alunos abaixo de 75%</div><div><b>'+(A.length-com.length)+'</b>alunos sem chamada liberada</div></div>';
       if(!com.length){ h+='<p class="rl-dim">Quando os professores fizerem e liberarem as chamadas, a frequência aparece aqui.</p>'; }
       else {
+        var soma=function(l,k){ var o={}; l.forEach(function(f){ o[f.aluno.nome]=(o[f.aluno.nome]||0)+f[k]; }); return o; };
+        var abaixo=function(als){ var o={}; als.forEach(function(a){ if(a.freq<75) o[a.nome]=a.freq; }); return listaQ('Abaixo de 75%',o,'%'); };
+        BALG={freq:{},freqd:{},freqa:{}};
         var g9=grupo(com,N,S,function(a){ return a.turma; }).map(function(o){ var au=o.A.reduce(function(s,a){ return s+a.aulas; },0), fa=o.A.reduce(function(s,a){ return s+a.faltas; },0), at=o.A.reduce(function(s,a){ return s+a.atrasos; },0), bx=o.A.filter(function(a){ return a.freq<75; }).length, p=au?Math.round(100*(au-fa)/au):null;
-          return {h:[E(o.k),o.A.length,fa,at,barraP(p),bx?'<span class="rl-red">'+bx+'</span>':'0'],c:[o.k,o.A.length,fa,at,p,bx]}; });
-        h+='<div class="rl-h">Por turma</div>'+tabela('freq',[['Turma'],['Alunos','n'],['Faltas','n'],['Atrasos','n'],['Presença'],['Abaixo de 75%','n']],g9.map(function(x){ return x.h; }),g9.map(function(x){ return x.c; }));
-        var md={}; F.Fq.forEach(function(f){ var o=md[f.materia]=md[f.materia]||{au:0,fa:0}; o.au+=f.aulas; o.fa+=f.faltas; });
-        var L9=Object.keys(md).sort().map(function(k){ var o=md[k], p=Math.round(100*(o.au-o.fa)/o.au); return {h:[E(k),o.fa,barraP(p)],c:[k,o.fa,p]}; });
-        h+='<div class="rl-h">Por disciplina</div>'+tabela('freqd',[['Disciplina'],['Faltas','n'],['Presença']],L9.map(function(x){ return x.h; }),L9.map(function(x){ return x.c; }));
+          var set=new Set(o.A), l=F.Fq.filter(function(f){ return set.has(f.aluno); }), bF=listaQ('Faltas',soma(l,'faltas')), bA=listaQ('Atrasos',soma(l,'atrasos')), bX=abaixo(o.A);
+          BALG.freq[o.k]=bF+'\n\n'+bA;
+          return {h:[E(o.k),o.A.length,marca(fa,bF),marca(at,bA),marca(barraP(p),bX),marca(bx?'<span class="rl-red">'+bx+'</span>':'0',bX)],c:[o.k,o.A.length,fa,at,p,bx]}; });
+        var sec=function(k,tit,corpo){ return sanfona('f-'+k,'rl-gc',tit,corpo); };
+        h+=sec('t','🏷️ Por turma',tabela('freq',[['Turma'],['Alunos','n'],['Faltas','n'],['Atrasos','n'],['Presença'],['Abaixo de 75%','n']],g9.map(function(x){ return x.h; }),g9.map(function(x){ return x.c; }),true));
+        var md={}; F.Fq.forEach(function(f){ var o=md[f.materia]=md[f.materia]||{au:0,fa:0,at:0,l:[]}; o.au+=f.aulas; o.fa+=f.faltas; o.at+=f.atrasos; o.l.push(f); });
+        var L9=Object.keys(md).sort(az).map(function(k){ var o=md[k], p=Math.round(100*(o.au-o.fa)/o.au), bF=listaQ('Faltas',soma(o.l,'faltas')), bA=listaQ('Atrasos',soma(o.l,'atrasos'));
+          BALG.freqd[k]=bF+'\n\n'+bA;
+          return {h:[E(k),marca(o.fa,bF),marca(o.at,bA),barraP(p)],c:[k,o.fa,o.at,p]}; });
+        h+=sec('d','📚 Por disciplina',tabela('freqd',[['Disciplina'],['Faltas','n'],['Atrasos','n'],['Presença']],L9.map(function(x){ return x.h; }),L9.map(function(x){ return x.c; }),true));
         var L10=com.slice().sort(function(x,y){ return x.freq-y.freq||y.faltas-x.faltas; });
-        h+='<div class="rl-h">Por aluno (menor presença primeiro)</div>'+tabela('freqa',[['Aluno'],['Turma'],['Aulas','n'],['Faltas','n'],['Atrasos','n'],['Presença']],
-          L10.map(function(a){ return [E(a.nome),E(a.turma),a.aulas,a.faltas,a.atrasos,a.freq<75?'<span class="rl-red">'+a.freq+'%</span>':barraP(a.freq)]; }),L10.map(function(a){ return [a.nome,a.turma,a.aulas,a.faltas,a.atrasos,a.freq]; }));
+        var doAluno=function(a,k,tit){ var o={}; F.Fq.forEach(function(f){ if(f.aluno===a) o[f.materia]=(o[f.materia]||0)+f[k]; }); return a.nome+'\n'+listaQ(tit+' por matéria',o); };
+        h+=sec('a','👤 Por aluno (menor presença primeiro)',tabela('freqa',[['Aluno'],['Turma'],['Aulas','n'],['Faltas','n'],['Atrasos','n'],['Presença']],
+          L10.map(function(a){ var bF=doAluno(a,'faltas','Faltas'), bA=doAluno(a,'atrasos','Atrasos'); BALG.freqa[a.nome]=bF+'\n\n'+bA;
+            return [E(a.nome),E(a.turma),a.aulas,marca(a.faltas,bF),marca(a.atrasos,bA),a.freq<75?'<span class="rl-red">'+a.freq+'%</span>':barraP(a.freq)]; }),L10.map(function(a){ return [a.nome,a.turma,a.aulas,a.faltas,a.atrasos,a.freq]; }),true));
       }
     }
     else if(id==='atencao'){
@@ -215,7 +268,7 @@
     else if(id==='familia'){
       var g7=grupo(A,N,S,function(a){ return a.turma; }).map(function(o){ var sr=o.A.filter(function(a){ return +a.resp===0; }).length, ne=o.A.filter(function(a){ return +a.resp>0&&+a.resp_entraram===0; }).length, ok=o.A.filter(function(a){ return +a.resp_entraram>0; }).length;
         return {h:[E(o.k),o.A.length,ok+' ('+(pc(ok,o.A.length)||0)+'%)',ne,sr?'<span class="rl-red">'+sr+'</span>':'0'],c:[o.k,o.A.length,ok,ne,sr]}; });
-      h=tabela('familia',[['Turma'],['Alunos','n'],['Com família no app','n'],['Responsável cadastrado, mas não entrou','n'],['Sem responsável cadastrado','n']],g7.map(function(x){ return x.h; }),g7.map(function(x){ return x.c; }));
+      h=FAM_EXPL+tabela('familia',[['Turma'],['Alunos','n'],['Com família no app','n'],['Responsável cadastrado, mas não entrou','n'],['Sem responsável cadastrado','n']],g7.map(function(x){ return x.h; }),g7.map(function(x){ return x.c; }));
       var pend=A.filter(function(a){ return +a.resp_entraram===0; });
       h+='<div class="rl-h">Alunos sem família no app</div>'+tabela('familia2',[['Aluno'],['Turma'],['Situação']],pend.map(function(a){ return [E(a.nome),E(a.turma),+a.resp===0?'sem responsável cadastrado':'convite do responsável não usado']; }),pend.map(function(a){ return [a.nome,a.turma,+a.resp===0?'sem responsável cadastrado':'convite do responsável não usado']; }));
     }
@@ -227,7 +280,11 @@
       h='<div class="rl-f"><select data-rlmes><option value="todos"'+(todos?' selected':'')+'>Todos os meses</option>'+MESES.map(function(m,i){ return '<option value="'+(i+1)+'"'+(i+1===mes?' selected':'')+'>'+Mn(i+1)+'</option>'; }).join('')+'</select></div>'
         +tabela('aniv',(todos?[['Mês']]:[]).concat([['Dia','n'],['Aluno'],['Turma'],['Faz','n']]),L8.map(function(a){ return (todos?[Mn(MM(a))]:[]).concat([DD(a),E(a.nome),E(a.turma),faz(a)]); }),
           L8.map(function(a){ return (todos?[Mn(MM(a))]:[]).concat([DD(a),a.nome,a.turma,dm(a.nascimento)]); }));
-      if(todos&&ctx.modo==='graf'){ var q=MESES.map(function(m,i){ return {r:Mn(i+1),v:A.filter(function(a){ return a.nascimento&&MM(a)===i+1; }).length}; }); h+=barras('🎂 Aniversariantes por mês',q,'anivm','Mês','Alunos'); }
+      if(ctx.modo==='graf'){ var porMes=MESES.map(function(m,i){ return A.filter(function(a){ return a.nascimento&&MM(a)===i+1; }).sort(function(x,y){ return DD(x)-DD(y)||az(x.nome,y.nome); }); });
+        var max=Math.max.apply(null,porMes.map(function(l){ return l.length; }).concat([1]));
+        var g=cartao('🎂 Aniversariantes por mês (toque no mês para ver os nomes)','<div class="rl-bl rl-cab"><span>Mês</span><span></span><b>Alunos</b></div>'+porMes.map(function(l,i){ if(!todos&&i+1!==mes) return '';
+          return linhaNomes('mes-'+(i+1),Mn(i+1),l.length,max,'#257de0',l.map(function(a){ return 'Dia '+DD(a)+' · '+a.nome+' ('+a.turma+')'; })); }).join(''));
+        h=h.slice(0,h.indexOf('</div>')+6)+g+h.slice(h.indexOf('</div>')+6); }
     }
     return h;
   }
@@ -242,8 +299,8 @@
     var max=Math.max.apply(null,linhas.map(function(x){ return x.v; }).concat([1])), pct=linhas.pct, escala10=!pct&&max<=10&&linhas.nota;
     var lim=escala10?10:(pct?100:max);
     var corpo='<div class="rl-bl rl-cab"><span>'+E(cabNome||'')+'</span><span></span><b>'+E(cabValor||'')+'</b></div>'
-      +linhas.map(function(x){ return '<div class="rl-bl" data-bal="'+E(x.r+' · '+(cabValor||'valor')+': '+virg(x.v)+(pct?'%':''))+'"><span>'+E(x.r)+'</span><span class="rl-tr"><i style="width:'+(x.v?Math.max(2,Math.min(100,100*x.v/lim)):0)+'%;background:'+(escala10||pct?corG(x.v,pct):'#257de0')+'"></i></span><b>'+virg(x.v)+(pct?'%':'')+'</b></div>'+(x.s?'<div class="rl-sub">'+E(x.s)+'</div>':''); }).join('');
-    return linhas.length>10&&chave!=='anivm'?sanfona('g-'+chave,'rl-gc',tit+' <span class="rl-dim">('+linhas.length+')</span>',corpo):cartao(tit,corpo);
+      +linhas.map(function(x){ return '<div class="rl-bl'+(x.bal?' rl-nm':'')+'" data-bal="'+E(x.bal||x.r+' · '+(cabValor||'valor')+': '+virg(x.v)+(pct?'%':''))+'"><span>'+E(x.r)+'</span><span class="rl-tr"><i style="width:'+(x.v?Math.max(2,Math.min(100,100*x.v/lim)):0)+'%;background:'+(escala10||pct?corG(x.v,pct):'#257de0')+'"></i></span><b>'+virg(x.v)+(pct?'%':'')+'</b></div>'+(x.s?'<div class="rl-sub">'+E(x.s)+'</div>':''); }).join('');
+    return linhas.length>10||/^freq/.test(chave)?sanfona('g-'+chave,'rl-gc',tit+' <span class="rl-dim">('+linhas.length+')</span>',corpo):cartao(tit,corpo);
   }
   function rosca(tit,partes,centro,sub,um1,varios){ // partes: [{n:nome,v:quantidade,c:cor}]
     var tot=partes.reduce(function(a,x){ return a+x.v; },0); if(!tot) return '';
@@ -259,7 +316,7 @@
   function roscaUso(A){ var c=[0,0,0,0]; A.forEach(function(a){ var d=dias(a.ultimo_acesso); c[!a.entrou?3:(d==null||d>30?2:(d>7?1:0))]++; });
     return rosca('📱 Uso do app',[{n:'Até 7 dias',v:c[0],c:'#0a8f1f'},{n:'8 a 30 dias',v:c[1],c:'#257de0'},{n:'Mais de 30 dias',v:c[2],c:'#e39b00'},{n:'Nunca entrou',v:c[3],c:'#9aa3b2'}],Math.round(100*(A.length-c[3])/(A.length||1))+'%','já entraram'); }
   function roscaFamilia(A){ var ok=A.filter(function(a){ return +a.resp_entraram>0; }).length, sem=A.filter(function(a){ return +a.resp===0&&!(+a.resp_entraram>0); }).length;
-    return rosca('👨‍👩‍👧 Famílias no app',[{n:'No app',v:ok,c:'#0a8f1f'},{n:'Ainda não entrou',v:A.length-ok-sem,c:'#e39b00'},{n:'Sem responsável',v:sem,c:'#dc3c3d'}],Math.round(100*ok/(A.length||1))+'%','no app'); }
+    return rosca('👨‍👩‍👧 Famílias no app',[{n:'Responsável usa o app',v:ok,c:'#0a8f1f'},{n:'Responsável nunca entrou',v:A.length-ok-sem,c:'#e39b00'},{n:'Sem responsável cadastrado',v:sem,c:'#dc3c3d'}],Math.round(100*ok/(A.length||1))+'%','no app'); }
   function curva(p){ // linha suave que passa pelos pontos
     var d='M'+p[0][0].toFixed(1)+','+p[0][1].toFixed(1);
     for(var i=0;i<p.length-1;i++){ var a=p[i], b=p[i+1], m=(a[0]+b[0])/2; d+=' C'+m.toFixed(1)+','+a[1].toFixed(1)+' '+m.toFixed(1)+','+b[1].toFixed(1)+' '+b[0].toFixed(1)+','+b[1].toFixed(1); }
@@ -303,6 +360,7 @@
     else if(aba==='engaj') roscas=roscaUso(A);
     else if(aba==='familia') roscas=roscaFamilia(A);
     if(roscas) h+='<div class="rl-grade">'+roscas+'</div>';
+    if(aba==='familia') h+=famCartao(A);
     if(aba==='geral'||aba==='notas'||aba==='disc') h+=evolucao(F.N,'📈 Evolução da média',true);
     Object.keys(CSV).forEach(function(id){ var L=CSV[id]; if(!L||L.length<2) return; var cab=L[0], rows=L.slice(1);
       if(id==='notas'||id==='engaj') return;   // já estão nas roscas
@@ -310,17 +368,17 @@
       var ci=colNome(cab,rows), vi=colDe(id,cab,rows);
       if(vi<0){ for(var j=0;j<cab.length;j++){ if(j!==ci&&cab[j]!=='#'&&rows.filter(function(r){ return num(r[j])!=null; }).length>=Math.max(1,rows.length/2)){ vi=j; break; } } }
       if(vi<0||vi===ci) return;
-      var cm=id==='atencao'?cab.indexOf('Motivos'):-1, lin=rows.map(function(r){ return {r:r[ci],v:num(r[vi]),s:cm>=0?r[cm]:''}; }).filter(function(x){ return x.v!=null; });
+      var cm=id==='atencao'?cab.indexOf('Motivos'):-1, lin=rows.map(function(r){ return {r:r[ci],v:num(r[vi]),s:cm>=0?r[cm]:'',bal:BALG[id]&&BALG[id][r[ci]]}; }).filter(function(x){ return x.v!=null; });
       lin.pct=/%|frequ|presen|acerto|leram|fizeram/i.test(cab[vi])&&!/^(Já|Usaram)/.test(cab[vi])||rows.some(function(r){ return /%/.test(String(r[vi])); });
       var tv=cab[vi]==='Alertas'?'Nº de alertas':cab[vi];
       lin.nota=/média/i.test(cab[vi]);
-      var NM={top:'🏆 Maiores médias',bot:'🆘 Menores médias',rank:'📋 Classificação completa'};
+      var NM={freq:'🏷️ Por turma',freqd:'📚 Por disciplina',freqa:'👤 Por aluno',top:'🏆 Maiores médias',bot:'🆘 Menores médias',rank:'📋 Classificação completa'};
       h+=barras((NM[id]?NM[id]+(cab[vi]==='Média'?'':' · '+tv):tv+' por '+String(cab[ci]).toLowerCase()),lin,id,cab[ci],tv);
     });
     return h||'<div class="rl-dim" style="padding:6px 2px">Sem dados para gráfico com estes filtros.</div>';
   }
   // 07/12/2026: balão explicando cada botão, filtro, cartão e sanfona
-  var BAL_ABA={geral:'Os principais números da escola ou das suas turmas.',turma:'Compara as turmas: média, faltas, presença e uso do app.',curso:'Junta as turmas do mesmo curso para comparar.',disc:'Compara as matérias: média, alunos abaixo de 6 e faltas.',idade:'Resultados separados pela idade dos alunos.',notas:'Faixas de média, maiores e menores médias e a classificação.',freq:'Presença, faltas e atrasos por turma, matéria e aluno.',atencao:'Alunos com algum sinal de alerta e quais são os motivos.',engaj:'Quem está usando o app e há quanto tempo não entra.',familia:'Quantos alunos têm um responsável usando o app.',aniv:'Aniversariantes de um mês ou do ano todo.'};
+  var BAL_ABA={geral:'Os principais números da escola ou das suas turmas.',turma:'Compara as turmas: média, faltas, presença e uso do app.',curso:'Junta as turmas do mesmo curso para comparar.',disc:'Compara as matérias: média, alunos abaixo de 6 e faltas.',idade:'Resultados separados pela idade dos alunos.',notas:'Faixas de média, maiores e menores médias e a classificação.',freq:'Presença, faltas e atrasos por turma, matéria e aluno.',atencao:'Alunos com algum sinal de alerta e quais são os motivos.',engaj:'Quem está usando o app e há quanto tempo não entra.',familia:'Quantos alunos têm um responsável usando o app.',medias:'Médias por curso, que abrem por turma, matéria e aluno.',aniv:'Aniversariantes de um mês ou do ano todo.'};
   var BAL_ORD={'':'A ordem normal de cada relação.',az:'Ordem alfabética, de A a Z.',za:'Ordem alfabética invertida, de Z a A.',maior:'Do maior número para o menor, no que está escolhido em Analisar.',menor:'Do menor número para o maior, no que está escolhido em Analisar.'};
   function baloes(el){
     el.classList.add('rl-raiz');
@@ -332,7 +390,7 @@
     poe('[data-rlper]','Escolha o período das notas (bimestre) ou todos. Faltas e uso do app contam o ano todo.');
     poe('[data-rlmed]','Escolha o que quer analisar: média, faltas, presença, alunos abaixo de 6…');
     poe('[data-rlmes]','Escolha um mês ou todos os meses.'); poe('[data-rlcsv]','Abre esta relação em PDF para ver, imprimir ou enviar.');
-    poe('summary','Toque para abrir ou recolher a relação.');
+    poe('summary:not(.rl-bl)','Toque para abrir ou recolher.'); poe('summary.rl-bl','Toque para ver os nomes.');
     poe('.rl-k>div',function(x){ var t=x.textContent; return /abaixo de 6/.test(t)?'Alunos cuja média está abaixo de 6.':/média das notas/.test(t)?'Média de todas as notas, de 0 a 10.':/abaixo de 75/.test(t)?'Alunos com presença menor que 75%.':/presença/.test(t)?'De cada 100 aulas, em quantas o aluno esteve.':/faltas/.test(t)?'Total de faltas registradas na chamada.':/sem chamada/.test(t)?'Alunos que ainda não têm chamada liberada.':/alunos/.test(t)?'Quantidade de alunos neste filtro.':'Número resumido deste filtro.'; });
     poe('.rl-grade .rl-h',function(x){ var t=x.textContent; return /faixa/.test(t)?'Quantos alunos estão em cada faixa de média.':/Presença/.test(t)?'Aulas com presença e aulas com falta, somando os alunos.':/Uso/.test(t)?'Quando cada aluno entrou no app pela última vez.':'Alunos que têm um responsável usando o app.'; });
     poe('.rl-mini>.rl-gc','Última nota da matéria e quanto mudou em relação ao período anterior.');
@@ -355,16 +413,16 @@
       +'<optgroup label="Turma">'+(D.turmas||[]).map(function(t){ return '<option value="t:'+t.id+'"'+(st.esc==='t:'+t.id?' selected':'')+'>🏷️ '+E(t.nome)+'</option>'; }).join('')+'</optgroup></select>'
       +'<select data-rldisc><option value="">📚 Todas as disciplinas</option>'+mats.map(function(m){ return '<option'+(st.disc===m?' selected':'')+'>'+E(m)+'</option>'; }).join('')+'</select><select data-rlper><option value="">🗓️ Todos os períodos</option>'+pers.map(function(m){ return '<option'+(st.per===m?' selected':'')+'>'+E(m)+'</option>'; }).join('')+'</select></div>'
       +'<div class="rl-lay"><div class="rl-cols"><div class="rl-abas">'+ABAS.map(function(a){ return '<button type="button" data-rlaba="'+a[0]+'"'+(st.aba===a[0]?' class="on"':'')+'>'+a[1]+'</button>'; }).join('')+'</div><div class="rl-col">'
-    CSV={}; ORD=st.ord||''; MED=st.med||''; ABERTO=st.ab||(st.ab={});
+    CSV={}; BALG={}; ORD=st.ord||''; MED=st.med||''; ABERTO=st.ab||(st.ab={});
     var corpo=abas(st.aba,P,F,st);
     // o que dá para analisar nesta tela: as colunas com números
-    var meds=[]; Object.keys(CSV).forEach(function(id){ var L=CSV[id]; if(id==='aniv'||!L||L.length<2||(st.modo==='graf'&&(id==='notas'||id==='engaj'))) return; var cab=L[0], rows=L.slice(1), cn=colNome(cab,rows);
+    var meds=[]; Object.keys(CSV).forEach(function(id){ var L=CSV[id]; if(id==='aniv'||id==='medias'||!L||L.length<2||(st.modo==='graf'&&(id==='notas'||id==='engaj'))) return; var cab=L[0], rows=L.slice(1), cn=colNome(cab,rows);
       cab.forEach(function(t,j){ if(j===cn||t==='#'||t==='Dia'||t==='%'||meds.indexOf(t)>=0) return; if(rows.filter(function(r){ return num(r[j])!=null; }).length>=Math.max(1,rows.length/2)) meds.push(t); }); });
     meds.sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); });
     if(meds.length) h+='<label class="rl-med"><span class="rl-dim">Analisar:</span><select data-rlmed><option value="">O principal de cada relação</option>'+meds.map(function(m){ return '<option'+(st.med===m?' selected':'')+'>'+E(m)+'</option>'; }).join('')+'</select></label>';
     h+='<div class="rl-ord"><span class="rl-dim">Ordem:</span>'+[['','Padrão'],['az','A → Z'],['za','Z → A'],['maior','Maior primeiro'],['menor','Menor primeiro']].filter(function(o){ return st.aba!=='aniv'||o[0]==='az'||o[0]==='za'||!o[0]; }).map(function(o){ return '<button type="button" data-rlord="'+o[0]+'"'+((st.ord||'')===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join('')+'</div>';
     if(st.per) h+='<p class="rl-dim" style="margin:0 0 8px">🗓️ '+E(st.per)+': o período vale para as notas. Faltas, presença e uso do app contam o ano todo.</p>';
-    h+=st.modo==='graf'&&st.aba!=='aniv'?graficos(st.aba,F):corpo;
+    h+=st.modo==='graf'&&st.aba!=='aniv'&&st.aba!=='medias'?graficos(st.aba,F):corpo;
     h+='</div></div></div>';
     h+='<p class="rl-dim" style="margin-top:8px">Notas convertidas para a escala de 0 a 10. Dados de '+new Date(D.gerado_em||Date.now()).toLocaleString('pt-BR')+'.</p>';
     el.innerHTML=h; baloes(el);
@@ -372,7 +430,7 @@
       el.addEventListener('click',function(e){ var md=e.target.closest('[data-rlmodo]'); if(md){ el._rl.modo=md.getAttribute('data-rlmodo'); window.BDRelatorios.desenhar(el,el._rlD,el._rlN); return; }
         var or=e.target.closest('[data-rlord]'); if(or){ el._rl.ord=or.getAttribute('data-rlord'); window.BDRelatorios.desenhar(el,el._rlD,el._rlN); return; }
         var b=e.target.closest('[data-rlaba]'); if(b){ el._rl.aba=b.getAttribute('data-rlaba'); el._rl.med=''; window.BDRelatorios.desenhar(el,el._rlD,el._rlN); return; }
-        var c=e.target.closest('[data-rlcsv]'); if(c){ var ab=ABAS.filter(function(a){ return a[0]===el._rl.aba; })[0]; baixa(c.getAttribute('data-rlcsv'),'relatorio-'+String(el._rlN||'escola').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').toLowerCase()+'-'+c.getAttribute('data-rlcsv')); } });
+        var c=e.target.closest('[data-rlcsv]'); if(c){ var ab=ABAS.filter(function(a){ return a[0]===el._rl.aba; })[0]; var q=[].map.call(el.querySelectorAll('select[data-rlesc],select[data-rldisc],select[data-rlper],select[data-rlmes]'),function(x){ return x.options[x.selectedIndex].text.replace(/^[^0-9A-Za-zÀ-ÿ]+/,''); }); baixa(c.getAttribute('data-rlcsv'),'relatorio-'+String(el._rlN||'escola').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').toLowerCase()+'-'+c.getAttribute('data-rlcsv'),q.join(' · ')); } });
       el.addEventListener('toggle',function(e){ var k=e.target&&e.target.getAttribute&&e.target.getAttribute('data-rlsan'); if(k) el._rl.ab[k]=e.target.open; },true);
       el.addEventListener('change',function(e){ var t=e.target;
         if(t.hasAttribute('data-rlesc')) el._rl.esc=t.value; else if(t.hasAttribute('data-rldisc')) el._rl.disc=t.value; else if(t.hasAttribute('data-rlmes')) el._rl.mes=t.value==='todos'?'todos':+t.value; else if(t.hasAttribute('data-rlper')) el._rl.per=t.value; else if(t.hasAttribute('data-rlmed')){ el._rl.med=t.value; if(t.value&&(!el._rl.ord||el._rl.ord==='az'||el._rl.ord==='za')) el._rl.ord='maior'; } else return;
