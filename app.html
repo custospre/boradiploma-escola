@@ -6133,7 +6133,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v249', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v250', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9030,7 +9030,11 @@ if ('serviceWorker' in navigator) {
         var tS=0,tM=0;
         nh=ordM.map(function(k){ var soma=0,mx=0; gm[k].forEach(function(x){ soma+=+x.nota||0; mx+=+x.nota_max||10; }); tS+=soma; tM+=mx;
           return '<details class="esctural" data-tk="fcn_'+E(k)+'" '+(aberto['fcn_'+k]?' open':'')+'><summary>📒 '+E(k)+' <span class="escdim">· aproveitamento <b>'+(mx?Math.round(100*soma/mx):0)+'%</b></span></summary>'
-            +gm[k].map(function(x){ return '<div class="escpz"><span class="escpzt">'+E(x.avaliacao)+'</span><span class="escpzq"><b>'+nf(x.nota)+'</b> de '+nf(x.nota_max||10)+'</span></div>'; }).join('')+'</details>'; }).join('')
+            +(function(){ // 07/12/2026: mesma evolução da tela Provas, trabalhos e notas (cada bimestre contra a média até ele)
+              var num=function(x){ var q=String(x.avaliacao||'').trim().match(/^([1-4])º\s*bimestre$/i); return q?+q[1]:0; };
+              var l=gm[k].slice().sort(function(p,q){ return (num(p)||9)-(num(q)||9); }), ate=[];
+              return l.map(function(x){ var ev=''; if(num(x)){ var v=+x.nota/(+x.nota_max||10)*10; ate.push(v); ev=avEvol(v,ate); }
+                return '<div class="escpz"><span class="escpzt">'+E(x.avaliacao)+'</span><span style="white-space:nowrap;margin-right:14px;font-size:.88rem">'+ev+'</span><span class="escpzq"><b>'+nf(x.nota)+'</b> de '+nf(x.nota_max||10)+'</span></div>'; }).join(''); })()+'</details>'; }).join('')
           +'<p style="margin:8px 0 0">Aproveitamento geral: <b>'+(tM?Math.round(100*tS/tM):0)+'%</b> em '+ordM.length+' matéria'+(ordM.length===1?'':'s')+'</p>'; } }
     h+=secao('fcnotas','📒 Notas de todas as matérias','',nh);
     // simulados
