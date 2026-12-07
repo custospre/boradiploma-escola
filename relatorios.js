@@ -369,7 +369,7 @@
     else if(aba==='familia') roscas=roscaFamilia(A);
     if(roscas) h+='<div class="rl-grade">'+roscas+'</div>';
     if(aba==='familia') h+=famCartao(A);
-    if(aba==='geral'||aba==='medias') h+=evolucao(F.N,'📈 Evolução da média',true);
+    if(aba==='geral') h+=evolucao(F.N,'📈 Evolução da média',false);
     Object.keys(CSV).forEach(function(id){ var L=CSV[id]; if(!L||L.length<2) return; var cab=L[0], rows=L.slice(1);
       if(id==='notas'||id==='engaj') return;   // já estão nas roscas
       if(id==='aniv') return;
