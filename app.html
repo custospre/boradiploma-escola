@@ -6167,7 +6167,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v280', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v281', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7952,6 +7952,8 @@ if ('serviceWorker' in navigator) {
     return sanfonarBlocos(h+notasFilhoHTML2(m)+freqFilhoHTML(m)+notasFilhoHTML(m)+relatosHTML(m)+segAparelhoHTML()+(it.length?embreve(it):''));
   }
   // 05/12/2026: cada turma do professor é uma sanfona fechada; lembra o que ele abriu
+  // 07/12/2026: no Quadro de honra, abrir uma sanfona fecha as outras
+  document.addEventListener('toggle',function(e){ var d=e.target; if(!d||!d.open||!/^qh_/.test((d.getAttribute&&d.getAttribute('data-tk'))||'')) return; [].forEach.call(document.querySelectorAll('details[data-tk^="qh_"][open]'),function(o){ if(o!==d) o.open=false; }); },true);
   document.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.classList&&(d.classList.contains('escturma')||d.classList.contains('esctural')||(d.classList.contains('orgrp')&&d.getAttribute('data-tk')))) aberto[d.getAttribute('data-tk')]=d.open; },true);
   // 07/12/2026: regra do dono: uma turma aberta por vez (abrir uma fecha as outras)
   document.addEventListener('toggle',function(e){ var d=e.target; if(!d||!d.open||!d.classList||!d.classList.contains('escturma')||!d.parentNode) return;
@@ -11111,27 +11113,37 @@ if ('serviceWorker' in navigator) {
       if(o.tur) l.push('🏆 '+o.tur+'º lugar nas médias da turma');
       if(o.mats.length) l.push('⭐ Melhor em: '+o.mats.slice().sort(az).join(', '));
       if(o.freq) l.push('✅ Frequência 100%');
-      if(o.ded) l.push('🔥 Entre os mais dedicados dos últimos 30 dias');
+      if(o.ded) l.push('🔥 Entre os 3 mais dedicados da turma (simulados e tarefas dos últimos 30 dias)');
       var x=D[o.id];
       if(x&&x.n.length) l.push('','Média geral: '+med(x.n)); if(x) Object.keys(x.mat).sort(az).forEach(function(k){ l.push(k+': '+med(x.mat[k])); });
       if(x&&x.au) l.push('Frequência: '+pres(x)+' ('+x.fa+(x.fa===1?' falta':' faltas')+')');
       return l.join('\n'); }
     function nome(o){ return '<span class="qhnm" tabindex="0" data-bal="'+E(balao(o))+'">'+E(o.nome)+'</span>'; }
     function lugar(p){ return p?(MED[p-1]?MED[p-1]+' ':'')+p+'º':'–'; }
-    function sanf(k,titulo,n,cab,linhas){ var tk='qh_'+k;
-      return '<details class="esctural" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary>'+titulo+' <span class="escdim">· '+n+(n===1?' aluno':' alunos')+'</span></summary>'
-        +(n?'<div class="esctab"><table><thead><tr>'+cab.map(function(c){ return '<th>'+c+'</th>'; }).join('')+'</tr></thead><tbody>'+linhas+'</tbody></table></div>':'<span class="escdim">Ninguém ainda.</span>')+'</details>'; }
+    var quando=per?'do '+per:'do ano', nT=+d.n_turma||5, nC=+d.n_colegio||10;
+    var CRIT={'Posição':'Critério: média de todas as notas oficiais '+quando+'. Entram os '+nC+' primeiros do colégio; quem empata fica na mesma posição.',
+      'Aluno':'Só aparece quem tem algum destaque. Passe o mouse no nome para ver todos.',
+      'Turma':'A turma do aluno.',
+      '🏆 Posição':'Critério: média de todas as notas oficiais '+quando+', comparada só com a turma. Entram os '+nT+' primeiros; quem empata fica na mesma posição.',
+      '⭐ Melhor em':'Critério: a maior média da turma naquela matéria '+quando+'. Se empatar, aparecem todos.',
+      '✅ 100%':'Critério: nenhuma falta no ano, com pelo menos 10 aulas na chamada.',
+      '🔥 Dedicado':'Critério: simulados respondidos + tarefas entregues nos últimos 30 dias, somados. Entram os 3 primeiros da turma.',
+      'Média':'Média de todas as notas oficiais '+quando+', de 0 a 10. Só a equipe vê.',
+      'Frequência':'De cada 100 aulas do ano, em quantas o aluno esteve. Só a equipe vê.'};
+    function sanf(k,titulo,n,cab,linhas,crit){ var tk='qh_'+k;
+      return '<details class="esctural" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary data-bal="'+E(crit)+'">'+titulo+' <span class="escdim">· '+n+(n===1?' aluno':' alunos')+'</span></summary>'
+        +(n?'<div class="esctab"><table><thead><tr>'+cab.map(function(c){ return '<th><span class="qhnm" tabindex="0" data-bal="'+E(CRIT[c]||c)+'">'+c+'</span></th>'; }).join('')+'</tr></thead><tbody>'+linhas+'</tbody></table></div>':'<span class="escdim">Ninguém ainda.</span>')+'</details>'; }
     var extra=eq?['Média','Frequência']:[], pdf=[['Turma','Aluno','Posição no colégio','Posição na turma','Melhor em','Frequência 100%','Mais dedicados'].concat(extra)];
     var col=(d.colegio||[]).slice().sort(function(x,y){ return x.pos-y.pos||az(x.nome,y.nome); });
     var h=sanf('colegio','🏫 Maiores médias do colégio',col.length,['Posição','Aluno','Turma'].concat(eq?['Média']:[]),col.map(function(x){ var o=I[x.aluno_id];
-      return '<tr'+(eu&&o.id===eu?' class="eu"':'')+'><td class="nw">'+lugar(o.col)+'</td><td>'+nome(o)+'</td><td class="nw">'+E(o.turma)+'</td>'+(eq?'<td>'+(med((D[o.id]||{}).n)||'–')+'</td>':'')+'</tr>'; }).join(''));
+      return '<tr'+(eu&&o.id===eu?' class="eu"':'')+'><td class="nw">'+lugar(o.col)+'</td><td>'+nome(o)+'</td><td class="nw">'+E(o.turma)+'</td>'+(eq?'<td>'+(med((D[o.id]||{}).n)||'–')+'</td>':'')+'</tr>'; }).join(''),'Os '+nC+' alunos com as maiores médias '+quando+' no colégio inteiro.');
     (d.turmas||[]).forEach(function(t){
       var l=Object.keys(I).map(function(k){ return I[k]; }).filter(function(o){ return o.turma===t.turma&&(o.tur||o.mats.length||o.freq||o.ded); })
         .sort(function(x,y){ return (x.tur||999)-(y.tur||999)||az(x.nome,y.nome); });
       l.forEach(function(o){ var x=D[o.id]; pdf.push([t.turma,o.nome,o.col?o.col+'º':'',o.tur?o.tur+'º':'',o.mats.slice().sort(az).join(', '),o.freq?'sim':'',o.ded?'sim':''].concat(eq?[med((x||{}).n),pres(x)]:[])); });
       h+=sanf('t_'+t.turma,'📚 '+E(t.turma),l.length,['Aluno','🏆 Posição','⭐ Melhor em','✅ 100%','🔥 Dedicado'].concat(extra),l.map(function(o){ var x=D[o.id];
         return '<tr'+(eu&&o.id===eu?' class="eu"':'')+'><td>'+nome(o)+'</td><td class="nw">'+lugar(o.tur)+'</td><td>'+(E(o.mats.slice().sort(az).join(', '))||'–')+'</td><td>'+(o.freq?'✅':'–')+'</td><td>'+(o.ded?'🔥':'–')+'</td>'
-          +(eq?'<td>'+(med((x||{}).n)||'–')+'</td><td>'+(pres(x)||'–')+'</td>':'')+'</tr>'; }).join(''));
+          +(eq?'<td>'+(med((x||{}).n)||'–')+'</td><td>'+(pres(x)||'–')+'</td>':'')+'</tr>'; }).join(''),'Quem tem algum destaque nesta turma: maiores médias, melhor em uma matéria, nenhuma falta ou mais dedicado. Abrir esta fecha as outras.');
     });
     qhPdfL=pdf;
     h+='<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="qhpdf">📄 Ver em PDF</button></div>';
