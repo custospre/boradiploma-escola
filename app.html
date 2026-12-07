@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v207', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v208', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10193,16 +10193,37 @@ if ('serviceWorker' in navigator) {
   }
   function formGabarito(tid){
     var m=atual(), tur=eqTurmas(m);
-    var d=janela('🧮 Nova prova para corrigir',campo('Turma','<select id="gbT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tid||(tur[0]&&tur[0].id))+'</select>')
+    var d=janela('🧮 Nova prova para corrigir','<button type="button" class="escbtn2" data-abrir style="width:100%;margin-bottom:10px">📂 Abrir ou buscar prova já salva</button>'+campo('Turma','<select id="gbT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tid||(tur[0]&&tur[0].id))+'</select>')
       +campo('Matéria','<input id="gbMat" maxlength="60" value="'+E(m.materia||'')+'"'+(m.papel==='professor'&&m.materia?' readonly':'')+' placeholder="Ex.: Matemática">')
       +campo('Nome da prova','<input id="gbTit" maxlength="120" placeholder="Ex.: Prova do 2º bimestre" autocomplete="off">')
       +'<div class="escnotf">'+campo('Alternativas','<select id="gbAlt">'+opts([['5','A a E'],['4','A a D']],'5')+'</select>')+campo('Vale','<input id="gbVal" type="number" min="1" max="100" step="0.5" value="10">')+'</div>'
       +campo('Respostas certas <small>(uma letra por questão, em ordem; ex.: ABDCE ADBBC)</small>','<input id="gbResp" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABDCEADBBC">')
       +'<div id="gbConta" class="escdim"></div>',
       '<button type="button" class="escbtn" data-ok>Salvar prova</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    d.querySelector('[data-abrir]').addEventListener('click',function(){ formBuscarProva(d.querySelector('#gbT').value); });
     var inp=d.querySelector('#gbResp'); inp.addEventListener('input',function(){ var r=inp.value.toUpperCase().replace(/[^A-E]/g,''); d.querySelector('#gbConta').textContent=r.length+' questões: '+r.replace(/(.{5})/g,'$1 '); });
     ligar(d,function(){ function v(s){ return d.querySelector(s).value; }
       return rpc('gabarito_salvar',{p_escola:m.escola.id,p_turma:v('#gbT'),p_materia:v('#gbMat'),p_titulo:v('#gbTit'),p_respostas:v('#gbResp'),p_alternativas:+v('#gbAlt'),p_valor:+v('#gbVal')}).then(function(){ gabEsc={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  // 07/12/2026: abrir ou buscar uma prova já salva, a partir de "Corrigir prova"
+  function formBuscarProva(tid){
+    var m=atual(), tur=eqTurmas(m), esc0=m.escola.id, lista=null;
+    var d=janela('📂 Provas salvas',campo('Turma','<select id="bpT">'+opts([['','Todas as turmas']].concat(tur.map(function(t){ return [t.id,t.nome]; })),tid||'')+'</select>')
+      +campo('Buscar','<input id="bpQ" placeholder="Nome da prova ou matéria" autocomplete="off">')
+      +'<div id="bpL" class="escgrupos"><div class="escdim">Carregando…</div></div>',
+      '<button type="button" class="escbtn2" data-nova>＋ Nova prova</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+    d.querySelector('.escmbox').classList.add('escmlarga');
+    function mostrar(){ if(!lista) return; var t=d.querySelector('#bpT').value, q=sem(d.querySelector('#bpQ').value);
+      var l=lista.filter(function(g){ return (!t||String(g.turma_id)===t)&&(!q||sem(g.titulo+' '+g.materia).indexOf(q)>=0); })
+        .sort(function(a,b){ return String(a.titulo).localeCompare(String(b.titulo),'pt',{sensitivity:'base'}); });
+      d.querySelector('#bpL').innerHTML=l.length?l.map(function(g){ return '<button type="button" class="escgrupo" data-bp="'+g.id+'"><span class="escgi">🧮</span><span class="escgt"><b>'+E(g.titulo)+'</b><small>'+E(g.materia)+' · '+E(g.turma)+' · '+g.respostas.length+' questões · '+(g.folhas||[]).length+' de '+(g.alunos||[]).length+' corrigidas</small></span><span class="escgq">'+hora(g.em)+'</span></button>'; }).join(''):'<div class="escdim">Nenhuma prova encontrada.</div>'; }
+    d.querySelector('#bpT').addEventListener('change',mostrar);
+    d.querySelector('#bpQ').addEventListener('input',mostrar);
+    d.querySelector('#bpL').addEventListener('click',function(e){ var b=e.target.closest('[data-bp]'); if(!b) return; fechar(); abrirGabarito(b.getAttribute('data-bp')); });
+    d.querySelector('[data-nova]').addEventListener('click',function(){ formGabarito(d.querySelector('#bpT').value||tid); });
+    d.querySelector('[data-x]').addEventListener('click',fechar);
+    d.addEventListener('keydown',function(e){ if(e.key==='Escape') fechar(); });
+    rpc('gabaritos_lista',{p_escola:esc0}).then(function(l){ lista=l||[]; gabEsc[esc0]={l:lista}; mostrar(); },function(e){ var el=d.querySelector('#bpL'); el.innerHTML='<div class="escdim">⚠️ '+E(novErro(e))+'</div>'; });
   }
   // 06/12/2026: editar prova (turma e matéria não mudam; notas já corrigidas são recalculadas)
   function formEditarProva(id){ var g=gabarito(id); if(!g) return; var nc=(g.folhas||[]).length;
