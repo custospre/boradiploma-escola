@@ -231,6 +231,8 @@ html,body{overflow-x:clip;max-width:100%}
   --font-head:Calibri,Carlito,"Segoe UI",Arial,sans-serif;   /* 03/12/2026: Calibri no app inteiro */
   --font-body:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
 }
+@font-face{font-family:'Carlito';src:local('Carlito'),url(fonts/Carlito-Regular.ttf) format('truetype');font-weight:100 500;font-display:swap}
+@font-face{font-family:'Carlito';src:local('Carlito Bold'),url(fonts/Carlito-Bold.ttf) format('truetype');font-weight:600 900;font-display:swap}
 input,select,textarea,button,optgroup{font-family:var(--font-body)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#17150f; --surface:#211e17; --fg:#ece7dc; --muted:#a79f90;
@@ -3737,11 +3739,13 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       function acaba(b,e){ if(fim) return; fim=true; clearTimeout(limite); fr.remove(); if(b) ok(b); else no(e||new Error('pdf')); }
       document.body.appendChild(fr);
       var d=fr.contentDocument; d.open();
-      d.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>body{margin:0;background:#fff;color:#111;font-family:Calibri,Carlito,Arial,sans-serif;font-size:15px;line-height:1.5}#c{width:703px}.folha{box-sizing:border-box;width:100%;padding:0 4px;overflow:hidden;overflow-wrap:break-word}.folha *{max-width:100%!important;box-sizing:border-box}pre,.folha [style*="nowrap"]{white-space:pre-wrap!important}img{max-width:100%;height:auto!important;max-height:960px;object-fit:contain}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 5px}.pdfatt{display:block;padding:8px 10px;border-left:4px solid #1f4e8c;background:#e8eef7;margin:6px 0}.pdfatt span{margin-right:6px}.deitado #c{width:1032px}.deitado{line-height:1.3}.deitado th,.deitado td{overflow-wrap:normal;word-break:normal;vertical-align:top}</style></head><body'+(deitado?' class="deitado"':'')+'><div id="c"></div></body></html>');
+      var fz=function(a,p){ return "@font-face{font-family:Carlito;src:url("+new URL('fonts/'+a,location.href).href+");font-weight:"+p+"}"; };
+      d.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>'+fz('Carlito-Regular.ttf','100 500')+fz('Carlito-Bold.ttf','600 900')+'body{margin:0;background:#fff;color:#111;font-family:Calibri,Carlito,Arial,sans-serif;font-size:15px;line-height:1.5}#c{width:703px}.folha{box-sizing:border-box;width:100%;padding:0 4px;overflow:hidden;overflow-wrap:break-word}.folha *{max-width:100%!important;box-sizing:border-box}pre,.folha [style*="nowrap"]{white-space:pre-wrap!important}img{max-width:100%;height:auto!important;max-height:960px;object-fit:contain}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 5px}.pdfatt{display:block;padding:8px 10px;border-left:4px solid #1f4e8c;background:#e8eef7;margin:6px 0}.pdfatt span{margin-right:6px}.deitado #c{width:1032px}.deitado{line-height:1.3}.deitado th,.deitado td{overflow-wrap:normal;word-break:normal;vertical-align:top}</style></head><body'+(deitado?' class="deitado"':'')+'><div id="c"></div></body></html>');
       d.close();
       var s=d.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
       s.onerror=function(){ acaba(null,new Error('cdn')); };
-      s.onload=function(){ try{ montaPdf(fr.contentWindow,limpaParaPdf(html),deitado).then(function(b){ return b.arrayBuffer(); }).then(function(buf){ acaba(new Blob([buf],{type:'application/pdf'})); },function(e){ acaba(null,e); }); }catch(e){ acaba(null,e); } };
+      s.onload=function(){ var letras=d.fonts&&d.fonts.load?Promise.all([d.fonts.load('15px Carlito'),d.fonts.load('bold 15px Carlito')]).catch(function(){}):Promise.resolve();
+        letras.then(function(){ try{ montaPdf(fr.contentWindow,limpaParaPdf(html),deitado).then(function(b){ return b.arrayBuffer(); }).then(function(buf){ acaba(new Blob([buf],{type:'application/pdf'})); },function(e){ acaba(null,e); }); }catch(e){ acaba(null,e); } }); };
       d.head.appendChild(s);
     });
   }
@@ -6219,7 +6223,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v317', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v318', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
