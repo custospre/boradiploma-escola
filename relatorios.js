@@ -62,11 +62,12 @@
     if(!linhas.length) return '<div class="rl-dim" style="padding:6px 2px">Nada para mostrar com estes filtros.</div>';
     return '<div class="rl-tw"><table class="rl-t"><thead><tr>'+cab.map(function(c){ return '<th'+(c[1]?' class="n"':'')+'>'+c[0]+'</th>'; }).join('')+'</tr></thead><tbody>'
       +linhas.map(function(l){ return '<tr>'+l.map(function(v,i){ return '<td class="'+(cab[i][1]||'')+'">'+v+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'
-      +'<div class="rl-x"><button type="button" data-rlcsv="'+id+'">⬇ Baixar planilha</button></div>'+(CSV[id]=[cab.map(function(c){ return c[0].replace(/<[^>]+>/g,''); })].concat(csv),'');
+      +'<div class="rl-x"><button type="button" data-rlcsv="'+id+'">'+(window.bdTabelaPdf?'📄 Ver em PDF':'⬇ Baixar planilha')+'</button></div>'+(CSV[id]=[cab.map(function(c){ return c[0].replace(/<[^>]+>/g,''); })].concat(csv),'');
   }
   var CSV={};
   function baixa(id,nome){
     var L=CSV[id]; if(!L) return;
+    if(window.bdTabelaPdf){ window.bdTabelaPdf(String(nome).replace(/[-_]+/g,' '),L); return; }
     function c(v){ v=String(v==null?'':v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
     var b=new Blob(['﻿'+L.map(function(l){ return l.map(c).join(';'); }).join('\r\n')],{type:'text/csv;charset=utf-8'});
     var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
