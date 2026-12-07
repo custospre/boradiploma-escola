@@ -34,6 +34,7 @@
       +'.rl-bl{display:grid;grid-template-columns:minmax(80px,34%) minmax(0,1fr) 52px;gap:8px;align-items:center;padding:4px 0;font-size:.84rem}.rl-bl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}.rl-tr{height:16px;border-radius:8px;background:rgba(127,127,127,.13);overflow:hidden}.rl-tr i{display:block;height:100%;border-radius:8px}.rl-bl b{white-space:nowrap}'
       +'.rl-mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 12px}.rl-mini .rl-gc{margin:0;padding:8px 10px}.rl-mini b{font-size:1.35rem}.rl-mini svg{width:100%;height:44px;display:block}.rl-sobe{color:#0a7a1a;font-weight:700;font-size:.8rem}.rl-desce{color:#c02a2b;font-weight:700;font-size:.8rem}.rl-san>summary{cursor:pointer;font-weight:700;padding:7px 2px}.rl-gc.rl-san{padding:6px 14px}.rl-gc.rl-san[open]{padding-bottom:12px}.rl-k{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.rl-bl{grid-template-columns:minmax(80px,30%) minmax(0,1fr) 92px}.rl-cab{font-weight:700;font-size:.76rem;opacity:.75;border-bottom:1px solid var(--line,#ddd);margin-bottom:3px}.rl-cab b{white-space:normal;line-height:1.15}.rl-sub{font-size:.76rem;opacity:.75;margin:-2px 0 5px;padding-left:calc(30% + 8px)}.rl-med{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:.84rem}.rl-med select{padding:6px 9px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--bg,#fff);color:inherit;font:inherit}';
     st.textContent+='.rl-lin>summary{list-style:none;cursor:pointer}.rl-lin>summary::-webkit-details-marker{display:none}.rl-lin>summary>span:first-child::before{content:"▸ ";opacity:.6}.rl-lin[open]>summary>span:first-child::before{content:"▾ "}.rl-nomes{columns:200px;column-gap:18px;font-size:.82rem;padding:2px 6px 10px}.rl-nomes div{break-inside:avoid;padding:2px 0}.rl-nm{cursor:help;border-bottom:1px dotted currentColor}.rl-md{border:1px solid var(--line,#ddd);border-radius:12px;padding:2px 12px;margin:0 0 8px}.rl-md .rl-md{margin:6px 0}.rl-md[open]{padding-bottom:8px}.rl-md>summary{cursor:pointer;font-weight:700;padding:7px 0}';
+    st.textContent+='.rl-q{display:grid;grid-template-columns:minmax(78px,28%) repeat(4,minmax(0,1fr));gap:3px;align-items:stretch;padding:2px 0;font-size:.82rem}.rl-q>span:first-child{align-self:center;text-align:right;padding-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl-q>b,.rl-q>i{display:flex;align-items:center;justify-content:center;min-height:26px;border-radius:6px;font-style:normal}.rl-q>b{color:#fff;cursor:help}.rl-q>i{background:rgba(127,127,127,.12);opacity:.55}.rl-qc{font-weight:700;font-size:.74rem;text-align:center;line-height:1.2;margin-bottom:2px}.rl-qc span{display:block}.rl-qc small{display:block;font-weight:400;opacity:.7}';
     document.head.appendChild(st);
   }
   function idade(n){ if(!n) return null; var p=String(n).split('-'), h=new Date(), i=h.getFullYear()-(+p[0]); if(h.getMonth()+1<+p[1]||(h.getMonth()+1===+p[1]&&h.getDate()<+p[2])) i--; return i; }
@@ -132,8 +133,19 @@
   var FAM_EXPL='<p class="rl-dim" style="margin:0 0 8px"><b>Responsável</b> é o pai, a mãe ou quem cuida do aluno. <b>Sem responsável cadastrado</b>: a escola ainda não registrou ninguém para o aluno, então nenhum adulto recebe notas, faltas e avisos. <b>Nunca entrou</b>: está cadastrado, mas ainda não abriu o app.</p>';
   function famCartao(A){ var g=famGrupos(A);
     return cartao('👥 Quem está em cada situação (toque para ver os nomes)',FAM_EXPL+g.map(function(x,i){ return linhaNomes('fam-'+i,x[0],x[2].length,A.length,x[1],x[2],x[2].length+(x[2].length===1?' aluno':' alunos')); }).join('')); }
+  // 07/12/2026: a nota (de 0 a 100) dividida em quatro partes de 25
+  var QF=[['0 a 25','nota 0 a 2,5','#dc3c3d'],['26 a 50','2,6 a 5','#e39b00'],['51 a 75','5,1 a 7,5','#257de0'],['76 a 100','7,6 a 10','#0a8f1f']];
+  function quarto(v){ v=Math.round(v*10)/10; return v<=2.5?0:(v<=5?1:(v<=7.5?2:3)); }
+  function quadros(cabNome,linhas,um,varios){ // linhas: [{n:rótulo,itens:[{t:nome,v:nota 0-10}]}]
+    if(!linhas.length) return '<div class="rl-dim" style="padding:4px 0">Sem notas neste filtro.</div>';
+    var h='<div class="rl-q rl-qc"><span>'+E(cabNome)+'</span>'+QF.map(function(f){ return '<div style="border-bottom:3px solid '+f[2]+'">'+f[0]+'<small>'+f[1]+'</small></div>'; }).join('')+'</div>';
+    return h+linhas.map(function(l){ var q=[[],[],[],[]]; l.itens.forEach(function(x){ if(x.v!=null) q[quarto(x.v)].push(x); });
+      return '<div class="rl-q"><span>'+E(l.n)+'</span>'+q.map(function(g,i){ if(!g.length) return '<i>0</i>';
+        g.sort(function(a,b){ return az(a.t,b.t); });
+        return '<b class="rl-nm" style="background:'+QF[i][2]+'" data-bal="'+E(l.n+' · '+QF[i][0]+' ('+g.length+' '+(g.length===1?um:varios)+'):\n'+g.map(function(x){ return x.t+': '+f1(x.v); }).join('\n'))+'">'+g.length+'</b>'; }).join('')+'</div>'; }).join('');
+  }
   // 🧮 Média de notas: curso › por bimestre, disciplina, idade, notas e turma
-  function medias(F){ var A=F.A, N=F.N, n_=0;
+  function medias(F,modo){ var A=F.A, N=F.N, n_=0, graf=modo==='graf';
     function notasDe(als){ var set=new Set(als); return N.filter(function(n){ return set.has(n.aluno); }); }
     function med(als){ return media(notasDe(als).map(function(n){ return n.v; })); }
     function ab6(als){ return als.filter(function(a){ return a.med!=null&&a.med<6; }).length; }
@@ -143,25 +155,27 @@
     function bloco(chave,titulo,corpo){ return '<details class="rl-md" data-rlsan="'+chave+'"'+(ABERTO[chave]?' open':'')+'><summary>'+titulo+'</summary>'+corpo+'</details>'; }
     function tit(ic,n,m,q){ return ic+' '+E(n)+' · média '+(m==null?'–':'<span style="color:'+cor(m)+'">'+f1(m)+'</span>')+' <span class="rl-dim">('+q+(q===1?' aluno':' alunos')+')</span>'; }
     // tabela com botão de PDF; cols: títulos; linhas: [{h:[html],c:[texto]}]
-    function tab(titulo,cols,linhas){ if(!linhas.length) return '<div class="rl-dim" style="padding:4px 0">Sem notas neste filtro.</div>';
+    function tab(titulo,cols,linhas,desenho){ if(!linhas.length) return '<div class="rl-dim" style="padding:4px 0">Sem notas neste filtro.</div>';
       var id='md'+(n_++); CSV[id]=[cols].concat(linhas.map(function(l){ return l.c; })); TIT[id]=titulo;
-      return '<div class="rl-tw"><table class="rl-t"><thead><tr>'+cols.map(function(c){ return '<th>'+E(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+linhas.map(function(l){ return '<tr>'+l.h.map(function(v){ return '<td>'+v+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'
+      return (graf&&desenho?desenho:'<div class="rl-tw"><table class="rl-t"><thead><tr>'+cols.map(function(c){ return '<th>'+E(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+linhas.map(function(l){ return '<tr>'+l.h.map(function(v){ return '<td>'+v+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>')
         +'<div class="rl-x"><button type="button" data-rlcsv="'+id+'">'+(window.bdTabelaPdf?'📄 Ver em PDF':'⬇ Baixar planilha')+'</button></div>'; }
+    var alunosDe=function(als){ return als.map(function(a){ return {t:a.nome,v:a.med}; }); };
+    var porAlunoDe=function(ns){ var o={}; ns.forEach(function(n){ var k=n.aluno.id; (o[k]=o[k]||{t:n.aluno.nome,l:[]}).l.push(n.v); }); return Object.keys(o).map(function(k){ return {t:o[k].t,v:media(o[k].l)}; }); };
     function porGrupo(titulo,cab,l){ return tab(titulo,[cab,'Alunos','Média','Abaixo de 6'],l.map(function(g){ var b=ab6(g.A), nm=g.A.filter(function(a){ return a.med!=null&&a.med<6; }).map(function(a){ return a.nome+': '+f1(a.med); }).sort(az);
-        return {h:[E(g.n),g.A.length,barra10(g.m),b?marca('<span class="rl-red">'+b+'</span>','Abaixo de 6:\n'+nm.join('\n')):'0'],c:[g.n,g.A.length,g.m==null?'':f1(g.m),b]}; })); }
+        return {h:[E(g.n),g.A.length,barra10(g.m),b?marca('<span class="rl-red">'+b+'</span>','Abaixo de 6:\n'+nm.join('\n')):'0'],c:[g.n,g.A.length,g.m==null?'':f1(g.m),b]}; }),quadros(cab,l.map(function(g){ return {n:g.n,itens:alunosDe(g.A)}; }),'aluno','alunos')); }
     function secoes(chave,nome,als){
       var ns=notasDe(als), sub=' · '+nome;
       // por bimestre
       var pb={}; ns.forEach(function(n){ (pb[n.avaliacao]=pb[n.avaliacao]||[]).push(n.v); });
       var bim=Object.keys(pb).sort(az).map(function(k){ return {n:k,m:media(pb[k])}; });
       if(ORD) ordena(bim);
-      var sBim=tab('Média por bimestre'+sub,['Bimestre','Média'],bim.map(function(x){ return {h:[E(x.n),barra10(x.m)],c:[x.n,f1(x.m)]}; }));
+      var sBim=tab('Média por bimestre'+sub,['Bimestre','Média'],bim.map(function(x){ return {h:[E(x.n),barra10(x.m)],c:[x.n,f1(x.m)]}; }),quadros('Bimestre',bim.map(function(x){ return {n:x.n,itens:porAlunoDe(ns.filter(function(n){ return n.avaliacao===x.n; }))}; }),'aluno','alunos'));
       // por disciplina
       var pm={}; ns.forEach(function(n){ (pm[n.materia]=pm[n.materia]||[]).push(n); });
       var mats=ordena(Object.keys(pm).map(function(k){ var al={}; pm[k].forEach(function(n){ (al[n.aluno.nome]=al[n.aluno.nome]||[]).push(n.v); });
         var baixo=Object.keys(al).filter(function(x){ return media(al[x])<6; }).sort(az).map(function(x){ return x+': '+f1(media(al[x])); });
         return {n:k,m:media(pm[k].map(function(n){ return n.v; })),b:baixo}; }));
-      var sDis=tab('Média por disciplina'+sub,['Disciplina','Média','Abaixo de 6'],mats.map(function(x){ return {h:[E(x.n),barra10(x.m),x.b.length?marca('<span class="rl-red">'+x.b.length+'</span>','Abaixo de 6:\n'+x.b.join('\n')):'0'],c:[x.n,f1(x.m),x.b.length]}; }));
+      var sDis=tab('Média por disciplina'+sub,['Disciplina','Média','Abaixo de 6'],mats.map(function(x){ return {h:[E(x.n),barra10(x.m),x.b.length?marca('<span class="rl-red">'+x.b.length+'</span>','Abaixo de 6:\n'+x.b.join('\n')):'0'],c:[x.n,f1(x.m),x.b.length]}; }),quadros('Disciplina',mats.map(function(x){ return {n:x.n,itens:porAlunoDe(pm[x.n])}; }),'aluno','alunos'));
       // por idade
       var nomeI=function(a){ return a.idade==null?'Sem data de nascimento':(a.idade<=14?'Até 14 anos':(a.idade>=19?'19 anos ou mais':a.idade+' anos')); };
       var ida=junta(als,nomeI); ida.forEach(function(g){ g.k=/^Sem/.test(g.n)?'z':(/^Até/.test(g.n)?'0':g.n); });
@@ -170,12 +184,12 @@
       if(dist.length) sIda+='<div class="rl-h">⚠️ 2 anos ou mais acima da idade da série</div>'+nomesDiv(dist.map(function(a){ return a.nome+' ('+a.turma+'): '+a.idade+' anos'; }).sort(az));
       // classificação (linha própria) e, em por notas, faixas e boletim
       var com=als.filter(function(a){ return a.med!=null; });
-      var FX=[['De 8,5 a 10',8.5,11,'#0a8f1f'],['De 7 a 8,4',7,8.5,'#257de0'],['De 6 a 6,9',6,7,'#e39b00'],['De 5 a 5,9',5,6,'#e8702a'],['Abaixo de 5',-1,5,'#dc3c3d']];
-      var sNot=FX.map(function(f,i){ var l=com.filter(function(a){ return a.med>=f[1]&&a.med<f[2]; }).map(function(a){ return a.nome+' ('+a.turma+'): '+f1(a.med); }).sort(az);
-        return linhaNomes(chave+'fx'+i,f[0],l.length,com.length,f[3],l,l.length+(l.length===1?' aluno':' alunos')); }).join('');
+      var sNot=quadros('Alunos',[{n:'Média geral',itens:alunosDe(com)}],'aluno','alunos');
       var rk=com.slice().sort(function(x,y){ return y.med-x.med||az(x.nome,y.nome); }).map(function(a,i){ return {n:a.nome,m:a.med,a:a,p:i+1}; });
       if(ORD) ordena(rk);
-      var sCla=tab('Média por aluno'+sub,['Posição','Aluno','Turma','Média'],rk.map(function(x){ return {h:[x.p+'º',E(x.n),E(x.a.turma),barra10(x.m)],c:[x.p+'º',x.n,x.a.turma,f1(x.m)]}; }));
+      var sCla=tab('Média por aluno'+sub,['Posição','Aluno','Turma','Média'],rk.map(function(x){ return {h:[x.p+'º',E(x.n),E(x.a.turma),barra10(x.m)],c:[x.p+'º',x.n,x.a.turma,f1(x.m)]}; }),quadros('Aluno',rk.map(function(x){ var o={}; ns.forEach(function(n){ if(n.aluno===x.a) (o[n.materia]=o[n.materia]||[]).push(n.v); });
+        return {n:x.p+'º '+x.n,itens:Object.keys(o).map(function(m){ return {t:m,v:media(o[m])}; })}; }),'matéria','matérias'));
+      if(graf) sCla='<p class="rl-dim" style="margin:0 0 6px">Em cada aluno, os números são as matérias dele em cada parte.</p>'+sCla;
       var cols=Object.keys(pm).sort(az), todos=ordena(als.map(function(a){ return {n:a.nome,m:a.med,a:a}; }));
       var mm=function(a,m){ return media(ns.filter(function(n){ return n.aluno===a&&n.materia===m; }).map(function(n){ return n.v; })); };
       sNot+=bloco(chave+'bo','📒 Boletim (média por disciplina)',tab('Boletim'+sub,['Aluno','Turma'].concat(cols).concat(['Média']),todos.map(function(x){ var vs=cols.map(function(m){ return mm(x.a,m); });
@@ -206,7 +220,7 @@
       var g=grupo(A,N,S,function(a){ return a.turma; }).map(linhaGrupo);
       h+='<div class="rl-h">Resumo por turma</div>'+tabela('geral',[['Turma']].concat(CABG.slice(1)),g.map(function(x){ return x.h; }),g.map(function(x){ return x.c; }));
     }
-    else if(id==='medias'){ h=medias(F); }
+    else if(id==='medias'){ h=medias(F,ctx.modo); }
     else if(id==='freq'){
       var com=A.filter(function(a){ return a.freq!=null; }), tau=com.reduce(function(s,a){ return s+a.aulas; },0), tfa=com.reduce(function(s,a){ return s+a.faltas; },0), baixa=com.filter(function(a){ return a.freq<75; });
       h=(P.pend?'<p class="rl-dim">⏳ '+P.pend+' chamada'+(P.pend===1?'':'s')+' ainda sem liberar pelos professores (não entram nestes números).</p>':'')
@@ -299,10 +313,12 @@
     var R=48, C=2*Math.PI*R, ini=0, um=partes.filter(function(x){ return x.v>0; }).length===1;
     var arcos=partes.map(function(x){ if(!x.v) return ''; var len=C*x.v/tot, a='<circle cx="64" cy="64" r="'+R+'" fill="none" stroke="'+x.c+'" stroke-width="22" stroke-dasharray="'+Math.max(1,len-(um?0:2)).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-ini).toFixed(2)+'" transform="rotate(-90 64 64)"><title>'+E(x.n)+': '+x.v+' ('+Math.round(100*x.v/tot)+'%)</title></circle>'; ini+=len; return a; }).join('');
     return cartao(tit,'<div class="rl-rosca"><svg viewBox="0 0 128 128" role="img" aria-label="'+E(tit)+'">'+arcos+'<text x="64" y="66" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor">'+centro+'</text><text x="64" y="81" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">'+E(sub)+'</text></svg>'
-      +'<div class="rl-rl">'+partes.map(function(x){ return '<div><i style="background:'+x.c+'"></i><span>'+E(x.n)+'</span><b>'+x.v+' '+(x.v===1?(um1||'aluno'):(varios||'alunos'))+' <span class="rl-dim">('+Math.round(100*x.v/tot)+'%)</span></b></div>'; }).join('')+'</div></div>');
+      +'<div class="rl-rl">'+partes.map(function(x){ return '<div'+(x.bal?' class="rl-nm" data-bal="'+E(x.bal)+'"':'')+'><i style="background:'+x.c+'"></i><span>'+E(x.n)+'</span><b>'+x.v+' '+(x.v===1?(um1||'aluno'):(varios||'alunos'))+' <span class="rl-dim">('+Math.round(100*x.v/tot)+'%)</span></b></div>'; }).join('')+'</div></div>');
   }
-  function roscaMedias(A){ var com=A.filter(function(a){ return a.med!=null; }), q=function(de,ate){ return com.filter(function(a){ return a.med>=de&&a.med<ate; }).length; };
-    return rosca('📊 Alunos por faixa de média',[{n:'8,5 a 10',v:q(8.5,11),c:'#0a8f1f'},{n:'7 a 8,4',v:q(7,8.5),c:'#257de0'},{n:'6 a 6,9',v:q(6,7),c:'#e39b00'},{n:'Abaixo de 6',v:q(-1,6),c:'#dc3c3d'}],f1(media(com.map(function(a){ return a.med; }))),'média'); }
+  function roscaMedias(A){ var com=A.filter(function(a){ return a.med!=null; }), g=[[],[],[],[]];
+    com.forEach(function(a){ g[quarto(a.med)].push(a); });
+    var bal=g.map(function(l,i){ return l.length?QF[i][0]+' ('+l.length+'):\n'+l.map(function(a){ return a.nome+': '+f1(a.med); }).sort(az).join('\n'):''; });
+    return rosca('📊 Alunos por média (0 a 100, em quatro partes)',QF.map(function(f,i){ return {n:f[0],v:g[i].length,c:f[2],bal:bal[i]}; }).reverse(),f1(media(com.map(function(a){ return a.med; }))),'média'); }
   function roscaPresenca(A){ var au=A.reduce(function(s,a){ return s+(a.aulas||0); },0), fa=A.reduce(function(s,a){ return s+(a.faltas||0); },0);
     return au?rosca('✅ Presença nas aulas',[{n:'Presenças',v:au-fa,c:'#0a8f1f'},{n:'Faltas',v:fa,c:'#dc3c3d'}],Math.round(100*(au-fa)/au)+'%','presença','aula','aulas'):''; }
   function roscaUso(A){ var c=[0,0,0,0]; A.forEach(function(a){ var d=dias(a.ultimo_acesso); c[!a.entrou?3:(d==null||d>30?2:(d>7?1:0))]++; });
@@ -384,7 +400,7 @@
     poe('[data-rlmes]','Escolha um mês ou todos os meses.'); poe('[data-rlcsv]','Abre esta relação em PDF para ver, imprimir ou enviar.');
     poe('summary:not(.rl-bl)','Toque para abrir ou recolher.'); poe('.rl-md>summary','Toque para abrir ou fechar.'); poe('summary.rl-bl','Toque para ver os nomes.');
     poe('.rl-k>div',function(x){ var t=x.textContent; return /abaixo de 6/.test(t)?'Alunos cuja média está abaixo de 6.':/média das notas/.test(t)?'Média de todas as notas, de 0 a 10.':/abaixo de 75/.test(t)?'Alunos com presença menor que 75%.':/presença/.test(t)?'De cada 100 aulas, em quantas o aluno esteve.':/faltas/.test(t)?'Total de faltas registradas na chamada.':/sem chamada/.test(t)?'Alunos que ainda não têm chamada liberada.':/alunos/.test(t)?'Quantidade de alunos neste filtro.':'Número resumido deste filtro.'; });
-    poe('.rl-grade .rl-h',function(x){ var t=x.textContent; return /faixa/.test(t)?'Quantos alunos estão em cada faixa de média.':/Presença/.test(t)?'Aulas com presença e aulas com falta, somando os alunos.':/Uso/.test(t)?'Quando cada aluno entrou no app pela última vez.':'Alunos que têm um responsável usando o app.'; });
+    poe('.rl-grade .rl-h',function(x){ var t=x.textContent; return /quatro partes/.test(t)?'Quantos alunos estão em cada quarto da nota. Pare o mouse numa linha para ver os nomes.':/Presença/.test(t)?'Aulas com presença e aulas com falta, somando os alunos.':/Uso/.test(t)?'Quando cada aluno entrou no app pela última vez.':'Alunos que têm um responsável usando o app.'; });
     poe('.rl-mini>.rl-gc','Última nota da matéria e quanto mudou em relação ao período anterior.');
     poe('th',function(x){ var t=x.textContent; return {'Média':'Média das notas, de 0 a 10.','Média das notas':'Média das notas, de 0 a 10.','Alertas':'Quantos sinais de alerta o aluno tem.','Abaixo de 6':'Alunos com média abaixo de 6.','Presença':'Percentual de aulas em que esteve.','Faltas':'Faltas registradas na chamada.','Já entraram':'Alunos que já entraram no app.','Leram os avisos':'Percentual de avisos lidos.','#':'Posição na classificação.'}[t]||'Coluna: '+t; });
   }
