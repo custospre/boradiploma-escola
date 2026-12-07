@@ -40,7 +40,7 @@
   }
   function idade(n){ if(!n) return null; var p=String(n).split('-'), h=new Date(), i=h.getFullYear()-(+p[0]); if(h.getMonth()+1<+p[1]||(h.getMonth()+1===+p[1]&&h.getDate()<+p[2])) i--; return i; }
   function media(l){ l=l.filter(function(v){ return v!=null&&!isNaN(v); }); return l.length?l.reduce(function(a,b){ return a+b; },0)/l.length:null; }
-  function f1(v){ return v==null?'–':(Math.round(v*10)/10).toFixed(1).replace('.',','); }
+  function f1(v){ return v==null?'–':(+v).toFixed(2).replace('.',','); }
   function pc(a,b){ return b?Math.round(100*a/b):null; }
   function cor(v10){ return v10==null?'#999':(v10>=7?'#2e8b57':(v10>=6?'#d39b22':'#c0392b')); }
   function barra10(v){ return v==null?'–':'<span class="rl-b"><i style="width:'+Math.max(0,Math.min(100,v*10))+'%;background:'+cor(v)+'"></i></span>'+f1(v); }
@@ -391,7 +391,7 @@
     var max=Math.max.apply(null,linhas.map(function(x){ return x.v; }).concat([1])), pct=linhas.pct, escala10=!pct&&max<=10&&linhas.nota;
     var lim=escala10?10:(pct?100:max);
     var corpo='<div class="rl-bl rl-cab"><span>'+E(cabNome||'')+'</span><span></span><b>'+E(cabValor||'')+'</b></div>'
-      +linhas.map(function(x){ return '<div class="rl-bl'+(x.bal?' rl-nm':'')+'" data-bal="'+E(x.bal||x.r+' · '+(cabValor||'valor')+': '+virg(x.v)+(pct?'%':''))+'"><span>'+E(x.r)+'</span><span class="rl-tr"><i style="width:'+(x.v?Math.max(2,Math.min(100,100*x.v/lim)):0)+'%;background:'+(escala10||pct?corG(x.v,pct):'#257de0')+'"></i></span><b>'+virg(x.v)+(pct?'%':'')+'</b></div>'+(x.s?'<div class="rl-sub">'+E(x.s)+'</div>':''); }).join('');
+      +linhas.map(function(x){ return '<div class="rl-bl'+(x.bal?' rl-nm':'')+'" data-bal="'+E(x.bal||x.r+' · '+(cabValor||'valor')+': '+(linhas.nota?f1:virg)(x.v)+(pct?'%':''))+'"><span>'+E(x.r)+'</span><span class="rl-tr"><i style="width:'+(x.v?Math.max(2,Math.min(100,100*x.v/lim)):0)+'%;background:'+(escala10||pct?corG(x.v,pct):'#257de0')+'"></i></span><b>'+(linhas.nota?f1:virg)(x.v)+(pct?'%':'')+'</b></div>'+(x.s?'<div class="rl-sub">'+E(x.s)+'</div>':''); }).join('');
     return linhas.length>10||/^freq/.test(chave)?sanfona('g-'+chave,'rl-gc',tit+' <span class="rl-dim">('+linhas.length+')</span>',corpo):cartao(tit,corpo);
   }
   function rosca(tit,partes,centro,sub,um1,varios){ // partes: [{n:nome,v:quantidade,c:cor}]
@@ -432,7 +432,7 @@
   function mini(nome,v){ var tem=v.filter(function(x){ return x!=null; }); if(!tem.length) return '';
     var ult=tem[tem.length-1], d=tem.length>1?Math.round((ult-tem[tem.length-2])*10)/10:null, min=Math.max(0,Math.min.apply(null,tem)-1), max=Math.min(10,Math.max.apply(null,tem)+1);
     var pts=[]; v.forEach(function(x,i){ if(x!=null) pts.push([6+(v.length>1?i*(188/(v.length-1)):94),40-36*(x-min)/((max-min)||1)]); });
-    return '<div class="rl-gc"><div class="rl-dim"><b style="font-size:.86rem">'+E(nome)+'</b></div><div><b>'+f1(ult)+'</b> '+(d==null?'':(d>0?'<span class="rl-sobe">▲ +'+virg(d)+'</span>':(d<0?'<span class="rl-desce">▼ −'+virg(-d)+'</span>':'<span class="rl-dim">● igual</span>')))+'</div>'
+    return '<div class="rl-gc"><div class="rl-dim"><b style="font-size:.86rem">'+E(nome)+'</b></div><div><b>'+f1(ult)+'</b> '+(d==null?'':(d>0?'<span class="rl-sobe">▲ +'+f1(d)+'</span>':(d<0?'<span class="rl-desce">▼ −'+f1(-d)+'</span>':'<span class="rl-dim">● igual</span>')))+'</div>'
       +'<svg viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true">'+(pts.length>1?'<path d="'+curva(pts)+'" fill="none" stroke="'+corG(ult)+'" stroke-width="2.5" vector-effect="non-scaling-stroke"/>':'')+'</svg></div>';
   }
   function evolucao(N,tit,porMat){ // N: [{materia,avaliacao,v}]
