@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v214', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v215', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10842,12 +10842,62 @@ if ('serviceWorker' in navigator) {
   function ocorrHTML(m,titulo){ var c=xCarrega('ocorr',m.escola.id,'ocorrencias_lista',{p_escola:m.escola.id}); if(!xOk(c)) return '';
     var l=c.d||[], eq=m.papel==='coordenacao'||m.papel==='professor';
     if(!eq&&!l.length) return '';
-    var h=(titulo?'<h2 class="esch2">'+titulo+'</h2>':'')+(eq?'<button type="button" class="escbtn escadd" data-ea="ocnova">＋ Registrar ocorrência</button>':'');
+    var h=(titulo?'<h2 class="esch2">'+titulo+'</h2>':'')+(eq?'<button type="button" class="escbtn escadd" data-ea="ocnova">＋ Registrar ocorrência</button> <button type="button" class="escbtn2" data-ea="ocrel">📑 Confirmações dos pais</button>':'');
     if(!l.length) return h+'<div class="escdim" style="padding:4px 2px">Nenhuma ocorrência.</div>';
     var pri=l.slice(0,eq?20:10), resto=l.slice(pri.length);
     function lin(x){ return '<div class="escent oc-'+x.tipo+'"><div><b>'+OTIPO[x.tipo]+'</b> '+(eq||m.papel==='responsavel'?'· '+E(x.aluno)+' ':'')+'<span class="escdim">· '+E(x.turma||'')+' · '+dmh(x.em)+' · '+E(x.autor||'')+'</span></div><div class="esctxt">'+linkify(x.texto)+'</div>'
       +(x.ciente_em?'<div class="escdim">✔ Ciente: '+E(x.ciente_nome||'')+' em '+dmh(x.ciente_em)+'</div>':(x.sou_resp?'<button type="button" class="escbtn2" data-ea="occiente" data-id="'+x.id+'">✔ Estou ciente</button>':(eq?'<div class="escdim">⏳ família ainda não confirmou</div>':'')))+'</div>'; }
     return h+'<div class="esccard">'+pri.map(lin).join('')+(resto.length?'<details><summary class="escdim">Ver mais '+resto.length+'</summary>'+resto.map(lin).join('')+'</details>':'')+'</div>';
+  }
+  // ---------- 📑 confirmações das ocorrências pelos pais (07/12/2026: pedido do dono) ----------
+  var ocR=null;
+  function ocRel(){
+    var m=atual(); ocR={m:m,l:null,tur:'',alu:'',tipo:'',sit:''};
+    rpc('ocorrencias_lista',{p_escola:m.escola.id}).then(function(l){ ocR.l=Array.isArray(l)?l:[]; ocRelJanela(); },function(e){ aviso(novErro(e)); });
+  }
+  function ocRelDias(x){ return Math.max(0,Math.floor((Date.now()-new Date(x.em).getTime())/864e5)); }
+  function ocRelDiasTxt(x){ var n=ocRelDias(x); return n===0?'de hoje':'há '+n+' dia'+(n===1?'':'s'); }
+  function ocRelFiltro(){
+    var f=ocR.l.filter(function(x){ return (!ocR.tur||x.turma===ocR.tur)&&(!ocR.alu||x.aluno===ocR.alu)&&(!ocR.tipo||x.tipo===ocR.tipo)&&(!ocR.sit||(ocR.sit==='p')===!x.ciente_em); });
+    // pendentes primeiro (a que espera há mais tempo no alto); confirmadas da mais nova para a mais antiga
+    return f.sort(function(a,b){ if(!a.ciente_em!==!b.ciente_em) return a.ciente_em?1:-1; return a.ciente_em?String(b.em).localeCompare(String(a.em)):String(a.em).localeCompare(String(b.em)); });
+  }
+  function ocRelUnicos(campoN){ var v={}; ocR.l.forEach(function(x){ if(campoN==='aluno'&&ocR.tur&&x.turma!==ocR.tur) return; if(x[campoN]) v[x[campoN]]=1; }); return Object.keys(v).sort(function(a,b){ return a.localeCompare(b,'pt',{numeric:true,sensitivity:'base'}); }).map(function(x){ return [x,x]; }); }
+  function ocRelJanela(){
+    var d=janela('📑 Confirmações dos pais',
+      '<div class="escnotf">'+campo('Turma','<select id="orT">'+opts([['','Todas as turmas']].concat(ocRelUnicos('turma')),ocR.tur)+'</select>')
+      +campo('Aluno','<select id="orA">'+opts([['','Todos os alunos']].concat(ocRelUnicos('aluno')),ocR.alu)+'</select>')
+      +campo('Tipo','<select id="orTipo">'+opts([['','Todos os tipos'],['advertencia',OTIPO.advertencia],['elogio',OTIPO.elogio],['observacao',OTIPO.observacao]],ocR.tipo)+'</select>')
+      +campo('Situação','<select id="orS" data-ordem="fixa">'+opts([['','Todas'],['p','Só pendentes'],['c','Só confirmadas']],ocR.sit)+'</select>')+'</div><div id="orC"></div>',
+      '<button type="button" class="escbtn" data-lembrar>🔔 Lembrar os pais</button><button type="button" class="escbtn2" data-csv>⬇ Baixar planilha</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+    d.querySelector('.escmbox').classList.add('escmxl'); ocRelLista(d);
+    d.addEventListener('change',function(e){ var id=e.target.id; if(id==='orT'){ ocR.tur=e.target.value; ocR.alu=''; ocRelJanela(); return; } if(id==='orA') ocR.alu=e.target.value; else if(id==='orTipo') ocR.tipo=e.target.value; else if(id==='orS') ocR.sit=e.target.value; else return; ocRelLista(d); });
+    d.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; if(b.hasAttribute('data-x')) fechar(); else if(b.hasAttribute('data-csv')) ocRelCSV(); else if(b.hasAttribute('data-lembrar')) ocRelLembrar(b); });
+    d.addEventListener('keydown',function(e){ if(e.key==='Escape') fechar(); });
+  }
+  function ocRelLista(d){
+    var f=ocRelFiltro(), pend=f.filter(function(x){ return !x.ciente_em; }).length;
+    d.querySelector('#orC').innerHTML='<p style="margin:10px 0"><b>'+f.length+'</b> ocorrência'+(f.length===1?'':'s')+' · <b style="color:#1b7a3a">'+(f.length-pend)+' confirmada'+(f.length-pend===1?'':'s')+'</b> · <b style="color:#b3261e">'+pend+' pendente'+(pend===1?'':'s')+'</b></p>'
+      +(f.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th><th>Turma</th><th>Tipo</th><th>Registrada</th><th>Ocorrência</th><th>Confirmação</th></tr></thead><tbody>'
+      +f.map(function(x){ return '<tr><td>'+E(x.aluno)+'</td><td>'+E(x.turma||'')+'</td><td style="white-space:nowrap">'+(OTIPO[x.tipo]||E(x.tipo))+'</td><td>'+dmh(x.em)+'<br><small class="escdim">'+E(x.autor||'')+'</small></td><td style="min-width:180px;white-space:normal">'+E(x.texto)+'</td><td>'
+        +(x.ciente_em?'<span style="color:#1b7a3a">✔ '+E(x.ciente_nome||'')+'<br><small>'+dmh(x.ciente_em)+'</small></span>':'<b style="color:#b3261e">⏳ pendente</b><br><small>'+ocRelDiasTxt(x)+'</small>')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="escdim">Nenhuma ocorrência com estes filtros.</div>')
+      +(ocR.l.length>=400?'<p class="escdim" style="font-size:.8rem">Mostra as 400 ocorrências mais recentes da escola.</p>':'');
+    var bt=d.querySelector('[data-lembrar]'); bt.disabled=!pend; bt.textContent='🔔 Lembrar os pais'+(pend?' ('+pend+')':'');
+  }
+  function ocRelCSV(){
+    function c(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
+    var l=[['Aluno','Turma','Tipo','Registrada em','Registrada por','Ocorrência','Situação','Confirmada por','Confirmada em']].concat(ocRelFiltro().map(function(x){
+      return [x.aluno,x.turma||'',String(OTIPO[x.tipo]||x.tipo).replace(/^\S+\s/,''),dmh(x.em),x.autor||'',x.texto,x.ciente_em?'Confirmada':'Pendente',x.ciente_nome||'',x.ciente_em?dmh(x.ciente_em):'']; }));
+    var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+l.map(function(r){ return r.map(c).join(';'); }).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    a.download='confirmacoes-ocorrencias.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },60000);
+  }
+  function ocRelLembrar(bt){
+    var ids=ocRelFiltro().filter(function(x){ return !x.ciente_em; }).map(function(x){ return x.id; }); if(!ids.length) return;
+    if(!confirm('Mandar lembrete no celular dos responsáveis de '+ids.length+' ocorrência'+(ids.length===1?'':'s')+' pendente'+(ids.length===1?'':'s')+'?')) return;
+    bt.disabled=true;
+    rpc('ocorrencias_lembrar',{p_ids:ids}).then(function(r){ r=r||{}; bt.disabled=false;
+      aviso('Lembrete para '+(r.avisos||0)+' responsável(is)'+(r.sem_acesso?' · '+r.sem_acesso+' ocorrência(s) sem responsável com acesso ao app':'')); },
+      function(e){ bt.disabled=false; aviso(novErro(e)); });
   }
   function ocNova(aluno){ var m=atual(), tur=eqTurmas(m); if(!tur.length) return;
     var d=janela('📋 Registrar ocorrência',campo('Turma','<select id="ocT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tur[0].id)+'</select>')+campo('Aluno','<select id="ocA"><option>Carregando…</option></select>')
@@ -11540,6 +11590,7 @@ if ('serviceWorker' in navigator) {
     if(a==='simcorrigir'){ corrigirSimulado(); return; }
     if(a==='notas'){ abrirNotas(b.getAttribute('data-t')); return; }
     if(a==='ntsalvar'){ salvarNotas(); return; }
+    if(a==='ocrel'){ ocRel(); return; }
     if(a==='avturma'){ formAvisoTurma(b.getAttribute('data-t')); return; }
     if(a==='somabim'){ somaBim(b.getAttribute('data-t'),b.getAttribute('data-m'),b.getAttribute('data-id')); return; }
     if(a==='ntcolar'){ colarNotas(); return; }
