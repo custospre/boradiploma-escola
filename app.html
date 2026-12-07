@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v206', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v207', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11911,7 +11911,17 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     var y=Math.max(0,el.getBoundingClientRect().top+window.pageYOffset-8), max=document.documentElement.scrollHeight-window.innerHeight;
     if(y>max) espaco(y-max);
     var suave=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-    window.scrollTo({top:y,behavior:suave?'smooth':'auto'}); }
+    window.scrollTo({top:y,behavior:suave?'smooth':'auto'}); confirma(el); }
+  // 07/12/2026: depois de rolar, confere se o item ficou mesmo no topo (algo pode mudar de tamanho no caminho) e corrige;
+  // se a pessoa rolar ou tocar de novo, não mexe
+  var mexeu=0, conf=[]; ['wheel','touchstart','keydown','mousedown'].forEach(function(ev){ window.addEventListener(ev,function(){ mexeu++; },{passive:true,capture:true}); });
+  function confirma(el){ var marca=mexeu, tk=el.getAttribute&&el.getAttribute('data-tk'); conf.forEach(clearTimeout);
+    conf=[500,1000,1800].map(function(t){ return setTimeout(function(){ if(mexeu!==marca) return;
+      var e=el.isConnected?el:(tk?document.querySelector('[data-tk="'+tk+'"]'):null); if(!e||!e.getClientRects().length) return;
+      var d=e.getBoundingClientRect().top-8; if(Math.abs(d)<=20) return;
+      var y=Math.max(0,window.pageYOffset+d), max=document.documentElement.scrollHeight-window.innerHeight;
+      if(y>max) espaco((esp?esp.offsetHeight:0)+y-max);
+      window.scrollTo(0,y); },t); }); }
   window.bdAoTopo=function(el){ setTimeout(function(){ aoTopo(el); },40); };
   // 06/12/2026: em "Minhas turmas" (professor), qualquer toque num item leva a página para o topo
   document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest||t.closest('.escmodal,input,select,textarea,a[href]')) return;
@@ -11931,7 +11941,10 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     var h=e.target.closest&&e.target.closest(CAB); if(!h||h.closest('#tree')) return;   // o índice da tela inicial chama bdAoTopo direto
     if(e.target.closest('.pcell,.tvz,input,select,textarea,a[href]')) return;
     var box=h.tagName==='SUMMARY'?h.parentNode:h.parentNode;
-    setTimeout(function(){ var aberto=box.tagName==='DETAILS'?box.open:box.classList.contains('open'); if(aberto) aoTopo(box); },60);
+    // 07/12/2026: a tela pode ser redesenhada logo após o toque; guarda a identidade do item para reencontrá-lo
+    var tk=box.getAttribute('data-tk'), kk=h.getAttribute('data-k');
+    setTimeout(function(){ if(!box.isConnected){ var n=tk?document.querySelector('[data-tk="'+tk+'"]'):(kk?document.querySelector('.escgh[data-k="'+kk+'"]'):null); if(!n) return; box=(!tk&&n)?n.parentNode:n; }
+      var aberto=box.tagName==='DETAILS'?box.open:box.classList.contains('open'); if(aberto) aoTopo(box); },60);
   });
 })();</script>
 <script>
