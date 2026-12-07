@@ -6115,7 +6115,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v223', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v224', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9582,9 +9582,13 @@ if ('serviceWorker' in navigator) {
     return {soma:soma,tem:tem,falta:falta,erro:erro,atual:atualN,igual:igual,pode:pode&&!igual,marc:marc&&!igual};
   }
   function somaTotalVale(cols){ return somaR(cols.reduce(function(s,c){ return s+(c.vale||0); },0)); }
+  function somaTabela(cols){ var S=somaS;
+    if(!cols.length) return '';
+    return '<p style="margin:12px 0 4px"><b>4. Confira e marque quem lançar</b></p><div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th>'+cols.map(function(c){ return '<th class="n">'+E(c.nome)+'<br><small>vale '+(c.vale==null?'?':nf(c.vale))+'</small></th>'; }).join('')+'<th class="n">Soma</th><th class="n">Já lançada</th><th>Lançar</th></tr></thead><tbody>'
+      +S.n.alunos.map(function(a){ return '<tr data-sa="'+a.id+'"><td>'+E(a.nome)+'</td>'+cols.map(function(c){ return c.extra==null?'<td class="n">'+(c.notas[a.id]==null?(c.orig&&c.vale==null&&c.orig[a.id]!=null?'?':'<span class="falta">falta</span>'):nf(c.notas[a.id]))+'</td>':'<td class="n"><input class="sc" inputmode="decimal" data-sc="'+c.extra+'" data-al="'+a.id+'" value="'+E(c.notas[a.id]==null?'':c.notas[a.id])+'" aria-label="'+E(c.nome)+' de '+E(a.nome)+'"></td>'; }).join('')+'<td class="n"><b data-ss></b></td><td class="n" data-sj></td><td><label><input type="checkbox" data-sl="'+a.id+'"> <small data-so></small></label></td></tr>'; }).join('')+'</tbody></table></div>'; }
   function somaDesenha(){
     var S=somaS, cols=somaColunas(), velho=document.querySelector('#escModal .escmbox'), rolar=velho?velho.scrollTop:0;
-    var h='<div class="escsoma"><div class="escnotf">'+campo('Bimestre','<select id="smAv" data-ordem="fixa">'+AVALS.slice(0,4).map(function(v){ return '<option'+(v===S.aval?' selected':'')+'>'+v+'</option>'; }).join('')+'</select>')
+    var h='<div class="escsoma"><div style="background:var(--surface,#fff);color:inherit;border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:.9rem"><b>Como usar:</b> a nota do bimestre é a soma de várias avaliações.<br>1) Escolha o bimestre. 2) Marque ou crie o que conta e diga <b>quanto vale</b> cada item. 3) Confira a tabela e toque em <b>Lançar</b>.<br><span class="escdim">Exemplo: prova 7 + lista 2 + participação 1 = 10.</span></div><div class="escnotf">'+campo('Bimestre','<select id="smAv" data-ordem="fixa">'+AVALS.slice(0,4).map(function(v){ return '<option'+(v===S.aval?' selected':'')+'>'+v+'</option>'; }).join('')+'</select>')
       +campo('O bimestre vale','<input id="smMax" class="sv" type="number" min="1" max="1000" step="0.5" value="'+S.max+'">')+'</div>'
       +'<p style="margin:10px 0 4px"><b>1. Provas corrigidas no app que entram na soma</b></p>'
       +(S.provas.length?S.provas.map(function(g){ return '<label class="escsomal"><input type="checkbox" data-sp="'+g.id+'"'+(S.marc.indexOf(String(g.id))>=0?' checked':'')+'><span class="sn">'+E(g.titulo)+' <span class="escdim">· vale '+nf(g.valor)+' · '+(g.folhas||[]).length+' de '+(g.alunos||[]).length+' corrigidas</span></span></label>'; }).join(''):'<div class="escdim">Nenhuma prova desta matéria nesta turma.</div>')
@@ -9593,8 +9597,7 @@ if ('serviceWorker' in navigator) {
       +'<p style="margin:12px 0 4px"><b>3. Outras avaliações</b> <span class="escdim">(participação, trabalho em papel… você digita a nota)</span></p>'
       +S.extras.map(function(x,i){ return '<div class="escsomal"><input type="text" maxlength="40" data-sn="'+i+'" value="'+E(x.n)+'" placeholder="Nome (ex.: Trabalho)" autocomplete="off"><span>vale</span><input class="sv" inputmode="decimal" data-sv="'+i+'" value="'+E(x.v==null?'':x.v)+'"><button type="button" class="escbtn2" data-sx="'+i+'" aria-label="Tirar esta avaliação">🗑</button></div>'; }).join('')
       +'<button type="button" class="escbtn2" data-smais>＋ Acrescentar avaliação</button><div id="smAviso" class="falta" style="margin-top:8px"></div>';
-    if(cols.length) h+='<p style="margin:12px 0 4px"><b>4. Confira e marque quem lançar</b></p><div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th>'+cols.map(function(c){ return '<th class="n">'+E(c.nome)+'<br><small>vale '+(c.vale==null?'?':nf(c.vale))+'</small></th>'; }).join('')+'<th class="n">Soma</th><th class="n">Já lançada</th><th>Lançar</th></tr></thead><tbody>'
-      +S.n.alunos.map(function(a){ return '<tr data-sa="'+a.id+'"><td>'+E(a.nome)+'</td>'+cols.map(function(c){ return c.extra==null?'<td class="n">'+(c.notas[a.id]==null?(c.orig&&c.vale==null&&c.orig[a.id]!=null?'?':'<span class="falta">falta</span>'):nf(c.notas[a.id]))+'</td>':'<td class="n"><input class="sc" inputmode="decimal" data-sc="'+c.extra+'" data-al="'+a.id+'" value="'+E(c.notas[a.id]==null?'':c.notas[a.id])+'" aria-label="'+E(c.nome)+' de '+E(a.nome)+'"></td>'; }).join('')+'<td class="n"><b data-ss></b></td><td class="n" data-sj></td><td><label><input type="checkbox" data-sl="'+a.id+'"> <small data-so></small></label></td></tr>'; }).join('')+'</tbody></table></div>';
+    h+='<div id="smTab">'+somaTabela(cols)+'</div>';
     h+='</div>';
     var d=janela('🧮 Somar o bimestre · '+E(S.t.nome)+' · '+E(S.materia),h,'<button type="button" class="escbtn" data-ok>📝 Lançar em Notas</button><button type="button" class="escbtn2" data-sg>💾 Guardar sem lançar</button><button type="button" class="escbtn2" data-x>Fechar</button>');
     var bx=d.querySelector('.escmbox'); bx.classList.add('escmxl'); somaCalcula(d); setTimeout(function(){ bx.scrollTop=rolar; },60);
@@ -9604,12 +9607,11 @@ if ('serviceWorker' in navigator) {
       else if(el.hasAttribute('data-sv')) S.extras[+el.getAttribute('data-sv')].v=el.value;
       else if(el.hasAttribute('data-stv')) S.tv[el.getAttribute('data-stv')]=el.value;
       else if(el.id==='smMax') S.max=somaNum(el.value)||10;
-      else return; somaGuarda(); somaCalcula(d); });
+      else return; somaGuarda(); if(el.hasAttribute('data-sn')||el.hasAttribute('data-sv')||el.hasAttribute('data-stv')) d.querySelector('#smTab').innerHTML=somaTabela(somaColunas()); somaCalcula(d); });
     d.addEventListener('change',function(e){ var el=e.target;
       if(el.id==='smAv'){ somaGuarda(); S.aval=el.value; S.gid=''; somaAbreBim(); }
       else if(el.hasAttribute('data-sp')){ var id=el.getAttribute('data-sp'); S.marc=S.marc.filter(function(x){ return x!==id; }); if(el.checked) S.marc.push(id); else if(S.gid===id) S.gid=''; somaGuarda(); somaDesenha(); }
       else if(el.hasAttribute('data-st')){ var it=el.getAttribute('data-st'); S.tm=S.tm.filter(function(x){ return x!==it; }); if(el.checked) S.tm.push(it); somaGuarda(); somaDesenha(); }
-      else if(el.hasAttribute('data-sn')||el.hasAttribute('data-sv')||el.hasAttribute('data-stv')){ somaGuarda(); setTimeout(function(){ var f=document.activeElement; if(!f||!f.matches||!f.matches('[data-sn],[data-sv],[data-stv]')) somaDesenha(); },200); }
       else if(el.hasAttribute('data-sl')){ S.lancar[el.getAttribute('data-sl')]=el.checked; somaCalcula(d); } });
     d.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
       if(b.hasAttribute('data-x')){ somaServidor(); fechar(); }
