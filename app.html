@@ -6115,7 +6115,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v222', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v223', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8118,13 +8118,13 @@ if ('serviceWorker' in navigator) {
     } else if(pend){
       h+='<p>Seu simulado de <b>'+E(pend.materia)+'</b> está pronto: '+pend.total+' questões.</p><button type="button" class="escbtn" data-ea="simabrir" data-id="'+pend.id+'">▶ Responder agora</button>';
     } else if(esta){
-      h+='<p>✅ Você acertou <b>'+esta.acertos+' de '+esta.total+'</b> em <b>'+E(esta.materia)+'</b> · nota <b>'+String(Math.round(100*esta.acertos/esta.total)/10).replace('.',',')+'</b>. O próximo simulado libera na segunda-feira.</p><button type="button" class="escbtn2" data-ea="simabrir" data-id="'+esta.id+'">Ver a correção</button>';
+      h+='<p>✅ Você acertou <b>'+esta.acertos+' de '+esta.total+'</b> em <b>'+E(esta.materia)+'</b> · nota <b>'+nf(10*esta.acertos/esta.total)+'</b>. O próximo simulado libera na segunda-feira.</p><button type="button" class="escbtn2" data-ea="simabrir" data-id="'+esta.id+'">Ver a correção</button>';
     } else {
       h+='<p>Você já usou os simulados liberados. O próximo libera na segunda-feira.</p>';
     }
     h+='</div>';
     if(velhos.length) h+='<div class="escgrupos">'+velhos.map(function(s){
-      return '<button type="button" class="escgrupo" data-ea="simabrir" data-id="'+s.id+'"><span class="escgi">📝</span><span class="escgt"><b>'+E(s.materia)+'</b><small>Semana de '+dmY(s.semana)+(s.respondido?' · acertou '+s.acertos+' de '+s.total+' · nota '+String(Math.round(100*s.acertos/(s.total||1))/10).replace('.',','):' · não respondido')+'</small></span></button>'; }).join('')+'</div>';
+      return '<button type="button" class="escgrupo" data-ea="simabrir" data-id="'+s.id+'"><span class="escgi">📝</span><span class="escgt"><b>'+E(s.materia)+'</b><small>Semana de '+dmY(s.semana)+(s.respondido?' · acertou '+s.acertos+' de '+s.total+' · nota '+nf(10*s.acertos/(s.total||1)):' · não respondido')+'</small></span></button>'; }).join('')+'</div>';
     return h;
   }
   function gerarSimulado(){
@@ -8160,7 +8160,7 @@ if ('serviceWorker' in navigator) {
     // 03/12/2026: resultado em destaque (nota de 0 a 10, % e um quadrinho por questão; tocar leva à questão)
     if(feito&&s.total){ var nt=10*s.acertos/s.total, pc=Math.round(100*s.acertos/s.total), cn=nt>=7?'#1f8a4c':(nt>=6?'#b7791f':'#c0392b');
       if(!document.getElementById('simResCss')){ var st=document.createElement('style'); st.id='simResCss'; st.textContent='.simres{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;border:2px solid var(--c);border-radius:16px;padding:14px 18px;margin:0 0 12px;background:var(--surface,#fff)}.simres .snota{font-size:2.6rem;font-weight:800;line-height:1;color:var(--c);text-align:center}.simres .snota small{display:block;font-size:.75rem;font-weight:600;opacity:.75}.simres .sl{font-weight:700;font-size:1.05rem}.simqs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.simqs a{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;text-decoration:none;color:#fff}.simqs a.ok{background:#1f8a4c}.simqs a.er{background:#c0392b}.simtag{font-size:.8rem;font-weight:700;border-radius:999px;padding:2px 10px;margin-left:6px;color:#fff}.simtag.ok{background:#1f8a4c}.simtag.er{background:#c0392b}.escexp.err{border-left-color:#c0392b;color:#8e2a20}'; document.head.appendChild(st); }
-      h+='<div class="simres" style="--c:'+cn+'"><div class="snota">'+String(Math.round(nt*10)/10).replace('.',',')+'<small>nota (0 a 10)</small></div><div><div class="sl">Você acertou '+s.acertos+' de '+s.total+' questões ('+pc+'%)</div><span class="escdim">'+(nt>=7?'Muito bem! 👏':(nt>=6?'Na média. Reveja as que errou.':'Vale revisar o conteúdo e tentar outro simulado.'))+' Toque num quadrinho para ir à questão.</span>'
+      h+='<div class="simres" style="--c:'+cn+'"><div class="snota">'+nf(nt)+'<small>nota (0 a 10)</small></div><div><div class="sl">Você acertou '+s.acertos+' de '+s.total+' questões ('+pc+'%)</div><span class="escdim">'+(nt>=7?'Muito bem! 👏':(nt>=6?'Na média. Reveja as que errou.':'Vale revisar o conteúdo e tentar outro simulado.'))+' Toque num quadrinho para ir à questão.</span>'
         +'<div class="simqs">'+(s.questoes||[]).map(function(q,i){ var ok=r[i]===q.correta; return '<a href="javascript:void 0" data-ea="simq" data-i="'+i+'" class="'+(ok?'ok':'er')+'" title="Questão '+(i+1)+(ok?' certa':' errada')+'">'+(i+1)+'</a>'; }).join('')+'</div></div></div>'; }
     (s.questoes||[]).forEach(function(q,i){
       h+='<div class="esccard escq" id="simq'+i+'"><div class="escqn">Questão '+(i+1)+(q.assunto?' <span class="escdim">· '+E(q.assunto)+'</span>':'')+(feito?(r[i]===q.correta?' <span class="simtag ok">✔ você acertou</span>':' <span class="simtag er">✖ você errou · a certa é a '+LETRA[q.correta]+'</span>'):'')+'</div><div class="esctxt">'+linkify(q.enunciado)+'</div>';
@@ -8985,7 +8985,7 @@ if ('serviceWorker' in navigator) {
       fr='<div class="escfichag">'
         +'<div><small>Faltas</small><b>'+(+r.faltas||0)+(r.aulas?' de '+r.aulas:'')+'</b><small>'+(r.pct_faltas!=null?r.pct_faltas+'% das aulas':'')+'</small></div>'
         +'<div><small>Dias seguidos faltando</small><b>'+(+r.seguidas||0)+'</b></div>'
-        +'<div><small>Média</small><b>'+(r.media!=null?nf1(r.media):'—')+'</b><small>'+(r.caiu?'caiu '+nf1(r.caiu)+' ponto'+(+r.caiu>=2?'s':''):'')+'</small></div>'
+        +'<div><small>Média</small><b>'+(r.media!=null?nf(r.media):'—')+'</b><small>'+(r.caiu?'caiu '+nf1(r.caiu)+' ponto'+(+r.caiu>=2?'s':''):'')+'</small></div>'
         +'<div><small>Tarefas atrasadas</small><b>'+(+r.atrasadas||0)+'</b></div>'
         +'<div><small>Estudo no app</small><b>'+(+r.estudo_min||0)+' min</b></div>'
         +'<div><small>Último acesso ao app</small><b>'+(r.nunca_entrou?'nunca entrou':(dd==null?'—':(dd===0?'hoje':'há '+dd+' dia'+(dd===1?'':'s'))))+'</b></div></div>'
@@ -9001,7 +9001,7 @@ if ('serviceWorker' in navigator) {
         var tS=0,tM=0;
         nh=ordM.map(function(k){ var soma=0,mx=0; gm[k].forEach(function(x){ soma+=+x.nota||0; mx+=+x.nota_max||10; }); tS+=soma; tM+=mx;
           return '<details class="esctural" data-tk="fcn_'+E(k)+'" '+(aberto['fcn_'+k]?' open':'')+'><summary>📒 '+E(k)+' <span class="escdim">· aproveitamento <b>'+(mx?Math.round(100*soma/mx):0)+'%</b></span></summary>'
-            +gm[k].map(function(x){ return '<div class="escpz"><span class="escpzt">'+E(x.avaliacao)+'</span><span class="escpzq"><b>'+nf1(x.nota)+'</b> de '+nf1(x.nota_max||10)+'</span></div>'; }).join('')+'</details>'; }).join('')
+            +gm[k].map(function(x){ return '<div class="escpz"><span class="escpzt">'+E(x.avaliacao)+'</span><span class="escpzq"><b>'+nf(x.nota)+'</b> de '+nf(x.nota_max||10)+'</span></div>'; }).join('')+'</details>'; }).join('')
           +'<p style="margin:8px 0 0">Aproveitamento geral: <b>'+(tM?Math.round(100*tS/tM):0)+'%</b> em '+ordM.length+' matéria'+(ordM.length===1?'':'s')+'</p>'; } }
     h+=secao('fcnotas','📒 Notas de todas as matérias','',nh);
     // simulados
@@ -9016,7 +9016,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('fcsim','📊 Todos os simulados','',sh);
     // queda de rendimento
     var qk=est('queda'), qh='';
-    if(qk) qh=qk; else { var q=((P.queda.d||{}).lista||[]).filter(eu)[0]; qh=q?'<p style="margin:0">📉 Média caiu de <b>'+nf1(q.antes)+'</b> para <b>'+nf1(q.agora)+'</b> nos últimos 30 dias.</p>':'<div class="escdim">Sem queda de média nos últimos 30 dias.</div>'; }
+    if(qk) qh=qk; else { var q=((P.queda.d||{}).lista||[]).filter(eu)[0]; qh=q?'<p style="margin:0">📉 Média caiu de <b>'+nf(q.antes)+'</b> para <b>'+nf(q.agora)+'</b> nos últimos 30 dias.</p>':'<div class="escdim">Sem queda de média nos últimos 30 dias.</div>'; }
     h+=secao('fcqueda','📉 Rendimento','',qh);
     // ocorrências
     var ok=est('ocorr'), oh='';
@@ -9649,7 +9649,7 @@ if ('serviceWorker' in navigator) {
       var ok=0, nao=[];
       d.querySelector('#efTx').value.split(/\r?\n/).forEach(function(l){ l=l.trim(); if(!l) return; var m=/^(.*?)[\t;]+\s*([\d.,]+)\s*$/.exec(l)||/^(.*\D)\s+([\d.,]+)\s*$/.exec(l); if(!m) { nao.push(l); return; }
         var nome=sem(m[1]), al=a.d.alunos.filter(function(x){ return sem(x.nome)===nome; })[0]||a.d.alunos.filter(function(x){ return sem(x.nome).indexOf(nome)===0||nome.indexOf(sem(x.nome))===0; })[0];
-        var i=al&&[].filter.call(box.querySelectorAll('[data-nt="'+al.id+'"]'),function(c){ return String(c.getAttribute('data-av')).toLowerCase()===String(a.aval).toLowerCase(); })[0]; if(i){ i.value=m[2]; ok++; } else nao.push(m[1].trim()); });
+        var i=al&&[].filter.call(box.querySelectorAll('[data-nt="'+al.id+'"]'),function(c){ return String(c.getAttribute('data-av')).toLowerCase()===String(a.aval).toLowerCase(); })[0]; if(i){ var vc=somaNum(m[2]); i.value=vc==null?m[2]:nf(vc); ok++; } else nao.push(m[1].trim()); });
       fechar(); aviso(ok+' nota'+(ok===1?'':'s')+' preenchida'+(ok===1?'':'s')+(nao.length?' · não achei: '+nao.slice(0,3).join(', ')+(nao.length>3?'…':''):'')+'. Confira e toque em Salvar notas.');
     });
   }
@@ -10058,8 +10058,8 @@ if ('serviceWorker' in navigator) {
   // ---------------- 1. TAREFAS ----------------
   function ehTarefa(x){ return !!(x.prazo||x.pede_entrega||x.so_nota); }
   function stTarefa(x){ var du=x.prazo?diasAte(x.prazo):null;
-    if(x.minha) return '<span class="escok">✔ entregue'+(x.minha.nota!=null?' · nota '+x.minha.nota:'')+'</span>';
-    if(x.avaliada&&x.avaliada.nota!=null) return '<span class="escok">📝 nota '+x.avaliada.nota+'</span>';
+    if(x.minha) return '<span class="escok">✔ entregue'+(x.minha.nota!=null?' · nota '+nf(x.minha.nota):'')+'</span>';
+    if(x.avaliada&&x.avaliada.nota!=null) return '<span class="escok">📝 nota '+nf(x.avaliada.nota)+'</span>';
     if(x.so_nota) return '<span class="escdim">avaliado pelo professor</span>';
     if(!x.pede_entrega) return x.prazo?'<span class="escdim">'+quando(du)+'</span>':'';
     if(du!=null&&du<0) return '<span class="escnovas">⚠️ atrasada</span>';
@@ -10074,13 +10074,13 @@ if ('serviceWorker' in navigator) {
   function tarefaDetalhe(x){ // pedaço que entra na janela do material
     var m=atual(), h='';
     if(x.prazo) h+='<p style="margin:0 0 8px"><b>📅 Entrega até '+dataBR(x.prazo)+'</b> <span class="escdim">('+quando(diasAte(x.prazo))+')</span></p>';
-    if(x.avaliada&&(x.avaliada.nota!=null||x.avaliada.comentario)) h+='<p>📝 <b>Professor:</b> '+(x.avaliada.nota!=null?'nota '+x.avaliada.nota+'. ':'')+E(x.avaliada.comentario||'')+'</p>';
+    if(x.avaliada&&(x.avaliada.nota!=null||x.avaliada.comentario)) h+='<p>📝 <b>Professor:</b> '+(x.avaliada.nota!=null?'nota '+nf(x.avaliada.nota)+'. ':'')+E(x.avaliada.comentario||'')+'</p>';
     if(x.pede_entrega&&m&&m.papel==='aluno'){
       h+='<div class="esccard" style="margin:8px 0">'+(x.minha?'<p style="margin:0">✔ <b>Você entregou</b> em '+dataHora(x.minha.em)+'.</p>'+(x.minha.texto?'<div class="esctxt" style="margin-top:6px">'+linkify(x.minha.texto)+'</div>':'')+arqsBotoes(x.minha.arquivos)
-        +(x.minha.nota!=null||x.minha.comentario?'<p style="margin:8px 0 0">📝 <b>Professor:</b> '+(x.minha.nota!=null?'nota '+x.minha.nota+'. ':'')+E(x.minha.comentario||'')+'</p>':''):'<p style="margin:0">Esta tarefa é entregue pelo app.</p>')
+        +(x.minha.nota!=null||x.minha.comentario?'<p style="margin:8px 0 0">📝 <b>Professor:</b> '+(x.minha.nota!=null?'nota '+nf(x.minha.nota)+'. ':'')+E(x.minha.comentario||'')+'</p>':''):'<p style="margin:0">Esta tarefa é entregue pelo app.</p>')
         +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn" data-tent>📤 '+(x.minha?'Entregar de novo':'Entregar tarefa')+'</button></div></div>';
     } else if(x.pede_entrega&&m&&m.papel==='responsavel'){
-      h+='<p>'+(x.minha?'✔ Entregue em '+dataHora(x.minha.em)+(x.minha.nota!=null?' · nota '+x.minha.nota:''):'⏳ Ainda não entregue.')+'</p>';
+      h+='<p>'+(x.minha?'✔ Entregue em '+dataHora(x.minha.em)+(x.minha.nota!=null?' · nota '+nf(x.minha.nota):''):'⏳ Ainda não entregue.')+'</p>';
     } else if(x.pede_entrega&&x.pode_apagar){
       h+='<div class="escacts" style="margin:8px 0"><button type="button" class="escbtn" data-tver>📥 Ver entregas ('+(+x.entregues||0)+' de '+(+x.alunos||0)+')</button></div>';
     }
@@ -10110,7 +10110,7 @@ if ('serviceWorker' in navigator) {
     else { var ok=a.l.filter(function(y){ return y.em; }).length;
       h='<button type="button" class="escbtn2 escadd" data-ea="trabnotas" data-t="'+x.turma_id+'" data-id="'+x.id+'" style="margin-bottom:8px">📋 Lançar notas de todos</button><div class="escchc"><span>'+ok+' entregue'+(ok===1?'':'s')+'</span><span style="color:#c0392b">'+(a.l.length-ok)+' sem entregar</span></div>'
         +'<div class="esccard">'+a.l.map(function(y){ return '<div class="escent"><div><b>'+E(y.nome)+'</b> '+(y.em?'<span class="escok">✔ '+dataHora(y.em)+'</span>'+(y.atrasada?' <span class="escnovas">fora do prazo</span>':''):'<span class="escdim">não entregou</span>')
-          +(y.nota!=null?' · <b>nota '+y.nota+'</b>':'')+'</div>'
+          +(y.nota!=null?' · <b>nota '+nf(y.nota)+'</b>':'')+'</div>'
           +(y.texto?'<div class="esctxt">'+linkify(y.texto)+'</div>':'')+(y.arquivos&&y.arquivos.length?'<div>'+arqsBotoes(y.arquivos)+'</div>':'')
           +(y.comentario?'<div class="escdim">💬 '+E(y.comentario)+'</div>':'')
           +(y.em?'<button type="button" class="esclink" data-ea="tavaliar" data-id="'+y.aluno_id+'">📝 Dar nota / comentar</button>':'')+'</div>'; }).join('')+'</div>';
@@ -10133,12 +10133,12 @@ if ('serviceWorker' in navigator) {
     if(!l.length) h+='<div class="escvazio">Nenhum trabalho nesta turma ainda.</div>';
     else if(a.erro) h+='<div class="escvazio">⚠️ '+E(a.erro)+'</div>';
     else if(!a.l) h+='<div class="escvazio">Carregando…</div>';
-    else h+='<div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th><th>Entrega pelo app</th><th class="n">Nota (0 a 10)</th><th>Comentário (opcional)</th></tr></thead><tbody>'
-      +a.l.map(function(y){ var n=y.nota==null?'':String(y.nota).replace('.',','), c=y.comentario||'';
-        return '<tr><td>'+E(y.nome)+'</td><td>'+(y.em?'<span class="escok">✔ '+dataHora(y.em)+'</span>':'<span class="escdim">—</span>')+'</td><td class="n escntedit"><input inputmode="decimal" data-tb="'+y.aluno_id+'" data-o="'+E(n)+'" value="'+E(n)+'" aria-label="Nota de '+E(y.nome)+'"></td><td class="escntedit"><input data-tbc="'+y.aluno_id+'" data-o="'+E(c)+'" value="'+E(c)+'" maxlength="1000" style="width:100%;min-width:160px;text-align:left" aria-label="Comentário para '+E(y.nome)+'"></td></tr>'; }).join('')
+    else h+='<div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th><th>Data (automática)</th><th class="n">Nota (0 a 10)</th><th>Comentário (opcional)</th></tr></thead><tbody>'
+      +a.l.map(function(y){ var n=nf(y.nota), c=y.comentario||'';
+        return '<tr><td>'+E(y.nome)+'</td><td>'+(y.em?'<span class="escok">✔ entregue '+dataHora(y.em)+'</span>':(y.nota_em?'<span class="escdim">nota lançada '+dataHora(y.nota_em)+'</span>':'<span class="escdim">—</span>'))+'</td><td class="n escntedit"><input inputmode="decimal" enterkeyhint="next" data-tb="'+y.aluno_id+'" data-o="'+E(n)+'" value="'+E(n)+'" aria-label="Nota de '+E(y.nome)+'"></td><td class="escntedit"><input enterkeyhint="next" data-tbc="'+y.aluno_id+'" data-o="'+E(c)+'" value="'+E(c)+'" maxlength="1000" style="width:100%;min-width:160px;text-align:left" aria-label="Comentário para '+E(y.nome)+'"></td></tr>'; }).join('')
       +'</tbody></table></div><div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="trabsalvar">💾 Salvar notas</button>'
       +(x?'<button type="button" class="escbtn2" data-ea="somabim" data-t="'+a.t+'" data-m="'+E(x.materia||'')+'">🧮 Somar o bimestre</button>':'')
-      +'</div><p class="escdim" style="font-size:.8rem">Digite e salve tudo de uma vez. O aluno é avisado. Para contar na nota do bimestre, use Somar o bimestre.</p>';
+      +'</div><p class="escdim" style="font-size:.8rem">Enter passa da nota para o comentário e depois para o próximo aluno. Salve tudo de uma vez: o aluno é avisado. As datas aparecem sozinhas. Para contar na nota do bimestre, use Somar o bimestre.</p>';
     box.innerHTML=telaNova('📋 Notas de trabalhos',E(a.nome),h); }
   function trabMudancas(){ var l=[]; [].forEach.call(box.querySelectorAll('[data-tb]'),function(i){ var id=i.getAttribute('data-tb'), c=box.querySelector('[data-tbc="'+id+'"]');
       if(i.value.trim()!==i.getAttribute('data-o')||c.value.trim()!==c.getAttribute('data-o')) l.push({aluno_id:id,nota:i.value.trim().replace(',','.'),comentario:c.value.trim(),el:i}); }); return l; }
@@ -10153,6 +10153,12 @@ if ('serviceWorker' in navigator) {
     d.querySelector('[data-x]').addEventListener('click',fechar);
     d.querySelector('[data-ok]').addEventListener('click',function(){ var bt=this, mat=d.querySelector('#tnMat').value.trim(), tit=d.querySelector('#tnTit').value.trim(); if(!mat||!tit){ aviso('Preencha a matéria e o nome.'); return; } bt.disabled=true;
       rpc('trabalho_criar',{p_turma:a.t,p_materia:mat,p_titulo:tit}).then(function(id){ return rpc('materiais_lista').then(function(l){ if(Array.isArray(l)) guardaMats(l); fechar(); if(novAb===a){ a.id=String(id); a.l=null; desenharTrab(); trabBusca(); } }); }).catch(function(e){ bt.disabled=false; aviso(novErro(e)); }); }); }
+
+  // 07/12/2026: nota sempre com duas casas ao sair do campo; Enter anda: nota → comentário → próximo aluno (clicar continua valendo)
+  document.addEventListener('focusout',function(e){ var i=e.target; if(!i||!i.matches||!i.matches('input[data-tb],input[data-nt]')) return; var v=somaNum(i.value); if(v!=null) i.value=nf(v); });
+  document.addEventListener('keydown',function(e){ var i=e.target; if(e.key!=='Enter'||!i||!i.matches||!i.matches('input[data-tb],input[data-tbc]')) return; e.preventDefault();
+    var l=[].slice.call(box.querySelectorAll('input[data-tb],input[data-tbc]')), p=l[l.indexOf(i)+(e.shiftKey?-1:1)]||(e.shiftKey?null:box.querySelector('[data-ea="trabsalvar"]'));
+    if(p){ p.focus(); if(p.select) p.select(); p.scrollIntoView({block:'nearest'}); } },true);
 
   // ---------- 🔎 como a nota foi formada (07/12/2026) ----------
   function abrirComp(al,nome,vn){ pararTudo(); var a=novAb={tipo:'comp',al:al,nome:nome||'',vn:vn||null,d:null}; desenharComp(); window.scrollTo({top:0});
@@ -10446,7 +10452,7 @@ if ('serviceWorker' in navigator) {
     if(c.carregando) return '<div class="escdim">Carregando…</div>';
     if(c.erro) return '<div class="escdim">⚠️ '+E(c.erro)+'</div>';
     var lst=tid?c.l.filter(function(g){ return String(g.turma_id)===String(tid); }):c.l;
-    return '<button type="button" class="escbtn escadd" data-ea="gabnovo"'+(tid?' data-t="'+tid+'"':'')+'>＋ Nova prova (gabarito)</button>'+(lst.length?'<div class="escgrupos">'+lst.map(function(g){ var n=(g.folhas||[]).length, md=n?(g.folhas.reduce(function(s,f){ return s+(+f.nota); },0)/n).toFixed(1):'—';
+    return '<button type="button" class="escbtn escadd" data-ea="gabnovo"'+(tid?' data-t="'+tid+'"':'')+'>＋ Nova prova (gabarito)</button>'+(lst.length?'<div class="escgrupos">'+lst.map(function(g){ var n=(g.folhas||[]).length, md=n?(g.folhas.reduce(function(s,f){ return s+(+f.nota); },0)/n).toFixed(2).replace('.',','):'—';
       return '<div class="escprova"><button type="button" class="escgrupo" data-ea="gababrir" data-id="'+g.id+'"><span class="escgi">🧮</span><span class="escgt"><b>'+E(g.titulo)+'</b><small>'+E(g.materia)+' · '+E(g.turma)+' · '+g.respostas.length+' questões · '+n+' de '+(g.alunos||[]).length+' corrigidas · média '+md+'</small></span><span class="escgq">'+hora(g.em)+'</span></button><div class="escacts escprovaac"><button type="button" class="escbtn2" data-ea="gabedit" data-id="'+g.id+'">✏️ Editar</button><button type="button" class="escbtn2" data-ea="gabexc" data-id="'+g.id+'">🗑 Excluir</button></div></div>'; }).join('')+'</div>':'<div class="escdim" style="padding:6px 2px">Nenhuma prova cadastrada.</div>');
   }
   function formGabarito(tid){
@@ -10503,7 +10509,7 @@ if ('serviceWorker' in navigator) {
       +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn" data-ea="somabim" data-t="'+g.turma_id+'" data-m="'+E(g.materia)+'" data-id="'+g.id+'">📝 Lançar em Notas</button><button type="button" class="escbtn2" data-ea="gabfolha">🖨 Imprimir folhas de resposta</button><button type="button" class="escbtn2" data-ea="gabcsv">⬇ Planilha das notas</button><button type="button" class="escbtn2" data-ea="gabedit" data-id="'+g.id+'">✏️ Editar prova</button><button type="button" class="escbtn2" data-ea="gabapagar">🗑 Excluir prova</button>'+((atual()||{}).papel==='coordenacao'?'<button type="button" class="escbtn2" data-ea="gablog">📋 Registro das fotos (quem guardou e apagou)</button>':'')+'</div>'
       +'<p class="escdim" style="font-size:.8rem;margin:8px 0 0">Para cada aluno: tire a foto da folha (a IA lê as marcações) ou digite as letras. Confira antes de salvar. Depois toque em 📝 Lançar em Notas: dá para somar com outras provas, tarefas e trabalhos do bimestre.</p></div>';
     h+='<div class="esccard">'+(g.alunos||[]).map(function(a){ var f=fol[a.id];
-      return '<div class="escent"><div><b>'+E(a.nome)+'</b> '+(f?'<span class="escok">✔ '+f.acertos+'/'+g.respostas.length+' · nota '+f.nota+'</span>'+(f.lida_ia?' <span class="escdim">· lida pela IA</span>':''):'<span class="escdim">não corrigida</span>')+'</div>'
+      return '<div class="escent"><div><b>'+E(a.nome)+'</b> '+(f?'<span class="escok">✔ '+f.acertos+'/'+g.respostas.length+' · nota '+nf(f.nota)+'</span>'+(f.lida_ia?' <span class="escdim">· lida pela IA</span>':''):'<span class="escdim">não corrigida</span>')+'</div>'
         +(f?'<div class="escgab">'+f.respostas.split('').map(function(l,i){ return '<i class="'+(l===g.respostas[i]?'ok':'er')+'" title="Questão '+(i+1)+(l===g.respostas[i]?'':' · certa: '+g.respostas[i])+'">'+l+'</i>'; }).join('')+'</div>':'')
         +'<div class="escacts"><label class="escbtn2">📷 Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-gfoto="'+a.id+'"></label><label class="escbtn2">🖼 Escolher da galeria<input type="file" accept="image/*" hidden data-gfoto="'+a.id+'"></label><button type="button" class="escbtn2" data-ea="gabdig" data-id="'+a.id+'">⌨️ Digitar</button>'+(f&&f.foto?'<button type="button" class="escbtn2" data-ea="gabver" data-id="'+a.id+'">🔍 Ver folha</button>':'')+'</div></div>'; }).join('')+'</div>';
     box.innerHTML=telaNova('🧮 '+E(g.titulo),E(g.materia)+' · '+E(g.turma),h);
@@ -10520,7 +10526,7 @@ if ('serviceWorker' in navigator) {
     d.querySelector('.escmbox').classList.add('escmlarga');
     var ins=d.querySelectorAll('.escgabin input');
     function conta(){ var ac=0; [].forEach.call(ins,function(x,i){ var l=x.value.toUpperCase(); x.value=l; x.className=l?(l===g.respostas[i]?'ok':'er'):''; if(l===g.respostas[i]) ac++; });
-      d.querySelector('#gbRes').textContent=ac+' acertos de '+g.respostas.length+' · nota '+(g.valor*ac/g.respostas.length).toFixed(2); }
+      d.querySelector('#gbRes').textContent=ac+' acertos de '+g.respostas.length+' · nota '+nf(g.valor*ac/g.respostas.length); }
     [].forEach.call(ins,function(x,i){ x.addEventListener('input',function(){ conta(); if(x.value&&ins[i+1]) ins[i+1].focus(); }); }); conta();
     ligar(d,function(){ var r=[].map.call(ins,function(x){ return x.value.toUpperCase()||'-'; }).join('');
       var esc0=atual().escola.id;
@@ -10627,7 +10633,7 @@ if ('serviceWorker' in navigator) {
       +(g.alunos||[]).map(function(a){ return folha(a.nome); }).join('')+folha('')+'<script>print()<\/script>';
     var u=URL.createObjectURL(new Blob([html],{type:'text/html'})); window.open(u,'_blank'); setTimeout(function(){ URL.revokeObjectURL(u); },120000); }
   function gabCSV(){ var g=gabarito(novAb.id); if(!g) return; var fol={}; (g.folhas||[]).forEach(function(f){ fol[f.aluno_id]=f; });
-    var linhas=[['Aluno','Acertos','Questões','Nota','Respostas']].concat((g.alunos||[]).map(function(a){ var f=fol[a.id]; return [a.nome,f?f.acertos:'',g.respostas.length,f?String(f.nota).replace('.',','):'',f?f.respostas:'']; }));
+    var linhas=[['Aluno','Acertos','Questões','Nota','Respostas']].concat((g.alunos||[]).map(function(a){ var f=fol[a.id]; return [a.nome,f?f.acertos:'',g.respostas.length,f?nf(f.nota):'',f?f.respostas:'']; }));
     var csv='﻿'+linhas.map(function(l){ return l.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(';'); }).join('\r\n');
     var u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})), aa=document.createElement('a'); aa.href=u; aa.download=g.titulo.replace(/[^\w\- ]+/g,'')+' - notas.csv'; document.body.appendChild(aa); aa.click(); aa.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },5000); }
 
@@ -10659,7 +10665,7 @@ if ('serviceWorker' in navigator) {
       rpc('quadro_config',{p_escola:m.escola.id,p_on:on,p_turma:null,p_colegio:null}).then(function(){ aviso(on?'Quadro de honra ligado para alunos e pais':'Quadro de honra desligado'); quadros={}; desenhar(); },function(e){ b.checked=!on; aviso(novErro(e)); }); return true; }
     if(a==='tarefanova'){ formMaterial(b.getAttribute('data-t'),true); return true; }
     if(a==='tavaliar'&&novAb&&novAb.tipo==='entregas'){ var y=(novAb.l||[]).filter(function(z){ return z.aluno_id===id; })[0]; if(!y) return true;
-      var nt=prompt('Nota de '+y.nome+' (0 a 10). Deixe vazio para só comentar:',y.nota!=null?String(y.nota):''); if(nt===null) return true;
+      var nt=prompt('Nota de '+y.nome+' (0 a 10). Deixe vazio para só comentar:',y.nota!=null?nf(y.nota):''); if(nt===null) return true;
       var cm=prompt('Comentário para o aluno (opcional):',y.comentario||''); if(cm===null) return true;
       var x0=novAb.x; rpc('tarefa_avaliar',{p_material:x0.id,p_aluno:id,p_nota:nt.trim()===''?null:+nt.replace(',','.'),p_comentario:cm}).then(function(){ aviso('Salvo · o aluno foi avisado'); abrirEntregas(x0); },function(e){ aviso(novErro(e)); }); return true; }
     if(a==='diario'){ var tt=turma(b.getAttribute('data-t'))||(m.turmas||[]).filter(function(x){ return x.id===b.getAttribute('data-t'); })[0]; abrirDiario(b.getAttribute('data-t'),tt?tt.nome:'',m.papel==='professor'?(matPre(m)||m.materia||''):''); return true; }
@@ -10761,7 +10767,7 @@ if ('serviceWorker' in navigator) {
       if(x.antes!=null&&x.antes<=nt&&x.agora>nt) tags.push('<span class="rkt sai">saiu do quadro da turma</span>');
       if((x.col_antes==null||x.col_antes>nc)&&x.col_agora<=nc) tags.push('<span class="rkt ent">entrou nos '+nc+' do colégio</span>');
       if(x.col_antes!=null&&x.col_antes<=nc&&x.col_agora>nc) tags.push('<span class="rkt sai">saiu dos '+nc+' do colégio</span>');
-      return '<div class="rkl"><span class="rkd '+(dt==null?'nv':dt>0?'up':dt<0?'dn':'')+'">'+(dt==null?'novo':dt>0?'▲'+dt:dt<0?'▼'+(-dt):'=')+'</span><span><b>'+E(x.nome)+'</b> <span class="escdim">· '+E(x.turma||'')+'</span><br><small>Turma: '+(x.antes==null?'—':x.antes+'º')+' → <b>'+x.agora+'º</b> · Colégio: '+(x.col_antes==null?'—':x.col_antes+'º')+' → '+x.col_agora+'º · Média '+(x.media_antes==null?'—':String(x.media_antes).replace('.',','))+' → '+String(x.media_agora).replace('.',',')+'</small>'+(tags.length?'<br>'+tags.join(' '):'')+'</span></div>'; }
+      return '<div class="rkl"><span class="rkd '+(dt==null?'nv':dt>0?'up':dt<0?'dn':'')+'">'+(dt==null?'novo':dt>0?'▲'+dt:dt<0?'▼'+(-dt):'=')+'</span><span><b>'+E(x.nome)+'</b> <span class="escdim">· '+E(x.turma||'')+'</span><br><small>Turma: '+(x.antes==null?'—':x.antes+'º')+' → <b>'+x.agora+'º</b> · Colégio: '+(x.col_antes==null?'—':x.col_antes+'º')+' → '+x.col_agora+'º · Média '+(x.media_antes==null?'—':nf(x.media_antes))+' → '+nf(x.media_agora)+'</small>'+(tags.length?'<br>'+tags.join(' '):'')+'</span></div>'; }
     var pri=l.slice(0,15), resto=l.slice(15);
     return h+pri.map(lin).join('')+(resto.length?'<details><summary class="escdim">Ver mais '+resto.length+'</summary>'+resto.map(lin).join('')+'</details>':'')+'</div>';
   }
@@ -11066,7 +11072,7 @@ if ('serviceWorker' in navigator) {
     var c=xCarrega('queda',m.escola.id,'rendimento_quedas',{p_escola:m.escola.id}); if(!xOk(c)) return '';
     var d=c.d||{}, l=d.lista||[]; if(pais){ var mt=minhaTurma(m); l=l.filter(function(x){ return mt&&x.aluno_id===mt.aluno_id; }); }
     if(!l.length) return pais?'':'<div class="escdim" style="padding:4px 2px">Nenhum aluno com queda de '+String(d.limite||1).replace('.',',')+' ponto ou mais nos últimos 30 dias.</div>';
-    var h=l.map(function(x){ return '<div class="rkl"><span class="rkd dn">▼'+String(Math.round((x.antes-x.agora)*10)/10).replace('.',',')+'</span><span><b>'+E(x.aluno)+'</b> <span class="escdim">· '+E(x.turma||'')+'</span><br><small>Média '+String(x.antes).replace('.',',')+' → <b>'+String(x.agora).replace('.',',')+'</b> desde '+dmY(d.desde)+'</small></span></div>'; }).join('');
+    var h=l.map(function(x){ return '<div class="rkl"><span class="rkd dn">▼'+String(Math.round((x.antes-x.agora)*10)/10).replace('.',',')+'</span><span><b>'+E(x.aluno)+'</b> <span class="escdim">· '+E(x.turma||'')+'</span><br><small>Média '+nf(x.antes)+' → <b>'+nf(x.agora)+'</b> desde '+dmY(d.desde)+'</small></span></div>'; }).join('');
     return pais?'<div class="esccard escaviso"><h3>📉 A média de '+E(primeiro((m.filho||{}).nome))+' caiu</h3>'+h+'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Converse com '+E(primeiro((m.filho||{}).nome))+' e, se precisar, com o professor pela linha direta.</p></div>':'<div class="esccard">'+h+'</div>';
   }
 
@@ -11212,7 +11218,7 @@ if ('serviceWorker' in navigator) {
       if(x.nunca_entrou) r.push('Nunca entrou no app');
       else if(!x.ultimo_acesso) r.push('Sem registro de acesso ao app');
       else { var dd=Math.floor((Date.now()-new Date(x.ultimo_acesso))/864e5); if(dd>=10) r.push('Sem entrar no app há '+dd+' dias'); }
-      if(x.media!=null&&x.media<6) r.push('Média '+nf1(+x.media));
+      if(x.media!=null&&x.media<6) r.push('Média '+nf(x.media));
       if(x.caiu!=null&&x.caiu>=1) r.push('Média caiu '+nf1(+x.caiu)+' ponto'+(x.caiu>=2?'s':''));
       if(x.atrasadas>0) r.push(x.atrasadas+' tarefa'+(x.atrasadas===1?'':'s')+' atrasada'+(x.atrasadas===1?'':'s'));
       if(!x.nunca_entrou&&!x.estudo_min) r.push('Nenhum estudo no app no período');
@@ -11556,7 +11562,7 @@ if ('serviceWorker' in navigator) {
       +'<text x="60" y="66" text-anchor="middle">'+(ac==null?'—':nf1(ac)+'<tspan font-size="11">%</tspan>')+'</text></svg>';
     function mini(ic,v,t,k){ return '<div class="pnc pnm"'+(k?' data-ea="pndet" data-k="'+k+'" role="button" tabindex="0" title="Toque para ver a lista"':'')+'><span class="pnic">'+ic+'</span><b>'+v+'</b><small>'+t+'</small></div>'; }
     var minis=eq?[mini('🏫',d.turmas||0,'Turma'+(+d.turmas===1?'':'s'),'turmas'),mini('📚',d.disciplinas||0,'Disciplina'+(+d.disciplinas===1?'':'s'),'disciplinas'),mini('📝',d.atividades||0,'Atividades aplicadas','atividades'),mini('🎒',d.alunos||0,'Aluno'+(+d.alunos===1?'':'s')+(d.com_app!=null?' · '+d.com_app+' no app':''),'alunos')]
-      :[mini('📒',d.media==null?'—':nf1(+d.media),'Média geral'),mini('✅',d.frequencia==null?'—':d.frequencia+'%','Frequência'),mini('📝',d.atividades||0,'Atividades feitas','atividades'),mini('⏳',d.pendentes||0,'Tarefa'+(+d.pendentes===1?'':'s')+' pendente'+(+d.pendentes===1?'':'s'))];
+      :[mini('📒',d.media==null?'—':nf(d.media),'Média geral'),mini('✅',d.frequencia==null?'—':d.frequencia+'%','Frequência'),mini('📝',d.atividades||0,'Atividades feitas','atividades'),mini('⏳',d.pendentes||0,'Tarefa'+(+d.pendentes===1?'':'s')+' pendente'+(+d.pendentes===1?'':'s'))];
     var titEst=eq?'Tempo de estudo por aluno na semana':(pn?'Tempo de estudo de '+E(pn)+' na semana':'Seu tempo de estudo na semana');
     var titAc=eq?(d.papel==='professor'?'Taxa de acertos das suas turmas':'Taxa de acertos da escola'):(pn?'Acertos de '+E(pn)+' nos simulados':'Seus acertos nos simulados');
     var rec=false; try{ rec=localStorage.getItem('bd_painel_rec')==='1'; }catch(_){}
@@ -11659,7 +11665,7 @@ if ('serviceWorker' in navigator) {
   setInterval(function(){ if(novAb&&(novAb.tipo==='gin'||novAb.tipo==='ginal')) ginRelogio(); },250);
   function placarHTML(pl,max){ var al=(pl&&pl.alunos)||[], tu=(pl&&pl.turmas)||[];
     return '<div class="ginpl"><div><b>🏅 Alunos</b>'+(al.length?al.slice(0,max||5).map(function(x){ return '<div class="ginpli"><span>'+(x.pos<=3?['🥇','🥈','🥉'][x.pos-1]:x.pos+'º')+'</span><span>'+E(x.nome)+' <small>'+E(x.turma||'')+'</small></span><b>'+x.pts+'</b></div>'; }).join(''):'<div class="escdim">—</div>')+'</div>'
-      +(tu.length>1?'<div><b>🏫 Turmas (média)</b>'+tu.map(function(x,i){ return '<div class="ginpli"><span>'+(i<3?['🥇','🥈','🥉'][i]:(i+1)+'º')+'</span><span>'+E(x.turma||'')+' <small>'+x.n+' aluno'+(x.n==1?'':'s')+'</small></span><b>'+x.media+'</b></div>'; }).join('')+'</div>':'')+'</div>'; }
+      +(tu.length>1?'<div><b>🏫 Turmas (média)</b>'+tu.map(function(x,i){ return '<div class="ginpli"><span>'+(i<3?['🥇','🥈','🥉'][i]:(i+1)+'º')+'</span><span>'+E(x.turma||'')+' <small>'+x.n+' aluno'+(x.n==1?'':'s')+'</small></span><b>'+nf(x.media)+'</b></div>'; }).join('')+'</div>':'')+'</div>'; }
   function desenharTelao(){ var a=novAb, d=a.d, h;
     if(a.erro) h='<div class="escvazio">⚠️ '+E(a.erro)+'</div>';
     else if(!d) h='<div class="escvazio">Carregando…</div>';
