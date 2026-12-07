@@ -824,7 +824,7 @@ html.bd-semsel #editor::selection,html.bd-semsel #editor ::selection{background:
 .cite-h{font-family:var(--font-head);font-weight:700;color:var(--accent);font-size:.78rem;margin-bottom:5px;letter-spacing:.03em}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom,0px));
   background:var(--fg);color:var(--bg);font-family:var(--font-head);font-size:.86rem;padding:11px 18px;border-radius:12px;
-  box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+  box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:100005;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
 .toast.show{opacity:1}
 /* arrastar para reordenar */
 .dhandle{cursor:grab;color:var(--muted);font-size:1rem;line-height:1;padding:2px 4px;user-select:none;flex:0 0 auto}
@@ -6115,7 +6115,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v225', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v226', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9516,7 +9516,7 @@ if ('serviceWorker' in navigator) {
   function somaR(v){ return Math.round(v*100)/100; }
   function somaMats(g){ return String(g.materia||'').split(',').map(function(x){ return x.trim().toLowerCase(); }); }
   (function(){ if(document.getElementById('escSomaCss')) return; var st=document.createElement('style'); st.id='escSomaCss';
-    st.textContent='.escmbox.escmxl{max-width:940px}.escsomal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:5px 0}.escsomal input[type=text],.escsomal .sn{flex:1;min-width:150px}.escsomal .sv{width:76px}.escsoma input[type=text],.escsoma .sv,.escsoma .sc{padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:8px;font:inherit;background:#fff;color:#111}.escsoma .sc{width:68px;text-align:right}.escsoma .falta{color:#b3261e;font-size:.8rem}.escsoma td,.escsoma th{white-space:nowrap}';
+    st.textContent='.escmbox.escmxl{max-width:940px}.escsomal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:5px 0}.escsomal input[type=text],.escsomal .sn{flex:1;min-width:150px}.escsomal .sv{width:76px}.escsoma input[type=text],.escsoma .sv,.escsoma .sc{padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:8px;font:inherit;background:#fff;color:#111}.escsoma .sc{width:68px;text-align:right}.escsoma .falta{color:#b3261e;font-size:.8rem}.escsoma td,.escsoma th{white-space:nowrap}.escsoma input.sv:placeholder-shown{border:2px solid #b3261e;background:#fff3f2}';
     document.head.appendChild(st); })();
   function somaBim(tid,mat,gid){
     var m=atual(), t=((m&&m.turmas)||[]).filter(function(x){ return String(x.id)===String(tid); })[0]; if(!t){ aviso('Turma não encontrada.'); return; }
@@ -9565,7 +9565,7 @@ if ('serviceWorker' in navigator) {
   function somaColunas(){
     var S=somaS, l=[];
     S.provas.forEach(function(g){ if(S.marc.indexOf(String(g.id))>=0){ var f={}; (g.folhas||[]).forEach(function(x){ f[x.aluno_id]=+x.nota; }); l.push({nome:g.titulo,vale:+g.valor,notas:f}); } });
-    (S.tarefas||[]).forEach(function(t){ if(S.tm.indexOf(t.id)<0) return; var v=somaNum(S.tv[t.id]); if(v!=null&&v<=0) v=null; var f={}; if(v!=null) Object.keys(t.notas).forEach(function(k){ f[k]=somaR(t.notas[k]/10*v); }); l.push({nome:t.titulo,vale:v,notas:f,orig:t.notas}); });
+    (S.tarefas||[]).forEach(function(t){ if(S.tm.indexOf(t.id)<0) return; var v=somaNum(S.tv[t.id]); if(v!=null&&v<=0) v=null; var f={}; if(v!=null) Object.keys(t.notas).forEach(function(k){ f[k]=somaR(t.notas[k]/10*v); }); l.push({tid:t.id,nome:t.titulo,vale:v,notas:f,orig:t.notas}); });
     S.extras.forEach(function(x,i){ l.push({nome:x.n||'Avaliação '+(i+1),vale:somaNum(x.v),extra:i,notas:x.notas}); });
     return l.sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt',{numeric:true,sensitivity:'base'}); });
   }
@@ -9584,7 +9584,7 @@ if ('serviceWorker' in navigator) {
   function somaTotalVale(cols){ return somaR(cols.reduce(function(s,c){ return s+(c.vale||0); },0)); }
   function somaTabela(cols){ var S=somaS;
     if(!cols.length) return '';
-    return '<p style="margin:12px 0 4px"><b>4. Confira e marque quem lançar</b></p><div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th>'+cols.map(function(c){ return '<th class="n">'+E(c.nome)+'<br><small>vale '+(c.vale==null?'?':nf(c.vale))+'</small></th>'; }).join('')+'<th class="n">Soma</th><th class="n">Já lançada</th><th>Lançar</th></tr></thead><tbody>'
+    return '<p style="margin:12px 0 4px"><b>4. Confira e marque quem lançar</b></p><div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th>'+cols.map(function(c){ return '<th class="n">'+E(c.nome)+'<br><small>'+(c.vale!=null?'vale '+nf(c.vale):'<button type="button" class="esclink" style="color:#b3261e" data-sfoco="'+(c.extra==null?'stv:'+c.tid:'sv:'+c.extra)+'">preencher o vale</button>')+'</small></th>'; }).join('')+'<th class="n">Soma</th><th class="n">Já lançada</th><th>Lançar</th></tr></thead><tbody>'
       +S.n.alunos.map(function(a){ return '<tr data-sa="'+a.id+'"><td>'+E(a.nome)+'</td>'+cols.map(function(c){ return c.extra==null?'<td class="n">'+(c.notas[a.id]==null?(c.orig&&c.vale==null&&c.orig[a.id]!=null?'?':'<span class="falta">falta</span>'):nf(c.notas[a.id]))+'</td>':'<td class="n"><input class="sc" inputmode="decimal" data-sc="'+c.extra+'" data-al="'+a.id+'" value="'+E(c.notas[a.id]==null?'':c.notas[a.id])+'" aria-label="'+E(c.nome)+' de '+E(a.nome)+'"></td>'; }).join('')+'<td class="n"><b data-ss></b></td><td class="n" data-sj></td><td><label><input type="checkbox" data-sl="'+a.id+'"> <small data-so></small></label></td></tr>'; }).join('')+'</tbody></table></div>'; }
   function somaDesenha(){
     var S=somaS, cols=somaColunas(), velho=document.querySelector('#escModal .escmbox'), rolar=velho?velho.scrollTop:0;
@@ -9593,9 +9593,9 @@ if ('serviceWorker' in navigator) {
       +'<p style="margin:10px 0 4px"><b>1. Provas corrigidas no app que entram na soma</b></p>'
       +(S.provas.length?S.provas.map(function(g){ return '<label class="escsomal"><input type="checkbox" data-sp="'+g.id+'"'+(S.marc.indexOf(String(g.id))>=0?' checked':'')+'><span class="sn">'+E(g.titulo)+' <span class="escdim">· vale '+nf(g.valor)+' · '+(g.folhas||[]).length+' de '+(g.alunos||[]).length+' corrigidas</span></span></label>'; }).join(''):'<div class="escdim">Nenhuma prova desta matéria nesta turma.</div>')
       +'<p style="margin:12px 0 4px"><b>2. Tarefas com nota dada na entrega</b> <span class="escdim">(marque e diga quanto vale; o app converte a nota de 0 a 10)</span></p>'
-      +((S.tarefas||[]).length?S.tarefas.map(function(t){ var on=S.tm.indexOf(t.id)>=0; return '<div class="escsomal"><label class="sn" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-st="'+t.id+'"'+(on?' checked':'')+'><span>'+E(t.titulo)+' <span class="escdim">· '+(t.erro?'não consegui ler as notas':t.qtd+' de '+t.total+' com nota')+'</span></span></label>'+(on?'<span>vale</span><input class="sv" inputmode="decimal" data-stv="'+t.id+'" value="'+E(S.tv[t.id]==null?'':S.tv[t.id])+'" aria-label="Quanto vale '+E(t.titulo)+'">':'')+'</div>'; }).join(''):'<div class="escdim">Nenhuma tarefa desta matéria nesta turma.</div>')
+      +((S.tarefas||[]).length?S.tarefas.map(function(t){ var on=S.tm.indexOf(t.id)>=0; return '<div class="escsomal"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-st="'+t.id+'"'+(on?' checked':'')+'><span>'+E(t.titulo)+' <span class="escdim">· '+(t.erro?'não consegui ler as notas':t.qtd+' de '+t.total+' com nota')+'</span></span></label>'+(on?'<span><b>vale quanto?</b></span><input class="sv" inputmode="decimal" placeholder="?" data-stv="'+t.id+'" value="'+E(S.tv[t.id]==null?'':S.tv[t.id])+'" aria-label="Quanto vale '+E(t.titulo)+'">':'')+'</div>'; }).join(''):'<div class="escdim">Nenhuma tarefa desta matéria nesta turma.</div>')
       +'<p style="margin:12px 0 4px"><b>3. Outras avaliações</b> <span class="escdim">(participação, trabalho em papel… você digita a nota)</span></p>'
-      +S.extras.map(function(x,i){ return '<div class="escsomal"><input type="text" maxlength="40" data-sn="'+i+'" value="'+E(x.n)+'" placeholder="Nome (ex.: Trabalho)" autocomplete="off"><span>vale</span><input class="sv" inputmode="decimal" data-sv="'+i+'" value="'+E(x.v==null?'':x.v)+'"><button type="button" class="escbtn2" data-sx="'+i+'" aria-label="Tirar esta avaliação">🗑</button></div>'; }).join('')
+      +S.extras.map(function(x,i){ return '<div class="escsomal"><input type="text" maxlength="40" data-sn="'+i+'" value="'+E(x.n)+'" placeholder="Nome (ex.: Trabalho)" autocomplete="off"><span>vale</span><input class="sv" inputmode="decimal" placeholder="?" data-sv="'+i+'" value="'+E(x.v==null?'':x.v)+'"><button type="button" class="escbtn2" data-sx="'+i+'" aria-label="Tirar esta avaliação">🗑</button></div>'; }).join('')
       +'<button type="button" class="escbtn2" data-smais>＋ Acrescentar avaliação</button><div id="smAviso" class="falta" style="margin-top:8px"></div>';
     h+='<div id="smTab">'+somaTabela(cols)+'</div>';
     h+='</div>';
@@ -9617,14 +9617,15 @@ if ('serviceWorker' in navigator) {
       if(b.hasAttribute('data-x')){ somaServidor(); fechar(); }
       else if(b.hasAttribute('data-smais')){ S.extras.push({n:'',v:'',notas:{}}); somaGuarda(); somaDesenha(); }
       else if(b.hasAttribute('data-sx')){ var i=+b.getAttribute('data-sx'), x=S.extras[i]; if(Object.keys(x.notas).length&&!confirm('Tirar "'+(x.n||'esta avaliação')+'" e as notas digitadas nela?')) return; S.extras.splice(i,1); somaGuarda(); somaDesenha(); }
-      else if(b.hasAttribute('data-sg')) somaServidor().then(function(ok){ aviso(ok?'Guardado':'Guardado só neste aparelho (a parte do servidor ainda não foi ativada)'); });
+      else if(b.hasAttribute('data-sg')) somaServidor().then(function(ok){ aviso(ok?'Guardado':'Guardado só neste aparelho'); b.textContent=ok?'✔ Guardado':'✔ Guardado só neste aparelho'; clearTimeout(b._t); b._t=setTimeout(function(){ b.textContent='💾 Guardar sem lançar'; },4000); });
+      else if(b.hasAttribute('data-sfoco')){ var kv=b.getAttribute('data-sfoco').split(':'), q=[].filter.call(d.querySelectorAll('[data-'+kv[0]+']'),function(c){ return c.getAttribute('data-'+kv[0])===kv[1]; })[0]; if(q){ q.scrollIntoView({block:'center'}); q.focus(); } }
       else if(b.hasAttribute('data-ok')) somaLanca(b); });
     d.addEventListener('keydown',function(e){ if(e.key==='Escape') fechar(); });
   }
   function somaCalcula(d){
     var S=somaS, cols=somaColunas(), tot=somaTotalVale(cols), n=0, av=d.querySelector('#smAviso');
     var semVale=cols.some(function(c){ return c.vale==null; });
-    av.textContent=tot>S.max?'⚠️ As avaliações somam '+nf(tot)+' e o bimestre vale '+nf(S.max)+'. Ajuste antes de lançar.':(semVale?'Diga quanto vale cada avaliação.':(cols.length&&tot<S.max?'As avaliações somam '+nf(tot)+' de '+nf(S.max)+'.':''));
+    av.textContent=tot>S.max?'⚠️ As avaliações somam '+nf(tot)+' e o bimestre vale '+nf(S.max)+'. Ajuste antes de lançar.':(semVale?'Falta dizer quanto vale: '+cols.filter(function(c){ return c.vale==null; }).map(function(c){ return c.nome; }).join(', ')+' (campo em vermelho, acima).':(cols.length&&tot<S.max?'As avaliações somam '+nf(tot)+' de '+nf(S.max)+'.':''));
     [].forEach.call(d.querySelectorAll('[data-sa]'),function(tr){ var r=somaAluno(tr.getAttribute('data-sa'),cols), ck=tr.querySelector('[data-sl]'), o=tr.querySelector('[data-so]');
       tr.querySelector('[data-ss]').textContent=r.tem?nf(r.soma):'–'; tr.querySelector('[data-sj]').textContent=r.atual==null?'–':nf(r.atual);
       ck.disabled=!r.pode||tot>S.max||semVale; ck.checked=r.marc&&!ck.disabled; if(ck.checked) n++;
