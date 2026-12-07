@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v209', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v210', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7872,6 +7872,9 @@ if ('serviceWorker' in navigator) {
   }
   // 05/12/2026: cada turma do professor é uma sanfona fechada; lembra o que ele abriu
   document.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.classList&&(d.classList.contains('escturma')||d.classList.contains('esctural'))) aberto[d.getAttribute('data-tk')]=d.open; },true);
+  // 07/12/2026: regra do dono: uma turma aberta por vez (abrir uma fecha as outras)
+  document.addEventListener('toggle',function(e){ var d=e.target; if(!d||!d.open||!d.classList||!d.classList.contains('escturma')||!d.parentNode) return;
+    [].forEach.call(d.parentNode.children,function(x){ if(x!==d&&x.open&&x.classList.contains('escturma')){ x.open=false; aberto[x.getAttribute('data-tk')]=false; } }); },true);
   (function(){ if(document.getElementById('escTurCss')) return; var st=document.createElement('style'); st.id='escTurCss';
     st.textContent='.escturma>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:1rem}.escturma>summary::-webkit-details-marker{display:none}'
       +'.escturcar{display:inline-block;font-size:.75em;transition:transform .2s;color:var(--accent)}.escturma[open]>summary .escturcar{transform:rotate(90deg)}'
