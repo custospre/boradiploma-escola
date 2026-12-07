@@ -6133,7 +6133,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v242', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v243', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10639,7 +10639,7 @@ if ('serviceWorker' in navigator) {
     else if(sel) h+='<h3 style="margin:0 0 8px">'+E(sel)+'</h3>';
     var espera=!!g.carregando;
     h+='<div id="smPag">'+(espera||sel?'<div class="escvazio">Carregando…</div>':'<div class="escvazio">Nenhuma avaliação nesta turma ainda. Use os botões ＋ acima.</div>')+'</div>';
-    box.innerHTML=telaNova('📝 Avaliações e notas',E(a.nome),h);
+    box.innerHTML=telaNova('📝 Avaliações e notas · <span style="color:var(--accent)">'+E(a.nome)+'</span>','',h);
     somaS=null; if(espera||!sel) return;
     var t=((m&&m.turmas)||[]).filter(function(x){ return String(x.id)===String(a.t); })[0]; if(!t) return;
     avSel[a.t]=sel; somaS={m:m,t:t,materia:sel,aval:a.aval||'',gid:a.gid||'',n:null};
