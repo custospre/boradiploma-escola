@@ -73,7 +73,7 @@
   var ORD='';   // '' = padrão de cada tabela; az, za, maior, menor
   var MED='';   // o que está sendo analisado (título da coluna); '' = o principal de cada relação
   var DEF={atencao:'Alertas'};
-  function colDe(id,cab,rows){ var i=MED?cab.indexOf(MED):-1; if(i<0&&DEF[id]) i=cab.indexOf(DEF[id]); return i>=0?i:colNota(cab,rows); }
+  function colDe(id,cab,rows){ var i=MED?cab.indexOf(MED):-1; if(i<0&&DEF[id]) i=cab.indexOf(DEF[id]); if(i<0) i=colNota(cab,rows); if(i<0){ var cn=colNome(cab,rows); for(var j=0;j<cab.length;j++){ if(j!==cn&&cab[j]!=='#'&&cab[j]!=='Dia'&&rows.filter(function(r){ return num(r[j])!=null; }).length>=Math.max(1,rows.length/2)){ i=j; break; } } } return i; }
   var ABERTO={};   // sanfonas abertas (relações com mais de 10 linhas)
   function sanfona(k,classe,titulo,corpo){ return '<details class="rl-san'+(classe?' '+classe:'')+'" data-rlsan="'+k+'"'+(ABERTO[k]?' open':'')+'><summary>'+titulo+'</summary>'+corpo+'</details>'; }
   function colNota(cab,rows){ var vi=-1, vs=-1; function sc(t){ return /média/i.test(t)?4:/frequ|presen|acerto/i.test(t)?3:/%/.test(t)?2:/nota/i.test(t)?1:0; }
