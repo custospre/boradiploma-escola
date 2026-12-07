@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v212', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v213', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9037,12 +9037,15 @@ if ('serviceWorker' in navigator) {
       +campo('Título','<input id="atvTit" maxlength="90" placeholder="Ex.: Trazer o livro na sexta" autocomplete="off">')
       +campo('Mensagem','<textarea id="atvTx" rows="5" maxlength="600" style="width:100%;box-sizing:border-box" placeholder="Escreva o aviso" spellcheck="true" lang="pt-BR"></textarea>')
       +campo('Mostrar até','<input id="atvAte" type="date" value="'+ate+'">')
-      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Aparece na tela inicial de quem você escolher e some depois da data.</p>',
+      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Aparece na tela inicial de quem você escolher e some depois da data. Quem permitiu notificações é avisado no celular (entre 22h e 6h, o aviso chega às 6h).</p>',
       '<button type="button" class="escbtn" data-ok>📢 Enviar aviso</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     ligar(d,function(){ function v(s){ return d.querySelector(s).value.trim(); }
       if(v('#atvTit').length<3) return Promise.reject(new Error('Escreva o título do aviso.'));
       return rpc('escola_destaque_salvar',{p_escola:m.escola.id,p:{id:'',titulo:v('#atvTit'),texto:v('#atvTx'),quando:'',ate:v('#atvAte'),publico:v('#atvP'),turma_id:v('#atvT'),fixado:false}})
-        .then(function(){ delete destLista[m.escola.id]; setTimeout(function(){ aviso('Aviso publicado'); },700); },function(e){ throw new Error(novErro(e)); }); });
+        .then(function(id){ delete destLista[m.escola.id];
+          // o aviso já está publicado: se a notificação falhar, não repete a publicação, só conta o que houve
+          return rpc('escola_destaque_avisar',{p_id:id}).then(function(n){ return 'Aviso publicado · notificação para '+n+' pessoa'+(n===1?'':'s'); },function(){ return 'Aviso publicado, mas a notificação no celular não foi enviada'; })
+            .then(function(txt){ setTimeout(function(){ aviso(txt); },700); }); },function(e){ throw new Error(novErro(e)); }); });
   }
   function destSalvar(m){
     var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
