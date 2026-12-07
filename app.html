@@ -6168,7 +6168,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v284', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v285', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -12022,7 +12022,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xqueda','📉 Queda de rendimento','últimos 30 dias',quedaHTML(m,false));
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Relatório dos professores',rcProfConta(m),rcProfHTML(m));
-    h+=secao('xavprof','🧑‍🏫 Avaliação dos professores','ficha, autoavaliação e devolutiva',aberto.xavprof?avpCoordHTML(m):'<div class="escdim">Carregando…</div>');
+    h+=secao('xavprof','🧑‍🏫 Avaliação dos professores','ficha, autoavaliação e devolutiva',avpCoordHTML(m));
     h+=secao('xrecon','🏅 Reconhecimentos',rcRecConta(m),rcRecHTML(m));
     h+=secao('xld','💬 Linha direta','conversas pais ↔ professores',ldHTML(m).replace(/^<h2[^>]*>.*?<\/h2>/,''));
     var fn=faleNovas(m); h+=secao('xfale','💬 Fale com a escola',fn?'<b class="escnovas">'+fn+' nova'+(fn===1?'':'s')+'</b>':'mensagens de pais, alunos e professores',faleHTML(m));
