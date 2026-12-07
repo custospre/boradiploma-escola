@@ -49,6 +49,12 @@
   function dm(n){ var p=String(n||'').split('-'); return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:''; }
 
   // prepara: liga alunos a turmas, notas (0 a 10) e simulados
+  // 07/12/2026: o uso do app é contado por bimestre (1º fev–abr, 2º mai–jul, 3º ago–set, 4º out–dez)
+  var USO=false, PER='';
+  function bimSel(){ var m=/^\s*([1-4])/.exec(PER||''); if(m) return +m[1]; var x=new Date().getMonth()+1; return x>=10?4:(x>=8?3:(x>=5?2:1)); }
+  var UF=[['20 dias ou mais',20,1e9,'#0a8f1f'],['10 a 19 dias',10,20,'#257de0'],['1 a 9 dias',1,10,'#e39b00'],['Não usou',0,1,'#9aa3b2']];
+  function usoGrupos(A){ var b=bimSel(); return UF.map(function(f){ var l=A.filter(function(a){ var d=a.uso[b]; return d>=f[1]&&d<f[2]; }); return {n:f[0],c:f[3],A:l,
+        bal:l.length?f[0]+' ('+l.length+'):\n'+l.map(function(a){ return a.nome+': '+a.uso[b]; }).sort(az).join('\n'):''}; }); }
   function prepara(D){
     var T={}; (D.turmas||[]).forEach(function(t){ T[t.id]=t; });
     var A=(D.alunos||[]).filter(function(a){ return !a.bloqueado; });
@@ -56,6 +62,8 @@
     var N=[]; (D.notas||[]).forEach(function(n){ var a=porA[n.aluno_id]; if(!a) return; var v=+n.nota/(+n.nota_max||10)*10; var x={aluno:a,materia:n.materia,avaliacao:n.avaliacao,v:v}; a.notas.push(x); N.push(x); });
     var S=[]; (D.sim_materias||[]).forEach(function(s){ var a=porA[s.aluno_id]; if(a&&s.total) S.push({aluno:a,materia:s.materia,p:100*s.acertos/s.total}); });
     var F=[]; (D.presencas||[]).forEach(function(p){ var a=porA[p.aluno_id]; if(a&&+p.aulas) F.push({aluno:a,materia:p.materia,aulas:+p.aulas,faltas:+p.faltas||0,atrasos:+p.atrasos||0}); });
+    // dias de uso do app em cada bimestre (null = servidor ainda sem essa contagem)
+    USO=Array.isArray(D.uso); if(USO){ A.forEach(function(a){ a.uso=[0,0,0,0,0]; }); D.uso.forEach(function(u){ var a=porA[u.aluno_id]; if(a&&u.bim>=1&&u.bim<=4) a.uso[u.bim]=+u.dias||0; }); }
     return {T:T,A:A,N:N,S:S,F:F,pend:+D.chamadas_pendentes||0};
   }
   function filtra(P,esc,disc,per){
@@ -263,6 +271,18 @@
       h='<p class="rl-dim">Alunos com algum sinal de alerta, dos que têm mais motivos para os que têm menos.</p>'
         +tabela('atencao',[['Aluno'],['Turma'],['Motivos'],['Alertas','n'],['Média','n'],['Faltas','n']],L5.map(function(x){ return [E(x.a.nome),E(x.a.turma),'<span style="white-space:normal">'+E(x.m.join(' · '))+'</span>',x.m.length,f1(x.a.med),x.a.faltas||0]; }),L5.map(function(x){ return [x.a.nome,x.a.turma,x.m.join(' · '),x.m.length,x.a.med==null?'':f1(x.a.med),x.a.faltas||0]; }));
     }
+    else if(id==='engaj'&&USO){
+      var b=bimSel(), g0=usoGrupos(A);
+      h='<p class="rl-dim">Dias em que o aluno abriu o app no <b>'+b+'º bimestre</b>'+(PER?'':' (o atual). Para ver outro, escolha o período lá em cima')+'.</p>'
+        +tabela('engaj',[['Situação'],['Alunos','n'],['%']],g0.map(function(g){ return [E(g.n),g.bal?marca(g.A.length,g.bal):0,barraP(pc(g.A.length,A.length)||0)]; }),g0.map(function(g){ return [g.n,g.A.length,pc(g.A.length,A.length)||0]; }));
+      var bims=PER?[b]:[1,2,3,4], tot=function(a){ return a.uso[1]+a.uso[2]+a.uso[3]+a.uso[4]; }, vale=function(a){ return PER?a.uso[b]:tot(a); };
+      DEF.engaj2=PER?'Dias no '+b+'º bim.':'Dias no ano';
+      var L7=A.slice().sort(function(x,y){ return vale(x)-vale(y)||az(x.nome,y.nome); });
+      var cab=[['Aluno'],['Turma'],['Último acesso']].concat(bims.map(function(i){ return [PER?'Dias no '+i+'º bim.':i+'º bim.','n']; })).concat(PER?[]:[['Dias no ano','n']]).concat([['Simulados feitos','n'],['Avisos lidos','n']]);
+      var linha=function(a,html){ var d=dias(a.ultimo_acesso); return [html?E(a.nome):a.nome,html?E(a.turma):a.turma,!a.entrou?(html?'<span class="rl-red">nunca entrou</span>':'nunca entrou'):(d==null?(html?'–':''):(html?(d===0?'hoje':'há '+d+' dia'+(d===1?'':'s')):d+' dias'))]
+        .concat(bims.map(function(i){ return a.uso[i]; })).concat(PER?[]:[tot(a)]).concat([+a.sim_feitos||0,(+a.avisos_lidos||0)+' de '+(+a.avisos||0)]); };
+      h+='<div class="rl-h">Por aluno</div>'+tabela('engaj2',cab,L7.map(function(a){ return linha(a,true); }),L7.map(function(a){ return linha(a,false); }));
+    }
     else if(id==='engaj'){
       var cat=function(a){ var d=dias(a.ultimo_acesso); return !a.entrou?'4 Nunca entrou':(d==null||d>30?'3 Parado (mais de 30 dias)':(d>7?'2 Morno (8 a 30 dias)':'1 Ativo (até 7 dias)')); };
       var g6=grupo(A,N,S,cat).map(function(o){ return {h:[E(o.k.slice(2)),o.A.length,barraP(pc(o.A.length,A.length))],c:[o.k.slice(2),o.A.length,pc(o.A.length,A.length)]}; });
@@ -322,7 +342,10 @@
     return rosca('📊 Por notas (0 a 100, em cinco partes)',QF.map(function(f,i){ return {n:f[0],v:g[i].length,c:f[2],bal:bal[i]}; }).reverse(),f1(media(com.map(function(a){ return a.med; }))),'média'); }
   function roscaPresenca(A){ var au=A.reduce(function(s,a){ return s+(a.aulas||0); },0), fa=A.reduce(function(s,a){ return s+(a.faltas||0); },0);
     return au?rosca('✅ Frequência',[{n:'Presenças',v:au-fa,c:'#0a8f1f'},{n:'Faltas',v:fa,c:'#dc3c3d'}],Math.round(100*(au-fa)/au)+'%','frequência','aula','aulas'):''; }
-  function roscaUso(A){ var c=[0,0,0,0]; A.forEach(function(a){ var d=dias(a.ultimo_acesso); c[!a.entrou?3:(d==null||d>30?2:(d>7?1:0))]++; });
+  function roscaUso(A){
+    if(USO){ var g=usoGrupos(A), usaram=A.length-g[3].A.length;
+      return rosca('📱 Uso do app no '+bimSel()+'º bimestre',g.map(function(x){ return {n:x.n,v:x.A.length,c:x.c,bal:x.bal}; }),Math.round(100*usaram/(A.length||1))+'%','usaram'); }
+    var c=[0,0,0,0]; A.forEach(function(a){ var d=dias(a.ultimo_acesso); c[!a.entrou?3:(d==null||d>30?2:(d>7?1:0))]++; });
     return rosca('📱 Uso do app',[{n:'Até 7 dias',v:c[0],c:'#0a8f1f'},{n:'8 a 30 dias',v:c[1],c:'#257de0'},{n:'Mais de 30 dias',v:c[2],c:'#e39b00'},{n:'Nunca entrou',v:c[3],c:'#9aa3b2'}],Math.round(100*(A.length-c[3])/(A.length||1))+'%','já entraram'); }
   function roscaFamilia(A){ var ok=A.filter(function(a){ return +a.resp_entraram>0; }).length, sem=A.filter(function(a){ return +a.resp===0&&!(+a.resp_entraram>0); }).length;
     return rosca('👨‍👩‍👧 Famílias no app',[{n:'Responsável usa o app',v:ok,c:'#0a8f1f'},{n:'Responsável nunca entrou',v:A.length-ok-sem,c:'#e39b00'},{n:'Sem responsável cadastrado',v:sem,c:'#dc3c3d'}],Math.round(100*ok/(A.length||1))+'%','no app'); }
@@ -391,6 +414,8 @@
     else if(aba==='familia') roscas=roscaFamilia(A);
     if(roscas) h+='<div class="rl-grade">'+roscas+'</div>';
     if(aba==='familia') h+=famCartao(A);
+    if(aba==='engaj'&&USO&&A.length){ var m4=[1,2,3,4].map(function(i){ return {r:i+'º bimestre',v:Math.round(media(A.map(function(a){ return a.uso[i]; }))*10)/10}; }).filter(function(x){ return x.v>0; });
+      h+=barras('🗓️ Dias de uso por bimestre (média por aluno)',m4,'usobim','Bimestre','Dias'); }
     if(aba==='geral') h+=porItem(F);
     Object.keys(CSV).forEach(function(id){ var L=CSV[id]; if(!L||L.length<2) return; var cab=L[0], rows=L.slice(1);
       if(id==='notas'||id==='engaj') return;   // já estão nas roscas
@@ -429,7 +454,7 @@
     if(/Resumo por turma/.test(t)) return 'Uma linha por turma: alunos, uso do app, média, simulados, avisos, faltas e presença.';
     if(/sem família no app/i.test(t)) return 'Os alunos cujo responsável ainda não usa o app, e o motivo.';
     if(/idade esperada|acima da idade/.test(t)) return 'Alunos 2 anos ou mais acima da idade normal para a série.';
-    if(aba==='engaj'&&/Por aluno/.test(t)) return 'O último acesso de cada aluno, quantos dias usou o app, simulados feitos e avisos lidos.';
+    if(aba==='engaj'&&/Por aluno/.test(t)) return 'O último acesso de cada aluno, os dias de uso em cada bimestre, simulados feitos e avisos lidos.';
     if(/Quem está em cada situação/.test(t)) return 'Os alunos separados pela situação do responsável no app. Toque numa linha para ver os nomes.';
     if(/Famílias/.test(t)) return 'De cada 100 alunos, quantos têm pai, mãe ou responsável usando o app. Pare numa linha da legenda para ver a quantidade.';
     if(/Aniversariantes/.test(t)) return 'Quantos alunos fazem aniversário em cada mês. Toque no mês para ver o dia e o nome.';
@@ -443,6 +468,8 @@
     }
     if(modo!=='graf'&&aba!=='freq'&&/^\W*Por /.test(t)) return t.replace(/^[^0-9A-Za-zÀ-ÿ]+/,'')+': os números em tabela, com o botão do PDF.';
     if(/Frequência/.test(t)) return 'De todas as aulas dadas, a parte verde é presença e a vermelha é falta. O número do meio é a frequência.';
+    if(/Dias de uso por bimestre/.test(t)) return 'Em média, em quantos dias cada aluno abriu o app em cada bimestre.';
+    if(/Uso do app no/.test(t)) return 'Quantos dias cada aluno abriu o app no bimestre. Pare numa linha da legenda para ver os nomes.';
     if(/Uso do app/.test(t)) return 'Quando cada aluno entrou no app pela última vez: até 7 dias, de 8 a 30, mais de 30 ou nunca.';
     if(/Por aluno/.test(t)) return 'Cada linha é um aluno. Os números mostram quantas matérias dele estão em cada parte da nota. Pare no número para ver quais.';
     if(/bimestre|Evolução/i.test(t)) return 'A média em cada bimestre, de 0 a 10. Linha subindo: as notas melhoraram. A linha tracejada marca o 6.';
@@ -461,7 +488,7 @@
     poe('[data-rlord]',function(x){ return BAL_ORD[x.getAttribute('data-rlord')]; });
     poe('[data-rlmodo="tab"]','Mostra em tabelas, que podem virar PDF.'); poe('[data-rlmodo="graf"]','Mostra em cartões e gráficos.');
     poe('[data-rlesc]','Escolha o colégio inteiro, um curso ou uma turma.'); poe('[data-rldisc]','Escolha uma matéria ou todas.');
-    poe('[data-rlper]','Escolha o período das notas (bimestre) ou todos. Faltas e uso do app contam o ano todo.');
+    poe('[data-rlper]','Escolha o bimestre: vale para as notas e para o uso do app. Faltas contam o ano todo.');
     poe('[data-rlmed]','Escolha o que quer analisar: média, faltas, presença, alunos abaixo de 6…');
     poe('[data-rlmes]','Escolha um mês ou todos os meses.'); poe('[data-rlcsv]','Abre esta relação em PDF para ver, imprimir ou enviar.');
     poe('summary:not(.rl-bl)','Toque para abrir ou recolher.'); poe('.rl-md>summary','Toque para abrir ou fechar.'); poe('summary.rl-bl','Toque para ver os nomes.');
@@ -488,7 +515,7 @@
       +'<optgroup label="Turma">'+(D.turmas||[]).map(function(t){ return '<option value="t:'+t.id+'"'+(st.esc==='t:'+t.id?' selected':'')+'>🏷️ '+E(t.nome)+'</option>'; }).join('')+'</optgroup></select>'
       +'<select data-rldisc><option value="">📚 Todas as disciplinas</option>'+mats.map(function(m){ return '<option'+(st.disc===m?' selected':'')+'>'+E(m)+'</option>'; }).join('')+'</select><select data-rlper><option value="">🗓️ Todos os períodos</option>'+pers.map(function(m){ return '<option'+(st.per===m?' selected':'')+'>'+E(m)+'</option>'; }).join('')+'</select></div>'
       +'<div class="rl-lay"><div class="rl-cols"><div class="rl-abas">'+ABAS.map(function(a){ return '<button type="button" data-rlaba="'+a[0]+'"'+(st.aba===a[0]?' class="on"':'')+'>'+a[1]+'</button>'; }).join('')+'</div><div class="rl-col">'
-    CSV={}; BALG={}; ORD=st.ord||''; MED=st.med||''; ABERTO=st.ab||(st.ab={});
+    CSV={}; BALG={}; PER=st.per||''; ORD=st.ord||''; MED=st.med||''; ABERTO=st.ab||(st.ab={});
     var corpo=abas(st.aba,P,F,st);
     // o que dá para analisar nesta tela: as colunas com números
     var meds=[]; Object.keys(CSV).forEach(function(id){ var L=CSV[id]; if(id==='aniv'||/^md/.test(id)||!L||L.length<2||(st.modo==='graf'&&(id==='notas'||id==='engaj'))) return; var cab=L[0], rows=L.slice(1), cn=colNome(cab,rows);
@@ -496,7 +523,7 @@
     meds.sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); });
     if(meds.length) h+='<label class="rl-med"><span class="rl-dim">Analisar:</span><select data-rlmed><option value="">O principal de cada relação</option>'+meds.map(function(m){ return '<option'+(st.med===m?' selected':'')+'>'+E(m)+'</option>'; }).join('')+'</select></label>';
     h+='<div class="rl-ord"><span class="rl-dim">Ordem:</span>'+[['','Padrão'],['az','A → Z'],['za','Z → A'],['maior','Maior primeiro'],['menor','Menor primeiro']].filter(function(o){ return st.aba!=='aniv'||o[0]==='az'||o[0]==='za'||!o[0]; }).map(function(o){ return '<button type="button" data-rlord="'+o[0]+'"'+((st.ord||'')===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join('')+'</div>';
-    if(st.per) h+='<p class="rl-dim" style="margin:0 0 8px">🗓️ '+E(st.per)+': o período vale para as notas. Faltas, presença e uso do app contam o ano todo.</p>';
+    if(st.per) h+='<p class="rl-dim" style="margin:0 0 8px">🗓️ '+E(st.per)+(USO?': o período vale para as notas e para o uso do app. Faltas e presença contam o ano todo.</p>':': o período vale para as notas. Faltas, presença e uso do app contam o ano todo.</p>');
     if(st.aba==='medias') h+=(st.modo==='graf'?'<div class="rl-grade">'+roscaMedias(F.A)+'</div>'+evolucao(F.N,'📈 Evolução da média',false):'')+corpo;
     else h+=st.modo==='graf'&&st.aba!=='aniv'?graficos(st.aba,F):corpo;
     h+='</div></div></div>';

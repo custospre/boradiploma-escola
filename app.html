@@ -6153,7 +6153,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v268', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v269', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9393,11 +9393,11 @@ if ('serviceWorker' in navigator) {
   // ---------- 📈 relatórios da escola (coordenação) — o desenho fica em relatorios.js (o mesmo do Painel) ----------
   var relDados={}, relScript=null, boletimGraf=false;
   function carregaRelJs(){ if(window.BDRelatorios) return Promise.resolve(); if(relScript) return relScript;
-    return relScript=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src='relatorios.js?v=17'; s.onload=ok; s.onerror=function(){ relScript=null; erro(new Error('Não consegui abrir os relatórios (precisa de internet).')); }; document.head.appendChild(s); }); }
+    return relScript=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src='relatorios.js?v=18'; s.onload=ok; s.onerror=function(){ relScript=null; erro(new Error('Não consegui abrir os relatórios (precisa de internet).')); }; document.head.appendChild(s); }); }
   function relatoriosHTML(m){
     var k=m.membro_id||m.escola.id, r=relDados[k];
     if(!r){ relDados[k]={carregando:true};
-      Promise.all([rpc('escola_relatorio',{p_escola:m.escola.id,p_papel:m.papel}),carregaRelJs()]).then(function(x){ relDados[k]={d:x[0]}; },function(e){ relDados[k]={erro:e.message}; }).then(function(){ if(!ocupado()) desenhar(); });
+      Promise.all([rpc('escola_relatorio',{p_escola:m.escola.id,p_papel:m.papel}),carregaRelJs(),rpc('escola_uso_bimestres',{p_escola:m.escola.id,p_papel:m.papel}).catch(function(){ return null; })]).then(function(x){ if(x[0]&&Array.isArray(x[2])) x[0].uso=x[2]; relDados[k]={d:x[0]}; },function(e){ relDados[k]={erro:e.message}; }).then(function(){ if(!ocupado()) desenhar(); });
       return '<div class="escdim">Carregando…</div>'; }
     if(r.carregando) return '<div class="escdim">Carregando…</div>';
     if(r.erro) return '<div class="escdim">⚠️ '+E(r.erro)+'</div>';

@@ -8,7 +8,7 @@
 <title>Painel da Escola</title>
 <script src="escola-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script src="relatorios.js?v=17"></script>
+<script src="relatorios.js?v=18"></script>
 <style>
   :root{--bg:#f5f3ee;--surface:#fffdf8;--fg:#1f1b16;--muted:#6b6459;--line:#e2ddd2;--accent:#1f4e8c;--soft:#e3ebf6}
   @media (prefers-color-scheme:dark){:root{--bg:#17150f;--surface:#211e17;--fg:#ece7dc;--muted:#a79f90;--line:#352f25;--accent:#9cc0ef;--soft:#1d2a3a;color-scheme:dark}}
@@ -278,7 +278,7 @@
         rpc('relatos_escola',{p_escola:id}).then(function(x){ rels=x||[]; },function(){ rels=null; }),
         rpc('simulados_relatorio',{p_escola:id}).then(function(x){ relat=x||{}; },function(){ relat=null; }),
         rpc('escola_acessos',{p_escola:id}).then(function(x){ acc=x||[]; },function(){ acc=null; }),
-        rpc('escola_relatorio',{p_escola:id}).then(function(x){ relEsc=x; },function(e){ relEsc={erro:e.message}; })]);
+        rpc('escola_relatorio',{p_escola:id}).then(function(x){ relEsc=x; return rpc('escola_uso_bimestres',{p_escola:id}).then(function(u){ if(relEsc&&Array.isArray(u)) relEsc.uso=u; },function(){}); },function(e){ relEsc={erro:e.message}; })]);
     }).then(function(){ if(escolas.length) desenhar(); }, function(e){ toast('⚠️ '+e.message); });
   }
   $('selEscola').onchange=function(){ sel=+this.value; carregar(); };
