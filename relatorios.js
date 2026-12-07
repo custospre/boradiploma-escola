@@ -411,8 +411,25 @@
   var BAL_ABA={geral:'Os principais números da escola ou das suas turmas.',turma:'Compara as turmas: média, faltas, presença e uso do app.',curso:'Junta as turmas do mesmo curso para comparar.',disc:'Compara as matérias: média, alunos abaixo de 6 e faltas.',idade:'Resultados separados pela idade dos alunos.',notas:'Faixas de média, maiores e menores médias e a classificação.',freq:'Presença, faltas e atrasos por turma, matéria e aluno.',atencao:'Alunos com algum sinal de alerta e quais são os motivos.',engaj:'Quem está usando o app e há quanto tempo não entra.',familia:'Quantos alunos têm um responsável usando o app.',medias:'As médias de cada curso: por aluno, bimestre, disciplina, idade, notas e turma.',aniv:'Aniversariantes de um mês ou do ano todo.'};
   var BAL_ORD={'':'A ordem normal de cada relação.',az:'Ordem alfabética, de A a Z.',za:'Ordem alfabética invertida, de Z a A.',maior:'Do maior número para o menor, no que está escolhido em Analisar.',menor:'Do menor número para o maior, no que está escolhido em Analisar.'};
   // 07/12/2026: o que cada gráfico mostra (aparece no balão do título)
-  function explica(t,aba){
+  function explicaMedia(t){   // as linhas de Média de notas
+    if(/Todos os cursos/.test(t)) return 'A média de todos os cursos juntos. Toque para abrir.';
+    if(/· média/.test(t)) return 'A média deste curso. Toque para abrir os detalhes.';
+    if(/Por aluno/.test(t)) return 'Os alunos do curso, da maior para a menor média, com a posição de cada um.';
+    if(/bimestre/i.test(t)) return 'A média do curso em cada bimestre.';
+    if(/disciplina/i.test(t) && !/Boletim/.test(t)) return 'A média em cada matéria e quantos alunos estão abaixo de 6.';
+    if(/idade/i.test(t)) return 'A média por idade dos alunos e quem está acima da idade da série.';
+    if(/Por notas/.test(t)) return 'Os alunos separados em cinco partes da nota, e o boletim.';
+    if(/Boletim/.test(t)) return 'A média de cada aluno em cada matéria; em vermelho, abaixo de 6.';
+    if(/Por turma/.test(t)) return 'A média de cada turma do curso e quantos estão abaixo de 6.';
+    return 'Toque para abrir ou fechar.';
+  }
+  function explica(t,aba,modo){
     var nomes=' Pare o mouse num número para ver os nomes e as notas.';
+    if(/Ver a lista/.test(t)) return 'A relação completa, em tabela, com o botão do PDF. Toque para abrir.';
+    if(/Resumo por turma/.test(t)) return 'Uma linha por turma: alunos, uso do app, média, simulados, avisos, faltas e presença.';
+    if(/sem família no app/i.test(t)) return 'Os alunos cujo responsável ainda não usa o app, e o motivo.';
+    if(/idade esperada|acima da idade/.test(t)) return 'Alunos 2 anos ou mais acima da idade normal para a série.';
+    if(aba==='engaj'&&/Por aluno/.test(t)) return 'O último acesso de cada aluno, quantos dias usou o app, simulados feitos e avisos lidos.';
     if(/Quem está em cada situação/.test(t)) return 'Os alunos separados pela situação do responsável no app. Toque numa linha para ver os nomes.';
     if(/Famílias/.test(t)) return 'De cada 100 alunos, quantos têm pai, mãe ou responsável usando o app. Pare numa linha da legenda para ver a quantidade.';
     if(/Aniversariantes/.test(t)) return 'Quantos alunos fazem aniversário em cada mês. Toque no mês para ver o dia e o nome.';
@@ -424,6 +441,7 @@
       if(/Por disciplina/.test(t)) return 'A frequência em cada matéria. Pare numa linha para ver quem faltou ou se atrasou.';
       if(/Por aluno/.test(t)) return 'A frequência de cada aluno, da menor para a maior. Pare numa linha para ver as faltas por matéria.';
     }
+    if(modo!=='graf'&&aba!=='freq'&&/^\W*Por /.test(t)) return t.replace(/^[^0-9A-Za-zÀ-ÿ]+/,'')+': os números em tabela, com o botão do PDF.';
     if(/Frequência/.test(t)) return 'De todas as aulas dadas, a parte verde é presença e a vermelha é falta. O número do meio é a frequência.';
     if(/Uso do app/.test(t)) return 'Quando cada aluno entrou no app pela última vez: até 7 dias, de 8 a 30, mais de 30 ou nunca.';
     if(/Por aluno/.test(t)) return 'Cada linha é um aluno. Os números mostram quantas matérias dele estão em cada parte da nota. Pare no número para ver quais.';
@@ -448,7 +466,8 @@
     poe('[data-rlmes]','Escolha um mês ou todos os meses.'); poe('[data-rlcsv]','Abre esta relação em PDF para ver, imprimir ou enviar.');
     poe('summary:not(.rl-bl)','Toque para abrir ou recolher.'); poe('.rl-md>summary','Toque para abrir ou fechar.'); poe('summary.rl-bl','Toque para ver os nomes.');
     poe('.rl-k>div',function(x){ var t=x.textContent; return /abaixo de 6/.test(t)?'Alunos cuja média está abaixo de 6.':/média das notas/.test(t)?'Média de todas as notas, de 0 a 10.':/abaixo de 75/.test(t)?'Alunos com presença menor que 75%.':/presença|frequência/.test(t)?'De cada 100 aulas, em quantas o aluno esteve.':/faltas/.test(t)?'Total de faltas registradas na chamada.':/sem chamada/.test(t)?'Alunos que ainda não têm chamada liberada.':/alunos/.test(t)?'Quantidade de alunos neste filtro.':'Número resumido deste filtro.'; });
-    poe('.rl-gc>.rl-h,.rl-gc.rl-san>summary',function(x){ x.classList.add('rl-ajuda'); return explica(x.textContent,el._rl&&el._rl.aba); });
+    // todo título (tabela ou gráfico, aberto ou em sanfona) ganha o balão
+    poe('.rl-h,details>summary:not(.rl-bl)',function(x){ x.classList.add('rl-ajuda'); var st=el._rl||{}; return x.matches('.rl-md>summary')?explicaMedia(x.textContent):explica(x.textContent,st.aba,st.modo); });
     poe('.rl-mini>.rl-gc','Última nota da matéria e quanto mudou em relação ao período anterior.');
     poe('th',function(x){ var t=x.textContent; return {'Média':'Média das notas, de 0 a 10.','Média das notas':'Média das notas, de 0 a 10.','Alertas':'Quantos sinais de alerta o aluno tem.','Abaixo de 6':'Alunos com média abaixo de 6.','Presença':'Percentual de aulas em que esteve.','Faltas':'Faltas registradas na chamada.','Já entraram':'Alunos que já entraram no app.','Leram os avisos':'Percentual de avisos lidos.','#':'Posição na classificação.'}[t]||'Coluna: '+t; });
   }
