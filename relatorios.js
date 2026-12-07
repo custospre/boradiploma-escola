@@ -51,11 +51,21 @@
   // prepara: liga alunos a turmas, notas (0 a 10) e simulados
   // 07/12/2026: o uso do app é contado por bimestre (1º fev–abr, 2º mai–jul, 3º ago–set, 4º out–dez)
   var USO=false, PER='';
-  function bimSel(){ var m=/^\s*([1-4])/.exec(PER||''); if(m) return +m[1]; var x=new Date().getMonth()+1; return x>=10?4:(x>=8?3:(x>=5?2:1)); }
+  // a escola pode dividir o ano em bimestre, trimestre ou semestre (D.per = {tipo, datas})
+  var PD={tipo:'bimestre',datas:[['02-01','04-30'],['05-01','07-31'],['08-01','09-30'],['10-01','12-31']]};
+  var PADRAO=PD;
+  function seq(){ return PD.datas.map(function(x,i){ return i+1; }); }
+  function bimSel(){ var m=/^\s*([1-4])º/.exec(PER||''); if(m&&+m[1]<=PD.datas.length) return +m[1];
+    var h=new Date(), md=('0'+(h.getMonth()+1)).slice(-2)+'-'+('0'+h.getDate()).slice(-2), b=1; PD.datas.forEach(function(d,i){ if(md>=d[0]) b=i+1; }); return b; }
+  function trad(t){ if(PD.tipo==='bimestre') return t; var P=PD.tipo.charAt(0).toUpperCase()+PD.tipo.slice(1), ab=PD.tipo==='trimestre'?'trim.':'sem.';
+    return String(t).replace(/([Bb])imestre/g,function(m,b){ return b==='B'?P:PD.tipo; }).replace(/\bbim\./g,ab).replace(/\bBim\./g,ab.charAt(0).toUpperCase()+ab.slice(1)); }
+  function traduz(el){ if(PD.tipo==='bimestre') return; var w=document.createTreeWalker(el,5), n;
+    while((n=w.nextNode())){ if(n.nodeType===3){ var v=trad(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; } else ['title','data-bal'].forEach(function(a){ var o=n.getAttribute(a); if(o){ var v2=trad(o); if(v2!==o) n.setAttribute(a,v2); } }); } }
   var UF=[['20 dias ou mais',20,1e9,'#0a8f1f'],['10 a 19 dias',10,20,'#257de0'],['1 a 9 dias',1,10,'#e39b00'],['Não usou',0,1,'#9aa3b2']];
   function usoGrupos(A){ var b=bimSel(); return UF.map(function(f){ var l=A.filter(function(a){ var d=a.uso[b]; return d>=f[1]&&d<f[2]; }); return {n:f[0],c:f[3],A:l,
         bal:l.length?f[0]+' ('+l.length+'):\n'+l.map(function(a){ return a.nome+': '+a.uso[b]; }).sort(az).join('\n'):''}; }); }
   function prepara(D){
+    PD=D.per&&D.per.datas&&D.per.datas.length?D.per:PADRAO;
     var T={}; (D.turmas||[]).forEach(function(t){ T[t.id]=t; });
     var A=(D.alunos||[]).filter(function(a){ return !a.bloqueado; });
     var porA={}; A.forEach(function(a){ var t=T[a.turma_id]||{}; a.turma=t.nome||'Sem turma'; a.curso=t.curso||'Sem curso'; a.turno=t.turno||''; a.idade=idade(a.nascimento); a.notas=[]; porA[a.id]=a; });
@@ -63,7 +73,7 @@
     var S=[]; (D.sim_materias||[]).forEach(function(s){ var a=porA[s.aluno_id]; if(a&&s.total) S.push({aluno:a,materia:s.materia,p:100*s.acertos/s.total}); });
     var F=[]; (D.presencas||[]).forEach(function(p){ var a=porA[p.aluno_id]; if(a&&+p.aulas) F.push({aluno:a,materia:p.materia,aulas:+p.aulas,faltas:+p.faltas||0,atrasos:+p.atrasos||0}); });
     // dias de uso do app em cada bimestre (null = servidor ainda sem essa contagem)
-    USO=Array.isArray(D.uso); if(USO){ A.forEach(function(a){ a.uso=[0,0,0,0,0]; }); D.uso.forEach(function(u){ var a=porA[u.aluno_id]; if(a&&u.bim>=1&&u.bim<=4) a.uso[u.bim]=+u.dias||0; }); }
+    USO=Array.isArray(D.uso); if(USO){ A.forEach(function(a){ a.uso=[0].concat(seq().map(function(){ return 0; })); }); D.uso.forEach(function(u){ var a=porA[u.aluno_id]; if(a&&u.bim>=1&&u.bim<=PD.datas.length) a.uso[u.bim]=+u.dias||0; }); }
     return {T:T,A:A,N:N,S:S,F:F,pend:+D.chamadas_pendentes||0};
   }
   function filtra(P,esc,disc,per){
@@ -275,7 +285,7 @@
       var b=bimSel(), g0=usoGrupos(A);
       h='<p class="rl-dim">Dias em que o aluno abriu o app no <b>'+b+'º bimestre</b>'+(PER?'':' (o atual). Para ver outro, escolha o período lá em cima')+'.</p>'
         +tabela('engaj',[['Situação'],['Alunos','n'],['%']],g0.map(function(g){ return [E(g.n),g.bal?marca(g.A.length,g.bal):0,barraP(pc(g.A.length,A.length)||0)]; }),g0.map(function(g){ return [g.n,g.A.length,pc(g.A.length,A.length)||0]; }));
-      var bims=PER?[b]:[1,2,3,4], tot=function(a){ return a.uso[1]+a.uso[2]+a.uso[3]+a.uso[4]; }, vale=function(a){ return PER?a.uso[b]:tot(a); };
+      var bims=PER?[b]:seq(), tot=function(a){ return seq().reduce(function(t,i){ return t+a.uso[i]; },0); }, vale=function(a){ return PER?a.uso[b]:tot(a); };
       DEF.engaj2=PER?'Dias no '+b+'º bim.':'Dias no ano';
       var L7=A.slice().sort(function(x,y){ return vale(x)-vale(y)||az(x.nome,y.nome); });
       var cab=[['Aluno'],['Turma'],['Último acesso']].concat(bims.map(function(i){ return [PER?'Dias no '+i+'º bim.':i+'º bim.','n']; })).concat(PER?[]:[['Dias no ano','n']]).concat([['Simulados feitos','n'],['Avisos lidos','n']]);
@@ -414,7 +424,7 @@
     else if(aba==='familia') roscas=roscaFamilia(A);
     if(roscas) h+='<div class="rl-grade">'+roscas+'</div>';
     if(aba==='familia') h+=famCartao(A);
-    if(aba==='engaj'&&USO&&A.length){ var m4=[1,2,3,4].map(function(i){ return {r:i+'º bimestre',v:Math.round(media(A.map(function(a){ return a.uso[i]; }))*10)/10}; }).filter(function(x){ return x.v>0; });
+    if(aba==='engaj'&&USO&&A.length){ var m4=seq().map(function(i){ return {r:i+'º bimestre',v:Math.round(media(A.map(function(a){ return a.uso[i]; }))*10)/10}; }).filter(function(x){ return x.v>0; });
       h+=barras('🗓️ Dias de uso por bimestre (média por aluno)',m4,'usobim','Bimestre','Dias'); }
     if(aba==='geral') h+=porItem(F);
     Object.keys(CSV).forEach(function(id){ var L=CSV[id]; if(!L||L.length<2) return; var cab=L[0], rows=L.slice(1);
@@ -440,7 +450,7 @@
     if(/Todos os cursos/.test(t)) return 'A média de todos os cursos juntos. Toque para abrir.';
     if(/· média/.test(t)) return 'A média deste curso. Toque para abrir os detalhes.';
     if(/Por aluno/.test(t)) return 'Os alunos do curso, da maior para a menor média, com a posição de cada um.';
-    if(/bimestre/i.test(t)) return 'A média do curso em cada bimestre.';
+    if(/(bi|tri|se)mestre/i.test(t)) return 'A média do curso em cada bimestre.';
     if(/disciplina/i.test(t) && !/Boletim/.test(t)) return 'A média em cada matéria e quantos alunos estão abaixo de 6.';
     if(/idade/i.test(t)) return 'A média por idade dos alunos e quem está acima da idade da série.';
     if(/Por notas/.test(t)) return 'Os alunos separados em cinco partes da nota, e o boletim.';
@@ -472,7 +482,7 @@
     if(/Uso do app no/.test(t)) return 'Quantos dias cada aluno abriu o app no bimestre. Pare numa linha da legenda para ver os nomes.';
     if(/Uso do app/.test(t)) return 'Quando cada aluno entrou no app pela última vez: até 7 dias, de 8 a 30, mais de 30 ou nunca.';
     if(/Por aluno/.test(t)) return 'Cada linha é um aluno. Os números mostram quantas matérias dele estão em cada parte da nota. Pare no número para ver quais.';
-    if(/bimestre|Evolução/i.test(t)) return 'A média em cada bimestre, de 0 a 10. Linha subindo: as notas melhoraram. A linha tracejada marca o 6.';
+    if(/(bi|tri|se)mestre|Evolução/i.test(t)) return 'A média em cada bimestre, de 0 a 10. Linha subindo: as notas melhoraram. A linha tracejada marca o 6.';
     if(/Por disciplina/.test(t)) return 'Em cada matéria, quantos alunos estão em cada parte da nota (de 0 a 100).'+nomes;
     if(/Por idade/.test(t)) return 'Em cada idade, quantos alunos estão em cada parte da nota (de 0 a 100).'+nomes;
     if(/Por notas|por média/i.test(t)) return 'Quantos alunos estão em cada parte da nota (média geral, de 0 a 100). Pare numa linha da legenda para ver os nomes.';
@@ -528,7 +538,7 @@
     else h+=st.modo==='graf'&&st.aba!=='aniv'?graficos(st.aba,F):corpo;
     h+='</div></div></div>';
     h+='<p class="rl-dim" style="margin-top:8px">Notas convertidas para a escala de 0 a 10. Dados de '+new Date(D.gerado_em||Date.now()).toLocaleString('pt-BR')+'.</p>';
-    el.innerHTML=h; baloes(el);
+    el.innerHTML=h; baloes(el); traduz(el);
     if(!el._rlOk){ el._rlOk=true;
       el.addEventListener('click',function(e){ var md=e.target.closest('[data-rlmodo]'); if(md){ el._rl.modo=md.getAttribute('data-rlmodo'); window.BDRelatorios.desenhar(el,el._rlD,el._rlN); return; }
         var or=e.target.closest('[data-rlord]'); if(or){ el._rl.ord=or.getAttribute('data-rlord'); window.BDRelatorios.desenhar(el,el._rlD,el._rlN); return; }
