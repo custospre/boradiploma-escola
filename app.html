@@ -2756,10 +2756,12 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       else if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='p'){ e.preventDefault(); e.stopImmediatePropagation(); imprime(); } }
     function desenha(){
       var esta=++volta; pronto=false; box.textContent='';
-      var larg=Math.max(200,Math.min((box.clientWidth||window.innerWidth)-16,820))*zoom, dpr=Math.min(window.devicePixelRatio||1,2), fila=Promise.resolve();
+      var cabeLarg=(box.clientWidth||window.innerWidth)-16, dpr=Math.min(window.devicePixelRatio||1,2), fila=Promise.resolve();
       for(var i=1;i<=doc.numPages;i++){ (function(n){ var cv=document.createElement('canvas'); box.appendChild(cv);
         fila=fila.then(function(){ if(esta!==volta) return; return doc.getPage(n).then(function(pg){
-          var v1=pg.getViewport({scale:1}), sc=larg/v1.width, nit=Math.min(dpr,Math.sqrt(16000000/(v1.width*v1.height*sc*sc))), vp=pg.getViewport({scale:sc*nit});
+          var v1=pg.getViewport({scale:1}), deit=v1.width>v1.height, larg=Math.max(200,Math.min(cabeLarg,deit?1160:820))*zoom, sc=larg/v1.width;
+          if(deit&&n===1&&!ov.querySelector('style')) ov.insertAdjacentHTML('beforeend','<style>@page{size:A4 landscape}</style>');
+          var nit=Math.min(dpr,Math.sqrt(16000000/(v1.width*v1.height*sc*sc))), vp=pg.getViewport({scale:sc*nit});
           cv.width=vp.width; cv.height=vp.height; cv.style.width=(vp.width/nit)+'px'; cv.style.height=(vp.height/nit)+'px';
           return pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise; }); }); })(i); }
       fila.then(function(){ if(esta===volta) pronto=true; }).catch(function(){ if(esta===volta) toast('Não consegui desenhar todas as páginas'); });
@@ -2810,7 +2812,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       grupos.forEach(function(g){ var nova=tb.cloneNode(false); if(tb.tHead) nova.appendChild(tb.tHead.cloneNode(true)); var b=d.createElement('tbody'); g.forEach(function(r){ b.appendChild(r); }); nova.appendChild(b); tb.parentNode.insertBefore(nova,tb); });
       tb.remove(); });
     return d.body.innerHTML; }
-  window.bdHtmlPdf=function(html){ return geraPdfDaPagina(partirTabelas(html)); };
+  window.bdHtmlPdf=function(html,deitado){ return geraPdfDaPagina(deitado?html:partirTabelas(html),deitado); };
   window.bdTabelaPdf=function(titulo,linhas,sub){
     if(window.bdPerTxt){ titulo=bdPerTxt(titulo); if(sub) sub=bdPerTxt(sub); linhas=linhas.map(function(l){ return l.map(function(c){ return bdPerTxt(c); }); }); }
     var esc=function(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -2824,7 +2826,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       +'<h2 style="margin:0 0 2px;font-size:18px">'+esc(titulo)+'</h2><p style="margin:0 0 10px;color:#555;font-size:12px">'+esc(sub||'')+'</p>'
       +blocos.filter(function(b){ return b.length; }).map(function(b){ return '<table style="width:100%;font-size:'+fs+'px;margin:0 0 12px"><thead><tr>'+b[0].map(function(c){ return '<th style="text-align:left;background:#e8ecf7">'+esc(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+b.slice(1).map(function(l){ return '<tr>'+l.map(function(c){ return '<td>'+esc(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>'; }).join('');
     toast('Montando o PDF…');
-    window.bdHtmlPdf(h).then(function(pdf){ bdLerPdf(pdf,nomePdf(titulo)); },function(){ toast('Não consegui montar o PDF. Confira a internet e tente de novo.'); });
+    window.bdHtmlPdf(h,true).then(function(pdf){ bdLerPdf(pdf,nomePdf(titulo)); },function(){ toast('Não consegui montar o PDF. Confira a internet e tente de novo.'); });
   };
   // visualizador embutido: fica DENTRO do cartão (não muda a estrutura da página) e não é salvo
   function togglePdfView(pa){
@@ -3637,11 +3639,23 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     return d.body.innerHTML;
   }
   // cada pedaço vira uma folha: a folha A4 tem 703 x 1024 px úteis com as margens usadas abaixo
-  function montaPdf(w,html){
+  // 07/12/2026: relatórios em tabela saem com a folha DEITADA. Encolhe a letra (até 62%) para caber todas as colunas
+  // e, se der, tudo numa folha só; se não der, continua na folha seguinte repetindo o título das colunas.
+  function ajustaDeitado(w,C,LARG,ALT){
+    var els=[].slice.call(C.querySelectorAll('*')), P=['fontSize','paddingTop','paddingBottom','paddingLeft','paddingRight','marginTop','marginBottom'];
+    var ini=els.map(function(e){ var cs=w.getComputedStyle(e), o={}; P.forEach(function(p){ o[p]=parseFloat(cs[p])||0; }); return o; });
+    function usa(f){ els.forEach(function(e,i){ P.forEach(function(p){ if(ini[i][p]) e.style[p]=(ini[i][p]*f)+'px'; }); }); }
+    function largo(){ return [].some.call(C.querySelectorAll('table'),function(tb){ return tb.offsetWidth>LARG+2; }); }
+    var cabe=0;
+    for(var f=1;f>=0.619;f-=0.04){ usa(f); if(largo()) continue; if(!cabe) cabe=f; if(C.offsetHeight<=ALT) return; }
+    usa(Math.min(cabe||0.62,0.8));   // não cabe numa folha: letra média, desde que as colunas caibam
+  }
+  function montaPdf(w,html,deitado){
     var d=w.document, C=d.getElementById('c'); C.innerHTML=html;
     var fotos=[].slice.call(C.querySelectorAll('img')).map(function(im){ return im.complete?null:new Promise(function(ok){ im.onload=im.onerror=ok; setTimeout(ok,8000); }); });
     return Promise.all(fotos).then(function(){
-      var FOLHA=1005, BLOCO=/^(address|article|aside|blockquote|center|details|div|dl|figure|h[1-6]|hr|ol|p|pre|section|table|ul)$/i;
+      if(deitado) ajustaDeitado(w,C,1032,670);
+      var FOLHA=deitado?680:1005, BLOCO=/^(address|article|aside|blockquote|center|details|div|dl|figure|h[1-6]|hr|ol|p|pre|section|table|ul)$/i;
       // junta texto solto em linhas (blocos), para medir a altura certa de cada uma
       function emLinhas(pai){
         var linha=null;
@@ -3657,7 +3671,17 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       function novaFolha(){ var ant=atual; atual=d.createElement('div'); atual.className='folha'; C.appendChild(atual); pedacos.push(atual);
         // título não fica sozinho no pé da folha
         var u=ant&&ant.lastElementChild; if(u&&/^H[1-6]$/.test(u.tagName)&&ant.children.length>1) atual.appendChild(u); }
+      function poeTabela(tb){
+        var linhas=[].slice.call(tb.tBodies[0].rows), t=null, b=null;
+        function nova(){ t=tb.cloneNode(false); if(tb.tHead) t.appendChild(tb.tHead.cloneNode(true)); b=d.createElement('tbody'); t.appendChild(b); atual.appendChild(t); }
+        if(!atual) novaFolha(); nova();
+        linhas.forEach(function(r){ b.appendChild(r); if(atual.offsetHeight<=FOLHA) return;
+          if(b.rows.length>1){ r.remove(); novaFolha(); nova(); b.appendChild(r); }
+          else if(atual.children.length>1){ t.remove(); novaFolha(); atual.appendChild(t); } });
+        tb.remove();
+      }
       function poe(n){
+        if(deitado&&n.tagName==='TABLE'&&n.tBodies[0]){ poeTabela(n); return; }
         if(!atual) novaFolha();
         atual.appendChild(n);
         if(atual.offsetHeight<=FOLHA) return; // coube na folha
@@ -3679,25 +3703,26 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       if(!pedacos.length) throw new Error('vazio');
       // as opções precisam ser criadas dentro do quadro (o html2pdf não reconhece listas vindas de fora)
       var O=w.JSON.parse(JSON.stringify({margin:[12,12,14,12],image:{type:'jpeg',quality:0.8},html2canvas:{scale:1.5,backgroundColor:'#ffffff',useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}));
+      if(deitado) O.jsPDF.orientation='landscape';
       var W=w.html2pdf().set(O).from(pedacos[0]).toPdf();
       pedacos.slice(1).forEach(function(x){ W=W.get('pdf').then(function(p){ p.addPage(); }).from(x).toContainer().toCanvas().toPdf(); });
       return W.outputPdf('blob');
     });
   }
   // o PDF é montado num quadro separado (o visual do app atrapalha e o PDF sai em branco)
-  function geraPdfDaPagina(html){
+  function geraPdfDaPagina(html,deitado){
     return new Promise(function(ok,no){
       var fr=document.createElement('iframe'), fim=false;
-      fr.setAttribute('aria-hidden','true'); fr.setAttribute('style','position:fixed;left:0;top:0;width:820px;height:1100px;border:0;z-index:-1;opacity:0;pointer-events:none');
+      fr.setAttribute('aria-hidden','true'); fr.setAttribute('style','position:fixed;left:0;top:0;width:'+(deitado?1100:820)+'px;height:1100px;border:0;z-index:-1;opacity:0;pointer-events:none');
       var limite=setTimeout(function(){ acaba(null,new Error('tempo')); },300000);
       function acaba(b,e){ if(fim) return; fim=true; clearTimeout(limite); fr.remove(); if(b) ok(b); else no(e||new Error('pdf')); }
       document.body.appendChild(fr);
       var d=fr.contentDocument; d.open();
-      d.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>body{margin:0;background:#fff;color:#111;font-family:Georgia,serif;font-size:15px;line-height:1.55}#c{width:703px}.folha{box-sizing:border-box;width:100%;padding:0 4px;overflow:hidden;overflow-wrap:break-word}.folha *{max-width:100%!important;box-sizing:border-box}pre,.folha [style*="nowrap"]{white-space:pre-wrap!important}img{max-width:100%;height:auto!important;max-height:960px;object-fit:contain}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 5px}.pdfatt{display:block;padding:8px 10px;border-left:4px solid #1f4e8c;background:#e8eef7;margin:6px 0}.pdfatt span{margin-right:6px}</style></head><body><div id="c"></div></body></html>');
+      d.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>body{margin:0;background:#fff;color:#111;font-family:Georgia,serif;font-size:15px;line-height:1.55}#c{width:703px}.folha{box-sizing:border-box;width:100%;padding:0 4px;overflow:hidden;overflow-wrap:break-word}.folha *{max-width:100%!important;box-sizing:border-box}pre,.folha [style*="nowrap"]{white-space:pre-wrap!important}img{max-width:100%;height:auto!important;max-height:960px;object-fit:contain}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 5px}.pdfatt{display:block;padding:8px 10px;border-left:4px solid #1f4e8c;background:#e8eef7;margin:6px 0}.pdfatt span{margin-right:6px}.deitado #c{width:1032px}.deitado{line-height:1.3}.deitado th,.deitado td{overflow-wrap:normal;word-break:normal;vertical-align:top}</style></head><body'+(deitado?' class="deitado"':'')+'><div id="c"></div></body></html>');
       d.close();
       var s=d.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
       s.onerror=function(){ acaba(null,new Error('cdn')); };
-      s.onload=function(){ try{ montaPdf(fr.contentWindow,limpaParaPdf(html)).then(function(b){ return b.arrayBuffer(); }).then(function(buf){ acaba(new Blob([buf],{type:'application/pdf'})); },function(e){ acaba(null,e); }); }catch(e){ acaba(null,e); } };
+      s.onload=function(){ try{ montaPdf(fr.contentWindow,limpaParaPdf(html),deitado).then(function(b){ return b.arrayBuffer(); }).then(function(buf){ acaba(new Blob([buf],{type:'application/pdf'})); },function(e){ acaba(null,e); }); }catch(e){ acaba(null,e); } };
       d.head.appendChild(s);
     });
   }
@@ -6168,7 +6193,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v287', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v288', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
