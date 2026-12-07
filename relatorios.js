@@ -175,7 +175,7 @@
         return linhaNomes(chave+'fx'+i,f[0],l.length,com.length,f[3],l,l.length+(l.length===1?' aluno':' alunos')); }).join('');
       var rk=com.slice().sort(function(x,y){ return y.med-x.med||az(x.nome,y.nome); }).map(function(a,i){ return {n:a.nome,m:a.med,a:a,p:i+1}; });
       if(ORD) ordena(rk);
-      var sCla=tab('Classificação'+sub,['Posição','Aluno','Turma','Média'],rk.map(function(x){ return {h:[x.p+'º',E(x.n),E(x.a.turma),barra10(x.m)],c:[x.p+'º',x.n,x.a.turma,f1(x.m)]}; }));
+      var sCla=tab('Média por aluno'+sub,['Posição','Aluno','Turma','Média'],rk.map(function(x){ return {h:[x.p+'º',E(x.n),E(x.a.turma),barra10(x.m)],c:[x.p+'º',x.n,x.a.turma,f1(x.m)]}; }));
       var cols=Object.keys(pm).sort(az), todos=ordena(als.map(function(a){ return {n:a.nome,m:a.med,a:a}; }));
       var mm=function(a,m){ return media(ns.filter(function(n){ return n.aluno===a&&n.materia===m; }).map(function(n){ return n.v; })); };
       sNot+=bloco(chave+'bo','📒 Boletim (média por disciplina)',tab('Boletim'+sub,['Aluno','Turma'].concat(cols).concat(['Média']),todos.map(function(x){ var vs=cols.map(function(m){ return mm(x.a,m); });
@@ -183,7 +183,7 @@
       // por turma
       var tur=ordena(junta(als,function(a){ return a.turma; }));
       var sTur=porGrupo('Média por turma'+sub,'Turma',tur);
-      return bloco(chave+'rk','🏆 Classificação dos alunos',sCla)+bloco(chave+'b','🗓️ Por bimestre',sBim)+bloco(chave+'d','📚 Por disciplina',sDis)+bloco(chave+'i','🎂 Por idade',sIda)+bloco(chave+'n','📊 Por notas',sNot)+bloco(chave+'t','🏷️ Por turma',sTur);
+      return bloco(chave+'rk','👤 Por aluno',sCla)+bloco(chave+'b','🗓️ Por bimestre',sBim)+bloco(chave+'d','📚 Por disciplina',sDis)+bloco(chave+'i','🎂 Por idade',sIda)+bloco(chave+'n','📊 Por notas',sNot)+bloco(chave+'t','🏷️ Por turma',sTur);
     }
     var h='<p class="rl-dim">Toque no curso e depois no que quer ver.</p>';
     if(!A.length) return h;
@@ -370,7 +370,7 @@
     return h||'<div class="rl-dim" style="padding:6px 2px">Sem dados para gráfico com estes filtros.</div>';
   }
   // 07/12/2026: balão explicando cada botão, filtro, cartão e sanfona
-  var BAL_ABA={geral:'Os principais números da escola ou das suas turmas.',turma:'Compara as turmas: média, faltas, presença e uso do app.',curso:'Junta as turmas do mesmo curso para comparar.',disc:'Compara as matérias: média, alunos abaixo de 6 e faltas.',idade:'Resultados separados pela idade dos alunos.',notas:'Faixas de média, maiores e menores médias e a classificação.',freq:'Presença, faltas e atrasos por turma, matéria e aluno.',atencao:'Alunos com algum sinal de alerta e quais são os motivos.',engaj:'Quem está usando o app e há quanto tempo não entra.',familia:'Quantos alunos têm um responsável usando o app.',medias:'As médias de cada curso: classificação dos alunos, por bimestre, disciplina, idade, notas e turma.',aniv:'Aniversariantes de um mês ou do ano todo.'};
+  var BAL_ABA={geral:'Os principais números da escola ou das suas turmas.',turma:'Compara as turmas: média, faltas, presença e uso do app.',curso:'Junta as turmas do mesmo curso para comparar.',disc:'Compara as matérias: média, alunos abaixo de 6 e faltas.',idade:'Resultados separados pela idade dos alunos.',notas:'Faixas de média, maiores e menores médias e a classificação.',freq:'Presença, faltas e atrasos por turma, matéria e aluno.',atencao:'Alunos com algum sinal de alerta e quais são os motivos.',engaj:'Quem está usando o app e há quanto tempo não entra.',familia:'Quantos alunos têm um responsável usando o app.',medias:'As médias de cada curso: por aluno, bimestre, disciplina, idade, notas e turma.',aniv:'Aniversariantes de um mês ou do ano todo.'};
   var BAL_ORD={'':'A ordem normal de cada relação.',az:'Ordem alfabética, de A a Z.',za:'Ordem alfabética invertida, de Z a A.',maior:'Do maior número para o menor, no que está escolhido em Analisar.',menor:'Do menor número para o maior, no que está escolhido em Analisar.'};
   function baloes(el){
     el.classList.add('rl-raiz');
