@@ -35,6 +35,7 @@
       +'.rl-mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 12px}.rl-mini .rl-gc{margin:0;padding:8px 10px}.rl-mini b{font-size:1.35rem}.rl-mini svg{width:100%;height:44px;display:block}.rl-sobe{color:#0a7a1a;font-weight:700;font-size:.8rem}.rl-desce{color:#c02a2b;font-weight:700;font-size:.8rem}.rl-san>summary{cursor:pointer;font-weight:700;padding:7px 2px}.rl-gc.rl-san{padding:6px 14px}.rl-gc.rl-san[open]{padding-bottom:12px}.rl-k{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.rl-bl{grid-template-columns:minmax(80px,30%) minmax(0,1fr) 92px}.rl-cab{font-weight:700;font-size:.76rem;opacity:.75;border-bottom:1px solid var(--line,#ddd);margin-bottom:3px}.rl-cab b{white-space:normal;line-height:1.15}.rl-sub{font-size:.76rem;opacity:.75;margin:-2px 0 5px;padding-left:calc(30% + 8px)}.rl-med{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:.84rem}.rl-med select{padding:6px 9px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--bg,#fff);color:inherit;font:inherit}';
     st.textContent+='.rl-lin>summary{list-style:none;cursor:pointer}.rl-lin>summary::-webkit-details-marker{display:none}.rl-lin>summary>span:first-child::before{content:"▸ ";opacity:.6}.rl-lin[open]>summary>span:first-child::before{content:"▾ "}.rl-nomes{columns:200px;column-gap:18px;font-size:.82rem;padding:2px 6px 10px}.rl-nomes div{break-inside:avoid;padding:2px 0}.rl-nm{cursor:help;border-bottom:1px dotted currentColor}.rl-md{border:1px solid var(--line,#ddd);border-radius:12px;padding:2px 12px;margin:0 0 8px}.rl-md .rl-md{margin:6px 0}.rl-md[open]{padding-bottom:8px}.rl-md>summary{cursor:pointer;font-weight:700;padding:7px 0}';
     st.textContent+='.rl-q{display:grid;grid-template-columns:minmax(72px,26%) repeat(5,minmax(0,1fr));gap:3px;align-items:stretch;padding:2px 0;font-size:.82rem}.rl-q>span:first-child{align-self:center;text-align:right;padding-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl-q>b,.rl-q>i{display:flex;align-items:center;justify-content:center;min-height:26px;border-radius:6px;font-style:normal}.rl-q>b{color:#fff;cursor:help}.rl-q>i{background:rgba(127,127,127,.12);opacity:.55}.rl-qc{font-weight:700;font-size:.74rem;text-align:center;line-height:1.2;margin-bottom:2px}.rl-qc span{display:block}.rl-qc small{display:block;font-weight:400;opacity:.7}';
+    st.textContent+='.rl-ajuda{cursor:help}.rl-ajuda::after{content:" ⓘ";font-weight:400;opacity:.55}';
     document.head.appendChild(st);
   }
   function idade(n){ if(!n) return null; var p=String(n).split('-'), h=new Date(), i=h.getFullYear()-(+p[0]); if(h.getMonth()+1<+p[1]||(h.getMonth()+1===+p[1]&&h.getDate()<+p[2])) i--; return i; }
@@ -409,6 +410,32 @@
   // 07/12/2026: balão explicando cada botão, filtro, cartão e sanfona
   var BAL_ABA={geral:'Os principais números da escola ou das suas turmas.',turma:'Compara as turmas: média, faltas, presença e uso do app.',curso:'Junta as turmas do mesmo curso para comparar.',disc:'Compara as matérias: média, alunos abaixo de 6 e faltas.',idade:'Resultados separados pela idade dos alunos.',notas:'Faixas de média, maiores e menores médias e a classificação.',freq:'Presença, faltas e atrasos por turma, matéria e aluno.',atencao:'Alunos com algum sinal de alerta e quais são os motivos.',engaj:'Quem está usando o app e há quanto tempo não entra.',familia:'Quantos alunos têm um responsável usando o app.',medias:'As médias de cada curso: por aluno, bimestre, disciplina, idade, notas e turma.',aniv:'Aniversariantes de um mês ou do ano todo.'};
   var BAL_ORD={'':'A ordem normal de cada relação.',az:'Ordem alfabética, de A a Z.',za:'Ordem alfabética invertida, de Z a A.',maior:'Do maior número para o menor, no que está escolhido em Analisar.',menor:'Do menor número para o maior, no que está escolhido em Analisar.'};
+  // 07/12/2026: o que cada gráfico mostra (aparece no balão do título)
+  function explica(t,aba){
+    var nomes=' Pare o mouse num número para ver os nomes e as notas.';
+    if(/Quem está em cada situação/.test(t)) return 'Os alunos separados pela situação do responsável no app. Toque numa linha para ver os nomes.';
+    if(/Famílias/.test(t)) return 'De cada 100 alunos, quantos têm pai, mãe ou responsável usando o app. Pare numa linha da legenda para ver a quantidade.';
+    if(/Aniversariantes/.test(t)) return 'Quantos alunos fazem aniversário em cada mês. Toque no mês para ver o dia e o nome.';
+    if(/alertas/i.test(t)) return 'Quantos sinais de alerta cada aluno tem (nota, falta, uso do app, avisos). Os motivos aparecem embaixo da barra.';
+    if(/Maiores médias/.test(t)) return 'Os 10 alunos com as maiores médias, de 0 a 10.';
+    if(/Menores médias/.test(t)) return 'Os 10 alunos com as menores médias: quem mais precisa de ajuda.';
+    if(aba==='freq'){
+      if(/Por turma/.test(t)) return 'A frequência de cada turma. Pare numa linha para ver quem faltou ou se atrasou.';
+      if(/Por disciplina/.test(t)) return 'A frequência em cada matéria. Pare numa linha para ver quem faltou ou se atrasou.';
+      if(/Por aluno/.test(t)) return 'A frequência de cada aluno, da menor para a maior. Pare numa linha para ver as faltas por matéria.';
+    }
+    if(/Frequência/.test(t)) return 'De todas as aulas dadas, a parte verde é presença e a vermelha é falta. O número do meio é a frequência.';
+    if(/Uso do app/.test(t)) return 'Quando cada aluno entrou no app pela última vez: até 7 dias, de 8 a 30, mais de 30 ou nunca.';
+    if(/Por aluno/.test(t)) return 'Cada linha é um aluno. Os números mostram quantas matérias dele estão em cada parte da nota. Pare no número para ver quais.';
+    if(/bimestre|Evolução/i.test(t)) return 'A média em cada bimestre, de 0 a 10. Linha subindo: as notas melhoraram. A linha tracejada marca o 6.';
+    if(/Por disciplina/.test(t)) return 'Em cada matéria, quantos alunos estão em cada parte da nota (de 0 a 100).'+nomes;
+    if(/Por idade/.test(t)) return 'Em cada idade, quantos alunos estão em cada parte da nota (de 0 a 100).'+nomes;
+    if(/Por notas|por média/i.test(t)) return 'Quantos alunos estão em cada parte da nota (média geral, de 0 a 100). Pare numa linha da legenda para ver os nomes.';
+    if(/Por turma/.test(t)) return 'Em cada turma, quantos alunos estão em cada parte da nota (de 0 a 100).'+nomes;
+    var m=/^(.*?) por (.*?)(\s*\(\d+\))?$/.exec(t.replace(/^[^0-9A-Za-zÀ-ÿ]+/,''));
+    if(m) return 'Compara "'+m[1]+'" de cada '+m[2]+'. A barra maior é o maior número.';
+    return 'Gráfico: '+t.replace(/\s*\(\d+\)$/,'')+'.';
+  }
   function baloes(el){
     el.classList.add('rl-raiz');
     var poe=function(sel,f){ [].forEach.call(el.querySelectorAll(sel),function(x){ var t=typeof f==='function'?f(x):f; if(t){ x.setAttribute('data-bal',t); if(/painel/.test(location.pathname)) x.title=t; else x.removeAttribute('title'); } }); };
@@ -421,12 +448,12 @@
     poe('[data-rlmes]','Escolha um mês ou todos os meses.'); poe('[data-rlcsv]','Abre esta relação em PDF para ver, imprimir ou enviar.');
     poe('summary:not(.rl-bl)','Toque para abrir ou recolher.'); poe('.rl-md>summary','Toque para abrir ou fechar.'); poe('summary.rl-bl','Toque para ver os nomes.');
     poe('.rl-k>div',function(x){ var t=x.textContent; return /abaixo de 6/.test(t)?'Alunos cuja média está abaixo de 6.':/média das notas/.test(t)?'Média de todas as notas, de 0 a 10.':/abaixo de 75/.test(t)?'Alunos com presença menor que 75%.':/presença|frequência/.test(t)?'De cada 100 aulas, em quantas o aluno esteve.':/faltas/.test(t)?'Total de faltas registradas na chamada.':/sem chamada/.test(t)?'Alunos que ainda não têm chamada liberada.':/alunos/.test(t)?'Quantidade de alunos neste filtro.':'Número resumido deste filtro.'; });
-    poe('.rl-grade .rl-h',function(x){ var t=x.textContent; return /cinco partes/.test(t)?'Quantos alunos estão em cada parte de 20 da nota. Pare o mouse numa linha para ver os nomes.':/Frequência/.test(t)?'Aulas com presença e aulas com falta, somando os alunos.':/Uso/.test(t)?'Quando cada aluno entrou no app pela última vez.':'Alunos que têm um responsável usando o app.'; });
+    poe('.rl-gc>.rl-h,.rl-gc.rl-san>summary',function(x){ x.classList.add('rl-ajuda'); return explica(x.textContent,el._rl&&el._rl.aba); });
     poe('.rl-mini>.rl-gc','Última nota da matéria e quanto mudou em relação ao período anterior.');
     poe('th',function(x){ var t=x.textContent; return {'Média':'Média das notas, de 0 a 10.','Média das notas':'Média das notas, de 0 a 10.','Alertas':'Quantos sinais de alerta o aluno tem.','Abaixo de 6':'Alunos com média abaixo de 6.','Presença':'Percentual de aulas em que esteve.','Faltas':'Faltas registradas na chamada.','Já entraram':'Alunos que já entraram no app.','Leram os avisos':'Percentual de avisos lidos.','#':'Posição na classificação.'}[t]||'Coluna: '+t; });
   }
   window.BDGraficos={ evolucaoAluno:function(lista){ // lista de notas oficiais do aluno: {materia,avaliacao,nota,nota_max}
-    return evolucao((lista||[]).map(function(n){ return {materia:n.materia,avaliacao:n.avaliacao,v:+n.nota/(+n.nota_max||10)*10}; }),'📈 Evolução das notas',true); } };
+    return evolucao((lista||[]).map(function(n){ return {materia:n.materia,avaliacao:n.avaliacao,v:+n.nota/(+n.nota_max||10)*10}; }),'📈 Evolução das notas',true).replace('<div class="rl-h">📈','<div class="rl-h" data-bal="A média do aluno em cada bimestre, de 0 a 10. Linha subindo: melhorou. A linha tracejada marca o 6.">📈'); } };
 
   // desenha tudo dentro de el; o estado (aba, filtros) fica guardado no próprio elemento
   window.BDRelatorios={ desenhar:function(el,D,nomeEscola){

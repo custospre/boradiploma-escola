@@ -6153,7 +6153,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v265', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v266', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9393,7 +9393,7 @@ if ('serviceWorker' in navigator) {
   // ---------- 📈 relatórios da escola (coordenação) — o desenho fica em relatorios.js (o mesmo do Painel) ----------
   var relDados={}, relScript=null, boletimGraf=false;
   function carregaRelJs(){ if(window.BDRelatorios) return Promise.resolve(); if(relScript) return relScript;
-    return relScript=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src='relatorios.js?v=14'; s.onload=ok; s.onerror=function(){ relScript=null; erro(new Error('Não consegui abrir os relatórios (precisa de internet).')); }; document.head.appendChild(s); }); }
+    return relScript=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src='relatorios.js?v=15'; s.onload=ok; s.onerror=function(){ relScript=null; erro(new Error('Não consegui abrir os relatórios (precisa de internet).')); }; document.head.appendChild(s); }); }
   function relatoriosHTML(m){
     var k=m.membro_id||m.escola.id, r=relDados[k];
     if(!r){ relDados[k]={carregando:true};
@@ -12698,7 +12698,7 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
       alvo=el; var t=el.getAttribute('title'); if(t) texto(el);   // evita a dica do navegador junto com o balão
       tm=setTimeout(function(){ mostra(el); },350); });
     document.addEventListener('mouseout',function(e){ if(alvo&&!(e.relatedTarget&&alvo.contains(e.relatedTarget))) esc(); });
-    document.addEventListener('click',function(e){ var m=e.target.closest&&e.target.closest('.avmedia,.rl-nm'); if(m){ clearTimeout(tm); if(!bal) mostra(m); return; } esc(); },true);
+    document.addEventListener('click',function(e){ var m=e.target.closest&&e.target.closest('.avmedia,.rl-nm,.rl-ajuda'); if(m){ clearTimeout(tm); if(!bal) mostra(m); return; } esc(); },true);
     document.addEventListener('keydown',esc,true); window.addEventListener('scroll',esc,true);
     var st=document.createElement('style'); st.textContent='.escdicabal{white-space:pre-line;position:fixed;z-index:99999;max-width:260px;background:var(--accent-soft,#e3ebf6);color:var(--accent,#1f4e8c);border:1px solid var(--accent,#1f4e8c);font-size:.82rem;line-height:1.35;padding:8px 10px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14);pointer-events:none}.esctph{margin:0 0 8px;font-size:.95rem}.esctpan{margin-top:10px}'; document.head.appendChild(st); })();
   var tm=null; function agenda(){ if(tm) return; tm=setTimeout(function(){ tm=null; roda(); },80); }
