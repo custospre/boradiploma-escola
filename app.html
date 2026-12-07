@@ -6115,7 +6115,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v224', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v225', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7597,7 +7597,7 @@ if ('serviceWorker' in navigator) {
 .esctbox h3{margin:0;font-family:var(--font-head)}
 .esctbox p{margin:0}
 .esctico{font-size:2.6rem}
-.escpinin{font-size:2rem;letter-spacing:.7em;text-indent:.7em;text-align:center;width:11rem;padding:10px 0;border:2px solid var(--line);border-radius:14px;background:var(--panel,#fff);color:var(--ink,#111)}
+.escpinin{-webkit-text-security:disc;font-size:2rem;letter-spacing:.7em;text-indent:.7em;text-align:center;width:11rem;padding:10px 0;border:2px solid var(--line);border-radius:14px;background:var(--panel,#fff);color:var(--ink,#111)}
 .escpinin:focus{outline:none;border-color:var(--accent)}
 .escpinin.err{border-color:#c62828;animation:escerr .35s}
 .escpinmsg{min-height:1.2em;color:#c62828;font-size:.9rem}
@@ -9242,7 +9242,7 @@ if ('serviceWorker' in navigator) {
   function telaPin(id,titulo,texto,extra){
     var d=document.createElement('div'); d.id=id; d.className='esctrava';
     d.innerHTML='<div class="esctbox"><div class="esctico">🔒</div><h3>'+titulo+'</h3>'+(texto?'<p class="escdim">'+texto+'</p>':'')
-      +'<input class="escpinin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN de 4 números"><div class="escpinmsg"></div>'+(extra||'')+'</div>';
+      +'<input class="escpinin" type="'+(window.CSS&&CSS.supports&&CSS.supports('-webkit-text-security','disc')?'text':'password')+'" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN de 4 números"><div class="escpinmsg"></div>'+(extra||'')+'</div>';
     document.body.appendChild(d); var inp=d.querySelector('.escpinin');
     setTimeout(function(){ try{ inp.focus(); }catch(_){} },80);
     d.addEventListener('click',function(e){ if(!e.target.closest('button')) inp.focus(); });
@@ -10157,10 +10157,17 @@ if ('serviceWorker' in navigator) {
       rpc('trabalho_criar',{p_turma:a.t,p_materia:mat,p_titulo:tit}).then(function(id){ return rpc('materiais_lista').then(function(l){ if(Array.isArray(l)) guardaMats(l); fechar(); if(novAb===a){ a.id=String(id); a.l=null; desenharTrab(); trabBusca(); } }); }).catch(function(e){ bt.disabled=false; aviso(novErro(e)); }); }); }
 
   // 07/12/2026: nota sempre com duas casas ao sair do campo; Enter anda: nota → comentário → próximo aluno (clicar continua valendo)
-  document.addEventListener('focusout',function(e){ var i=e.target; if(!i||!i.matches||!i.matches('input[data-tb],input[data-nt]')) return; var v=somaNum(i.value); if(v!=null) i.value=nf(v); });
+  document.addEventListener('focusout',function(e){ var i=e.target; if(!i||!i.matches||!i.matches('input[data-tb],input[data-nt],input[data-sc]')) return; var v=somaNum(i.value); if(v==null||i.value===nf(v)) return; i.value=nf(v); if(i.hasAttribute('data-sc')) i.dispatchEvent(new Event('input',{bubbles:true})); });
   document.addEventListener('keydown',function(e){ var i=e.target; if(e.key!=='Enter'||!i||!i.matches||!i.matches('input[data-tb],input[data-tbc]')) return; e.preventDefault();
     var l=[].slice.call(box.querySelectorAll('input[data-tb],input[data-tbc]')), p=l[l.indexOf(i)+(e.shiftKey?-1:1)]||(e.shiftKey?null:box.querySelector('[data-ea="trabsalvar"]'));
     if(p){ p.focus(); if(p.select) p.select(); p.scrollIntoView({block:'nearest'}); } },true);
+
+  // 07/12/2026: Enter na tela Somar o bimestre (campo seguinte) e em Lançar notas (mesmo bimestre, aluno de baixo)
+  document.addEventListener('keydown',function(e){ var i=e.target; if(e.key!=='Enter'||!i||!i.matches) return; var l, fim;
+    if(i.matches('input[data-sn],input[data-sv],input[data-stv],input[data-sc]')){ var j=i.closest('#escModal'); if(!j) return; l=[].slice.call(j.querySelectorAll('input[data-sn],input[data-sv],input[data-stv],input[data-sc]')); fim=j.querySelector('[data-ok]'); }
+    else if(i.matches('input[data-nt]')){ var av=i.getAttribute('data-av'); l=[].filter.call(box.querySelectorAll('input[data-nt]'),function(x){ return x.getAttribute('data-av')===av; }); fim=box.querySelector('[data-ea="ntsalvar"]'); }
+    else return; e.preventDefault(); e.stopPropagation();
+    var p=l[l.indexOf(i)+(e.shiftKey?-1:1)]||(e.shiftKey?null:fim); if(p){ p.focus(); if(p.select) p.select(); p.scrollIntoView({block:'nearest'}); } },true);
 
   // ---------- 🔎 como a nota foi formada (07/12/2026) ----------
   function abrirComp(al,nome,vn){ pararTudo(); var a=novAb={tipo:'comp',al:al,nome:nome||'',vn:vn||null,d:null}; desenharComp(); window.scrollTo({top:0});
