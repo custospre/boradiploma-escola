@@ -6214,7 +6214,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v314', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v315', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7720,6 +7720,8 @@ if ('serviceWorker' in navigator) {
 @media (max-width:520px){.qhl{grid-template-columns:1fr}}
 .rkl{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line,#e5e7eb)}.rkl:last-child{border-bottom:0}.rkl small{color:#5b6575}
 .rkd{min-width:44px;text-align:center;font-weight:800;border-radius:8px;padding:3px 0;background:#eef1f5}.rkd.up{background:#dcf1e3;color:#137a3b}.rkd.dn{background:#fbe0e0;color:#c0392b}.rkd.nv{background:#e3ebf6;color:#1f4e8c;font-size:.8rem}
+.rkm .tbq .rkd{display:inline-block;padding:2px 6px}
+.rkm .tbq td:nth-child(-n+6){white-space:nowrap}
 .ldmsgs{max-height:62vh;min-height:220px}.escmsg{display:flex;margin:5px 0}.escmsg.minha{justify-content:flex-end}.escmb{max-width:82%;background:var(--surface,#fff);border:1px solid var(--line,#dfe5ee);border-radius:14px 14px 14px 4px;padding:6px 10px}
 .escmsg.minha .escmb{background:var(--accent-soft,#e3ebf6);border-radius:14px 14px 4px 14px}.escmb small{opacity:.6;font-size:.72rem;white-space:nowrap}
 .grt td,.grt th{text-align:center;white-space:normal;min-width:84px}.grt .hj{background:#fff3c4}.grt input{width:100%;box-sizing:border-box;font:inherit;font-size:.82rem;padding:3px 4px;border:1px solid #cfd6e0;border-radius:6px;margin:1px 0}.grt .grp{font-size:.72rem;color:#5b6575}.grt th input{width:78px}
@@ -11233,9 +11235,10 @@ if ('serviceWorker' in navigator) {
       if(x.antes!=null&&x.antes<=nt&&x.agora>nt) tags.push('<span class="rkt sai">saiu do quadro da turma</span>');
       if((x.col_antes==null||x.col_antes>nc)&&x.col_agora<=nc) tags.push('<span class="rkt ent">entrou nos '+nc+' do colégio</span>');
       if(x.col_antes!=null&&x.col_antes<=nc&&x.col_agora>nc) tags.push('<span class="rkt sai">saiu dos '+nc+' do colégio</span>');
-      return '<div class="rkl"><span class="rkd '+(dt==null?'nv':dt>0?'up':dt<0?'dn':'')+'">'+(dt==null?'novo':dt>0?'▲'+dt:dt<0?'▼'+(-dt):'=')+'</span><span><b>'+E(x.nome)+'</b> <span class="escdim">· '+E(x.turma||'')+'</span><br><small>Turma: '+(x.antes==null?'—':x.antes+'º')+' → <b>'+x.agora+'º</b> · Colégio: '+(x.col_antes==null?'—':x.col_antes+'º')+' → '+x.col_agora+'º · Média '+(x.media_antes==null?'—':nf(x.media_antes))+' → '+nf(x.media_agora)+'</small>'+(tags.length?'<br>'+tags.join(' '):'')+'</span></div>'; }
-    var pri=l.slice(0,15), resto=l.slice(15);
-    return h+pri.map(lin).join('')+(resto.length?'<details><summary class="escdim">Ver mais '+resto.length+'</summary>'+resto.map(lin).join('')+'</details>':'')+'</div>';
+      return ['<b>'+E(x.nome)+'</b>',E(x.turma||''),'<span class="rkd '+(dt==null?'nv':dt>0?'up':dt<0?'dn':'')+'">'+(dt==null?'novo':dt>0?'▲'+dt:dt<0?'▼'+(-dt):'=')+'</span>',
+        (x.antes==null?'—':x.antes+'º')+' → <b>'+x.agora+'º</b>',(x.col_antes==null?'—':x.col_antes+'º')+' → <b>'+x.col_agora+'º</b>',(x.media_antes==null?'—':nf(x.media_antes))+' → <b>'+nf(x.media_agora)+'</b>',tags.join(' ')]; }
+    // 07/12/2026: tabela com um aluno por linha (todos, para o PDF sair completo)
+    return h+tbHTML('Mudanças de posição pela média',['Aluno','Turma','Mudou','Na turma','No colégio','Média','Destaque'],l.map(lin))+'</div>';
   }
   // ---------------- 📋 CLASSIFICAÇÃO DOS ALUNOS (só coordenação; critérios e pesos da escola) ----------------
   var rkg={}, rkgPer='', rkgTur='', rkgVer='', rkgPdfL=null, rkgSub='';
