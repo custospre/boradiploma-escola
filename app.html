@@ -6087,7 +6087,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v211', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v212', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7900,7 +7900,7 @@ if ('serviceWorker' in navigator) {
     if(xOk(c)) (c.d||[]).forEach(function(x){ if(x.turma_id===t.id&&x.data>=hj){ n++; if(diasAte(x.data)<=7) n7++; } });
     return '<details class="esctural" data-tk="'+E(k)+'"'+(aberto[k]?' open':'')+'><summary>📅 Agenda da turma ('+n+')'+(n7?' <b class="escnovas">'+n7+' nos próximos 7 dias</b>':' <span class="escdim">· provas, trabalhos e aulas</span>')+'</summary>'+agendaHTML(m,true,t.id)+'</details>'; }
   function turAgrupa(html,extra){ extra=extra||[];
-    var G=[['📋 Aula de hoje',['chamada','notas','diario','grade','cellib','celenc','painelag']],['📚 Atividades',['matnovo','tarefanova','rednova','aulanova','gabnovo','painelpv','ginnova']],['👥 Acompanhamento',['ocnova','autnova','painelal']]];
+    var G=[['📋 Aula de hoje',['chamada','notas','diario','grade','cellib','celenc','painelag']],['📚 Atividades',['matnovo','tarefanova','rednova','aulanova','gabnovo','painelpv','ginnova']],['👥 Acompanhamento',['avturma','ocnova','autnova','painelal']]];
     var bts=html.match(/<span class="escliberado">[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g)||[], col=G.map(function(){ return []; }), resto=[], lib='';
     bts.forEach(function(x){ if(/escliberado/.test(x)){ lib=x; return; } var ea=(x.match(/data-ea="([^"]+)"/)||[])[1]||'', i=-1;
       G.forEach(function(g,j){ if(g[1].indexOf(ea)>=0) i=j; });
@@ -9025,6 +9025,24 @@ if ('serviceWorker' in navigator) {
       +'<div class="escf"><span>Imagem (opcional)</span><div class="escrow"><button type="button" class="escbtn2" data-ea="dstimg">'+((ed&&ed.img)||v.imagem?'Trocar imagem':'Enviar cartaz ou foto')+'</button>'+((ed&&ed.img)||v.imagem?'<button type="button" class="esclink" data-ea="dstimg0">tirar imagem</button>':'')+'</div></div>'
       +'<div class="escacts"><button type="button" class="escbtn" data-ea="dstsalvar">'+(v.id?'Salvar alterações':'Publicar no mural')+'</button>'+(v.id?'<button type="button" class="escbtn2" data-ea="dstnovo">Cancelar</button>':'')+'</div></div>';
     return h;
+  }
+  // ---------- 📢 aviso do professor para a turma, direto do quadro (07/12/2026: pedido do dono) ----------
+  // usa o mesmo mural dos destaques: o servidor só deixa o professor publicar para as turmas dele
+  function formAvisoTurma(tid){
+    var m=atual(), tur=((m&&m.turmas)||[]).filter(function(t){ return t.id; }); if(!tur.length) return;
+    var f=new Date(Date.now()+7*864e5), ate=f.getFullYear()+'-'+('0'+(f.getMonth()+1)).slice(-2)+'-'+('0'+f.getDate()).slice(-2);
+    var d=janela('📢 Enviar aviso',
+      campo('Turma','<select id="atvT">'+opts(tur.map(function(t){ return [t.id,t.nome+(t.turno?' · '+t.turno:'')]; }),tid)+'</select>')
+      +campo('Para quem','<select id="atvP" data-ordem="fixa">'+opts([['todos','Alunos e pais'],['alunos','Só alunos'],['pais','Só pais']],'todos')+'</select>')
+      +campo('Título','<input id="atvTit" maxlength="90" placeholder="Ex.: Trazer o livro na sexta" autocomplete="off">')
+      +campo('Mensagem','<textarea id="atvTx" rows="5" maxlength="600" style="width:100%;box-sizing:border-box" placeholder="Escreva o aviso" spellcheck="true" lang="pt-BR"></textarea>')
+      +campo('Mostrar até','<input id="atvAte" type="date" value="'+ate+'">')
+      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Aparece na tela inicial de quem você escolher e some depois da data.</p>',
+      '<button type="button" class="escbtn" data-ok>📢 Enviar aviso</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(d,function(){ function v(s){ return d.querySelector(s).value.trim(); }
+      if(v('#atvTit').length<3) return Promise.reject(new Error('Escreva o título do aviso.'));
+      return rpc('escola_destaque_salvar',{p_escola:m.escola.id,p:{id:'',titulo:v('#atvTit'),texto:v('#atvTx'),quando:'',ate:v('#atvAte'),publico:v('#atvP'),turma_id:v('#atvT'),fixado:false}})
+        .then(function(){ delete destLista[m.escola.id]; setTimeout(function(){ aviso('Aviso publicado'); },700); },function(e){ throw new Error(novErro(e)); }); });
   }
   function destSalvar(m){
     var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
@@ -11179,7 +11197,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xld','💬 Linha direta','conversas pais ↔ professores',ldHTML(m).replace(/^<h2[^>]*>.*?<\/h2>/,''));
     var fn=faleNovas(m); h+=secao('xfale','💬 Fale com a escola',fn?'<b class="escnovas">'+fn+' nova'+(fn===1?'':'s')+'</b>':'mensagens de pais, alunos e professores',faleHTML(m));
     return h; }
-  function extBotoesTurma(tid){ return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="ocnova" data-t="'+tid+'">📋 Ocorrência</button><button type="button" class="escbtn2" data-ea="autnova" data-t="'+tid+'">✍️ Autorização</button><button type="button" class="escbtn2" data-ea="grade" data-t="'+tid+'">🕒 Grade</button><button type="button" class="escbtn2 ginbt" data-ea="ginnova" data-t="'+tid+'">🏆 Gincana Rumo ao Diploma</button></div>'; }
+  function extBotoesTurma(tid){ return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="avturma" data-t="'+tid+'">📢 Enviar aviso</button><button type="button" class="escbtn2" data-ea="ocnova" data-t="'+tid+'">📋 Ocorrência</button><button type="button" class="escbtn2" data-ea="autnova" data-t="'+tid+'">✍️ Autorização</button><button type="button" class="escbtn2" data-ea="grade" data-t="'+tid+'">🕒 Grade</button><button type="button" class="escbtn2 ginbt" data-ea="ginnova" data-t="'+tid+'">🏆 Gincana Rumo ao Diploma</button></div>'; }
   function extClique(a,b,id,m){
     if(ginClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
@@ -11519,6 +11537,7 @@ if ('serviceWorker' in navigator) {
     if(a==='simcorrigir'){ corrigirSimulado(); return; }
     if(a==='notas'){ abrirNotas(b.getAttribute('data-t')); return; }
     if(a==='ntsalvar'){ salvarNotas(); return; }
+    if(a==='avturma'){ formAvisoTurma(b.getAttribute('data-t')); return; }
     if(a==='somabim'){ somaBim(b.getAttribute('data-t'),b.getAttribute('data-m'),b.getAttribute('data-id')); return; }
     if(a==='ntcolar'){ colarNotas(); return; }
     if(a==='relatorios0'){ relDados={}; desenhar(); return; }
@@ -12195,7 +12214,7 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     aulanova:'Publica uma aula on-line (recuperação, reforço ou virtual) para a turma.',
     gabnovo:'Corrige prova de múltipla escolha: você cadastra o gabarito, fotografa a folha de respostas de cada aluno e o app corrige e calcula a nota.',
     ginnova:'Gincana ao vivo: as perguntas passam no telão da sala e os alunos respondem pelo celular.',
-    ocnova:'Registra elogio, observação ou advertência sobre um aluno; os responsáveis dão ciência pelo app.',
+    avturma:'Manda um recado para os alunos e/ou os pais desta turma; aparece na tela inicial deles até a data escolhida.',ocnova:'Registra elogio, observação ou advertência sobre um aluno; os responsáveis dão ciência pelo app.',
     autnova:'Cria uma autorização de passeio ou saída para os responsáveis responderem pelo app.',
     painelal:'Ficha do aluno: busque pelo nome ou toque num aluno da turma para ver notas, frequência, simulados, ocorrências e sinais de alerta.',
     painelpv:'Provas corrigidas pela foto: cadastre o gabarito, fotografe a folha de cada aluno e veja ou guarde as folhas.',
