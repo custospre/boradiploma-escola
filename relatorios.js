@@ -3,7 +3,7 @@
    disciplina, idade, notas, engajamento, famílias e aniversariantes. Cada tabela baixa em planilha (CSV para o Excel). */
 (function(){
   var ABAS=[['geral','📋 Visão geral'],['medias','🧮 Média de notas'],
-    ['freq','✅ Frequência'],['atencao','⚠️ Alunos em atenção'],['engaj','📱 Uso do app'],['familia','👨‍👩‍👧 Famílias'],['aniv','🎉 Aniversariantes']];
+    ['freq','✅ Frequência'],['atencao','⚠️ Alunos em atenção'],['evasao','🚸 Possível evasão'],['engaj','📱 Uso do app'],['familia','👨‍👩‍👧 Famílias'],['aniv','🎉 Aniversariantes']];
   // 05/12/2026: regra do dono: abas em ordem alfabética (ignora o emoji)
   ABAS.sort(function(a,b){ function k(x){ return x[1].replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); } return k(a).localeCompare(k(b),'pt',{sensitivity:'base'}); });
   var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -112,7 +112,7 @@
     return linhas.length>10&&id!=='rank'&&!solta?sanfona('t-'+id,'','📋 Ver a lista ('+linhas.length+' linhas)',tb):tb;
   }
   var CSV={};
-  var TIT={geral:'Resumo por turma',turma:'Resultados por turma',curso:'Média por curso',disc:'Média por disciplina',medias:'Médias por curso, turma e matéria',idade:'Resultados por idade',dist:'Alunos acima da idade da série',notas:'Alunos por faixa de média',top:'Maiores médias',bot:'Menores médias',rank:'Classificação completa',bol:'Boletim (média por disciplina)',freq:'Frequência por turma',freqd:'Frequência por disciplina',freqa:'Frequência por aluno',atencao:'Alunos em atenção',engaj:'Uso do app',engaj2:'Uso do app por aluno',familia:'Famílias no app por turma',familia2:'Alunos sem família no app',aniv:'Aniversariantes'};
+  var TIT={geral:'Resumo por turma',turma:'Resultados por turma',curso:'Média por curso',disc:'Média por disciplina',medias:'Médias por curso, turma e matéria',idade:'Resultados por idade',dist:'Alunos acima da idade da série',notas:'Alunos por faixa de média',top:'Maiores médias',bot:'Menores médias',rank:'Classificação completa',bol:'Boletim (média por disciplina)',freq:'Frequência por turma',freqd:'Frequência por disciplina',freqa:'Frequência por aluno',atencao:'Alunos em atenção',engaj:'Uso do app',engaj2:'Uso do app por aluno',familia:'Famílias no app por turma',familia2:'Alunos sem família no app',aniv:'Aniversariantes',evasao:'Possível evasão: resumo',evasao2:'Possível evasão por turma',evasao3:'Possível evasão por aluno'};
   function baixa(id,nome,sub){
     var L=CSV[id]; if(!L) return;
     if(window.bdTabelaPdf){ window.bdTabelaPdf(TIT[id]||'Relatório',L,sub); return; }
@@ -226,6 +226,60 @@
     if(A.every(function(a){ return a.curso==='Sem curso'; })) h+='<p class="rl-dim">Dica: informe o <b>curso</b> (série) de cada turma em ✏️ Editar turma.</p>';
     return h;
   }
+  // 07/12/2026: possível evasão. Os pontos vêm do servidor (evasao_risco), o mesmo cálculo do "Risco de evasão"
+  var NIV=[['alto','Risco alto','#dc3c3d'],['medio','Risco médio','#e8702a'],['baixo','Risco baixo','#e39b00']];
+  var SINAIS=['Faltas','Média baixa ou caindo','Nenhum estudo no app','Sem entrar no app','Tarefas atrasadas'];
+  function sinais(x){ var r=[], d=x.ultimo_acesso?dias(x.ultimo_acesso):null;
+    if(x.pct_faltas>=10) r.push(['Faltas','faltou '+x.pct_faltas+'% ('+x.faltas+' de '+x.aulas+' aulas)']);
+    if(x.seguidas>=3) r.push(['Faltas',x.seguidas+' dias seguidos só com faltas']);
+    if(x.nunca_entrou) r.push(['Sem entrar no app','nunca entrou no app']);
+    else if(d==null) r.push(['Sem entrar no app','sem registro de acesso ao app']);
+    else if(d>=10) r.push(['Sem entrar no app','sem entrar no app há '+d+' dias']);
+    if(x.media!=null&&+x.media<6) r.push(['Média baixa ou caindo','média '+f1(+x.media)]);
+    if(x.caiu!=null&&+x.caiu>=1) r.push(['Média baixa ou caindo','média caiu '+f1(+x.caiu)]);
+    if(+x.atrasadas>0) r.push(['Tarefas atrasadas',x.atrasadas+' tarefa'+(+x.atrasadas===1?' atrasada':'s atrasadas')]);
+    if(!x.nunca_entrou&&!+x.estudo_min) r.push(['Nenhum estudo no app','nenhum estudo no app no período']);
+    return r; }
+  function evasaoDe(F,ctx){ var d=ctx.ev&&ctx.ev[ctx.evd||30]; if(!d) return null;
+    var al={}, base=F.A.filter(function(a){ return a.turma_id; }); base.forEach(function(a){ al[a.id]=a; });
+    var L=(d.lista||[]).filter(function(x){ return al[x.id]; }).map(function(x){ var n=NIV.filter(function(v){ return v[0]===x.nivel; })[0]||NIV[2], s=sinais(x);
+      return {a:al[x.id],nivel:n[0],nome:n[1],cor:n[2],pontos:+x.pontos||0,sinais:s,txt:s.map(function(v){ return v[1]; })}; });
+    L.sort(function(x,y){ return y.pontos-x.pontos||az(x.a.nome,y.a.nome); });
+    var com={}; L.forEach(function(x){ com[x.a.id]=1; });
+    return {L:L,base:base,sem:base.filter(function(a){ return !com[a.id]; })}; }
+  function evasaoTurmas(E_){ var g={}; E_.base.forEach(function(a){ (g[a.turma]=g[a.turma]||{n:a.turma,total:0,alto:[],medio:[],baixo:[]}).total++; });
+    E_.L.forEach(function(x){ g[x.a.turma][x.nivel].push(x); });
+    return Object.keys(g).sort(az).map(function(k){ return g[k]; }); }
+  function evasaoNivel(E_){ return NIV.map(function(v){ return {n:v[1],c:v[2],l:E_.L.filter(function(x){ return x.nivel===v[0]; }).map(function(x){ return x.a.nome+' ('+x.a.turma+')'; }).sort(az)}; })
+    .concat([{n:'Sem sinal',c:'#0a8f1f',l:E_.sem.map(function(a){ return a.nome+' ('+a.turma+')'; }).sort(az)}]); }
+  function evasaoTabelas(F,ctx){ var V=evasaoDe(F,ctx); if(!V) return '';
+    DEF.evasao='Alunos'; DEF.evasao2='Risco alto'; DEF.evasao3='Pontos';
+    var N_=evasaoNivel(V), T=evasaoTurmas(V), tot=V.base.length;
+    var h='<div class="rl-h">Resumo</div>'+tabela('evasao',[['Situação'],['Alunos','n'],['%']],N_.map(function(g){ return [E(g.n),g.l.length?marca(g.l.length,g.n+' ('+g.l.length+'):\n'+g.l.join('\n')):0,(pc(g.l.length,tot)||0)+'%']; }),N_.map(function(g){ return [g.n,g.l.length,(pc(g.l.length,tot)||0)+'%']; }));
+    var nm=function(l,c){ return l.length?marca(c?'<span class="rl-red">'+l.length+'</span>':l.length,l.map(function(x){ return x.a.nome+': '+x.txt.join(', '); }).sort(az).join('\n')):'0'; };
+    h+='<div class="rl-h">Por turma</div>'+tabela('evasao2',[['Turma'],['Alunos','n'],['Risco alto','n'],['Risco médio','n'],['Risco baixo','n']],T.map(function(t){ return [E(t.n),t.total,nm(t.alto,true),nm(t.medio),nm(t.baixo)]; }),T.map(function(t){ return [t.n,t.total,t.alto.length,t.medio.length,t.baixo.length]; }));
+    h+='<div class="rl-h">Por aluno (maior risco primeiro)</div>'+tabela('evasao3',[['Aluno'],['Turma'],['Risco'],['Pontos','n'],['Sinais']],
+      V.L.map(function(x){ return [E(x.a.nome),E(x.a.turma),'<b style="color:'+x.cor+'">'+x.nome.replace('Risco ','')+'</b>',x.pontos,'<span style="display:inline-block;white-space:normal;min-width:180px">'+E(x.txt.join(' · '))+'</span>']; }),
+      V.L.map(function(x){ return [x.a.nome,x.a.turma,x.nome.replace('Risco ',''),x.pontos,x.txt.join(' · ')]; }));
+    return h; }
+  function evasaoGraficos(F,ctx){ var V=evasaoDe(F,ctx); if(!V||!V.base.length) return '<div class="rl-dim" style="padding:6px 2px">Sem alunos neste filtro.</div>';
+    var N_=evasaoNivel(V), tot=V.base.length, am=N_[0].l.length+N_[1].l.length;
+    var h='<div class="rl-k"><div class="vm"><b>'+N_[0].l.length+'</b>com risco alto</div><div class="am"><b>'+N_[1].l.length+'</b>com risco médio</div><div><b>'+N_[2].l.length+'</b>com risco baixo</div><div class="vd"><b>'+N_[3].l.length+'</b>sem nenhum sinal</div></div>';
+    h+='<div class="rl-grade">'+rosca('🚸 Possível evasão',N_.map(function(g){ return {n:g.n,v:g.l.length,c:g.c,bal:g.l.length?g.n+' ('+g.l.length+'):\n'+g.l.join('\n'):''}; }),(pc(am,tot)||0)+'%','alto ou médio')+'</div>';
+    var T=evasaoTurmas(V).map(function(t){ var l=t.alto.concat(t.medio); return {n:t.n,v:l.length,nomes:l.map(function(x){ return x.a.nome+': '+x.nome.toLowerCase(); }).sort(az),total:t.total}; });
+    if(ORD) T.sort(function(a,b){ return ORD==='az'?az(a.n,b.n):ORD==='za'?az(b.n,a.n):(ORD==='maior'?b.v-a.v:a.v-b.v)||az(a.n,b.n); });
+    var mt=Math.max.apply(null,T.map(function(t){ return t.v; }).concat([1]));
+    h+=cartao('🏷️ Risco alto ou médio por turma',T.map(function(t){ return linhaNomes('ev-t-'+t.n,t.n,t.v,mt,'#e8702a',t.nomes,t.v+' de '+t.total); }).join(''));
+    var S=SINAIS.map(function(s){ var l=V.L.filter(function(x){ return x.sinais.some(function(v){ return v[0]===s; }); }); return {n:s,v:l.length,nomes:l.map(function(x){ return x.a.nome+' ('+x.a.turma+')'; }).sort(az)}; });
+    S.sort(function(a,b){ return ORD==='az'?az(a.n,b.n):ORD==='za'?az(b.n,a.n):(ORD==='menor'?a.v-b.v:b.v-a.v)||az(a.n,b.n); });
+    var ms=Math.max.apply(null,S.map(function(s){ return s.v; }).concat([1]));
+    h+=cartao('🔎 Sinais mais comuns',S.map(function(s){ return linhaNomes('ev-s-'+s.n,s.n,s.v,ms,'#257de0',s.nomes,s.v+(s.v===1?' aluno':' alunos')); }).join(''));
+    var A=V.L.filter(function(x){ return x.nivel!=='baixo'; });
+    if(ORD) A.sort(function(a,b){ return ORD==='az'?az(a.a.nome,b.a.nome):ORD==='za'?az(b.a.nome,a.a.nome):(ORD==='maior'?b.pontos-a.pontos:a.pontos-b.pontos)||az(a.a.nome,b.a.nome); });
+    var mp=Math.max.apply(null,A.map(function(x){ return x.pontos; }).concat([1]));
+    var corpo=A.map(function(x){ return linhaNomes('ev-a-'+x.a.id,x.a.nome,x.pontos,mp,x.cor,x.txt,x.nome.replace('Risco ','')); }).join('')||'<div class="rl-dim">Nenhum aluno com risco alto ou médio. 🎉</div>';
+    h+=A.length>10?sanfona('ev-alunos','rl-gc','👤 Alunos com risco alto ou médio <span class="rl-dim">('+A.length+')</span>',corpo):cartao('👤 Alunos com risco alto ou médio',corpo);
+    return h; }
   function abas(id,P,F,ctx){
     var A=F.A, N=F.N, S=F.S, h='';
     if(id==='geral'){
@@ -281,6 +335,7 @@
       h='<p class="rl-dim">Alunos com algum sinal de alerta, dos que têm mais motivos para os que têm menos.</p>'
         +tabela('atencao',[['Aluno'],['Turma'],['Motivos'],['Alertas','n'],['Média','n'],['Faltas','n']],L5.map(function(x){ return [E(x.a.nome),E(x.a.turma),'<span style="white-space:normal">'+E(x.m.join(' · '))+'</span>',x.m.length,f1(x.a.med),x.a.faltas||0]; }),L5.map(function(x){ return [x.a.nome,x.a.turma,x.m.join(' · '),x.m.length,x.a.med==null?'':f1(x.a.med),x.a.faltas||0]; }));
     }
+    else if(id==='evasao'){ h=evasaoTabelas(F,ctx); }
     else if(id==='engaj'&&USO){
       var b=bimSel(), g0=usoGrupos(A);
       h='<p class="rl-dim">Dias em que o aluno abriu o app no <b>'+b+'º bimestre</b>'+(PER?'':' (o atual). Para ver outro, escolha o período lá em cima')+'.</p>'
@@ -413,8 +468,9 @@
     var hT=cartao('🏷️ Por turma',quadros('Turma',ordena(porGrupo(function(a){ return a.turma; })),'aluno','alunos'));
     return hA+hB+hD+hI+'<div class="rl-grade">'+roscaMedias(A)+'</div>'+hT;
   }
-  function graficos(aba,F){
+  function graficos(aba,F,ctx){
     var h='', A=F.A, roscas='';
+    if(aba==='evasao') return evasaoGraficos(F,ctx);
     if(aba==='geral'){ var com=A.filter(function(a){ return a.med!=null; }), au=A.reduce(function(s,a){ return s+(a.aulas||0); },0), fa=A.reduce(function(s,a){ return s+(a.faltas||0); },0);
       h+='<div class="rl-k"><div><b>'+A.length+'</b>alunos</div><div class="vd"><b>'+f1(media(com.map(function(a){ return a.med; })))+'</b>média das notas</div><div class="vm"><b>'+com.filter(function(a){ return a.med<6; }).length+'</b>com média abaixo de 6</div><div class="am"><b>'+(au?Math.round(100*(au-fa)/au)+'%':'–')+'</b>frequência</div></div>';
       roscas=roscaPresenca(A)+roscaUso(A); }
@@ -443,7 +499,7 @@
     return h||'<div class="rl-dim" style="padding:6px 2px">Sem dados para gráfico com estes filtros.</div>';
   }
   // 07/12/2026: balão explicando cada botão, filtro, cartão e sanfona
-  var BAL_ABA={geral:'Os principais números da escola ou das suas turmas.',turma:'Compara as turmas: média, faltas, presença e uso do app.',curso:'Junta as turmas do mesmo curso para comparar.',disc:'Compara as matérias: média, alunos abaixo de 6 e faltas.',idade:'Resultados separados pela idade dos alunos.',notas:'Faixas de média, maiores e menores médias e a classificação.',freq:'Presença, faltas e atrasos por turma, matéria e aluno.',atencao:'Alunos com algum sinal de alerta e quais são os motivos.',engaj:'Quem está usando o app e há quanto tempo não entra.',familia:'Quantos alunos têm um responsável usando o app.',medias:'As médias de cada curso: por aluno, bimestre, disciplina, idade, notas e turma.',aniv:'Aniversariantes de um mês ou do ano todo.'};
+  var BAL_ABA={geral:'Os principais números da escola ou das suas turmas.',turma:'Compara as turmas: média, faltas, presença e uso do app.',curso:'Junta as turmas do mesmo curso para comparar.',disc:'Compara as matérias: média, alunos abaixo de 6 e faltas.',idade:'Resultados separados pela idade dos alunos.',notas:'Faixas de média, maiores e menores médias e a classificação.',freq:'Presença, faltas e atrasos por turma, matéria e aluno.',atencao:'Alunos com algum sinal de alerta e quais são os motivos.',engaj:'Quem está usando o app e há quanto tempo não entra.',familia:'Quantos alunos têm um responsável usando o app.',medias:'As médias de cada curso: por aluno, bimestre, disciplina, idade, notas e turma.',aniv:'Aniversariantes de um mês ou do ano todo.',evasao:'Alunos que podem estar se afastando da escola, em tabela e em gráfico.'};
   var BAL_ORD={'':'A ordem normal de cada relação.',az:'Ordem alfabética, de A a Z.',za:'Ordem alfabética invertida, de Z a A.',maior:'Do maior número para o menor, no que está escolhido em Analisar.',menor:'Do menor número para o maior, no que está escolhido em Analisar.'};
   // 07/12/2026: o que cada gráfico mostra (aparece no balão do título)
   function explicaMedia(t){   // as linhas de Média de notas
@@ -459,6 +515,15 @@
     return 'Toque para abrir ou fechar.';
   }
   function explica(t,aba,modo){
+    if(aba==='evasao'){
+      if(/Resumo/.test(t)) return 'Quantos alunos estão em cada nível de risco. Pare no número para ver os nomes.';
+      if(/Ver a lista/.test(t)) return 'A relação completa, em tabela, com o botão do PDF. Toque para abrir.';
+      if(/turma/i.test(t)) return 'Quantos alunos de cada turma têm sinais de afastamento.';
+      if(/Sinais/.test(t)) return 'O que mais aparece entre os alunos com risco. Toque numa linha para ver os nomes.';
+      if(/alto ou médio/.test(t)) return 'Quem precisa de atenção primeiro. A barra maior tem mais sinais. Toque no nome para ver os motivos.';
+      if(/aluno/i.test(t)) return 'Cada aluno com sinais, do maior para o menor risco, com os motivos.';
+      return 'De cada 100 alunos, quantos têm risco alto ou médio. Pare numa linha da legenda para ver os nomes.';
+    }
     var nomes=' Pare o mouse num número para ver os nomes e as notas.';
     if(/Ver a lista/.test(t)) return 'A relação completa, em tabela, com o botão do PDF. Toque para abrir.';
     if(/Resumo por turma/.test(t)) return 'Uma linha por turma: alunos, uso do app, média, simulados, avisos, faltas e presença.';
@@ -500,13 +565,13 @@
     poe('[data-rlesc]','Escolha o colégio inteiro, um curso ou uma turma.'); poe('[data-rldisc]','Escolha uma matéria ou todas.');
     poe('[data-rlper]','Escolha o bimestre: vale para as notas e para o uso do app. Faltas contam o ano todo.');
     poe('[data-rlmed]','Escolha o que quer analisar: média, faltas, presença, alunos abaixo de 6…');
-    poe('[data-rlmes]','Escolha um mês ou todos os meses.'); poe('[data-rlcsv]','Abre esta relação em PDF para ver, imprimir ou enviar.');
+    poe('[data-rlmes]','Escolha um mês ou todos os meses.'); poe('[data-rlevd]','Escolha quantos dias para trás olhar os sinais.'); poe('[data-rlcsv]','Abre esta relação em PDF para ver, imprimir ou enviar.');
     poe('summary:not(.rl-bl)','Toque para abrir ou recolher.'); poe('.rl-md>summary','Toque para abrir ou fechar.'); poe('summary.rl-bl','Toque para ver os nomes.');
-    poe('.rl-k>div',function(x){ var t=x.textContent; return /abaixo de 6/.test(t)?'Alunos cuja média está abaixo de 6.':/média das notas/.test(t)?'Média de todas as notas, de 0 a 10.':/abaixo de 75/.test(t)?'Alunos com presença menor que 75%.':/presença|frequência/.test(t)?'De cada 100 aulas, em quantas o aluno esteve.':/faltas/.test(t)?'Total de faltas registradas na chamada.':/sem chamada/.test(t)?'Alunos que ainda não têm chamada liberada.':/alunos/.test(t)?'Quantidade de alunos neste filtro.':'Número resumido deste filtro.'; });
+    poe('.rl-k>div',function(x){ var t=x.textContent; return /com risco alto/.test(t)?'Muitos sinais juntos: conversar logo com o aluno e a família.':/com risco/.test(t)?'Alguns sinais de afastamento.':/sem nenhum sinal/.test(t)?'Alunos sem sinais de afastamento no período.':/abaixo de 6/.test(t)?'Alunos cuja média está abaixo de 6.':/média das notas/.test(t)?'Média de todas as notas, de 0 a 10.':/abaixo de 75/.test(t)?'Alunos com presença menor que 75%.':/presença|frequência/.test(t)?'De cada 100 aulas, em quantas o aluno esteve.':/faltas/.test(t)?'Total de faltas registradas na chamada.':/sem chamada/.test(t)?'Alunos que ainda não têm chamada liberada.':/alunos/.test(t)?'Quantidade de alunos neste filtro.':'Número resumido deste filtro.'; });
     // todo título (tabela ou gráfico, aberto ou em sanfona) ganha o balão
     poe('.rl-h,details>summary:not(.rl-bl)',function(x){ x.classList.add('rl-ajuda'); var st=el._rl||{}; return x.matches('.rl-md>summary')?explicaMedia(x.textContent):explica(x.textContent,st.aba,st.modo); });
     poe('.rl-mini>.rl-gc','Última nota da matéria e quanto mudou em relação ao período anterior.');
-    poe('th',function(x){ var t=x.textContent; return {'Média':'Média das notas, de 0 a 10.','Média das notas':'Média das notas, de 0 a 10.','Alertas':'Quantos sinais de alerta o aluno tem.','Abaixo de 6':'Alunos com média abaixo de 6.','Presença':'Percentual de aulas em que esteve.','Faltas':'Faltas registradas na chamada.','Já entraram':'Alunos que já entraram no app.','Leram os avisos':'Percentual de avisos lidos.','#':'Posição na classificação.'}[t]||'Coluna: '+t; });
+    poe('th',function(x){ var t=x.textContent; return {'Média':'Média das notas, de 0 a 10.','Média das notas':'Média das notas, de 0 a 10.','Alertas':'Quantos sinais de alerta o aluno tem.','Abaixo de 6':'Alunos com média abaixo de 6.','Presença':'Percentual de aulas em que esteve.','Faltas':'Faltas registradas na chamada.','Já entraram':'Alunos que já entraram no app.','Leram os avisos':'Percentual de avisos lidos.','#':'Posição na classificação.','Pontos':'Soma dos sinais: 6 ou mais é risco alto, de 3 a 5 é médio.'}[t]||'Coluna: '+t; });
   }
   window.BDGraficos={ evolucaoAluno:function(lista){ // lista de notas oficiais do aluno: {materia,avaliacao,nota,nota_max}
     return evolucao((lista||[]).map(function(n){ return {materia:n.materia,avaliacao:n.avaliacao,v:+n.nota/(+n.nota_max||10)*10}; }),'📈 Evolução das notas',true).replace('<div class="rl-h">📈','<div class="rl-h" data-bal="A média do aluno em cada bimestre, de 0 a 10. Linha subindo: melhorou. A linha tracejada marca o 6.">📈'); } };
@@ -514,7 +579,8 @@
   // desenha tudo dentro de el; o estado (aba, filtros) fica guardado no próprio elemento
   window.BDRelatorios={ desenhar:function(el,D,nomeEscola){
     css();
-    var P=prepara(D), st=el._rl||(el._rl={aba:'geral',esc:'*',disc:'',mes:0,modo:'graf',ord:'',per:'',med:''});
+    var P=prepara(D), st=el._rl||(el._rl={aba:'geral',esc:'*',disc:'',mes:0,modo:'graf',ord:'',per:'',med:'',evd:30});
+    st.ev=D.evasao||null; if(!st.evd) st.evd=30;
     var cursos=[]; P.A.forEach(function(a){ if(a.curso!=='Sem curso'&&cursos.indexOf(a.curso)<0) cursos.push(a.curso); }); cursos.sort(function(x,y){ return x.localeCompare(y,'pt',{numeric:true}); });
     var mats=[]; P.N.concat(P.S).forEach(function(n){ if(mats.indexOf(n.materia)<0) mats.push(n.materia); }); mats.sort();
     var pers=[]; P.N.forEach(function(n){ if(pers.indexOf(n.avaliacao)<0) pers.push(n.avaliacao); }); pers.sort(function(x,y){ return x.localeCompare(y,'pt',{numeric:true}); });
@@ -531,11 +597,15 @@
     var meds=[]; Object.keys(CSV).forEach(function(id){ var L=CSV[id]; if(id==='aniv'||/^md/.test(id)||!L||L.length<2||(st.modo==='graf'&&(id==='notas'||id==='engaj'))) return; var cab=L[0], rows=L.slice(1), cn=colNome(cab,rows);
       cab.forEach(function(t,j){ if(j===cn||t==='#'||t==='Dia'||t==='%'||meds.indexOf(t)>=0) return; if(rows.filter(function(r){ return num(r[j])!=null; }).length>=Math.max(1,rows.length/2)) meds.push(t); }); });
     meds.sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); });
+    if(st.aba==='evasao') meds=[];
     if(meds.length) h+='<label class="rl-med"><span class="rl-dim">Analisar:</span><select data-rlmed><option value="">O principal de cada relação</option>'+meds.map(function(m){ return '<option'+(st.med===m?' selected':'')+'>'+E(m)+'</option>'; }).join('')+'</select></label>';
     h+='<div class="rl-ord"><span class="rl-dim">Ordem:</span>'+[['','Padrão'],['az','A → Z'],['za','Z → A'],['maior','Maior primeiro'],['menor','Menor primeiro']].filter(function(o){ return st.aba!=='aniv'||o[0]==='az'||o[0]==='za'||!o[0]; }).map(function(o){ return '<button type="button" data-rlord="'+o[0]+'"'+((st.ord||'')===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join('')+'</div>';
-    if(st.per) h+='<p class="rl-dim" style="margin:0 0 8px">🗓️ '+E(st.per)+(USO?': o período vale para as notas e para o uso do app. Faltas e presença contam o ano todo.</p>':': o período vale para as notas. Faltas, presença e uso do app contam o ano todo.</p>');
+    if(st.aba==='evasao') h+=st.ev?'<label class="rl-med"><span class="rl-dim">Sinais dos:</span><select data-rlevd>'+[30,60,90].map(function(n){ return '<option value="'+n+'"'+(st.evd===n?' selected':'')+'>Últimos '+n+' dias</option>'; }).join('')+'</select></label>'
+      +'<p class="rl-dim" style="margin:0 0 8px">Alunos que podem estar se afastando da escola: faltas, sem entrar no app, média baixa ou caindo, tarefas atrasadas e nenhum estudo no app. Quanto mais sinais, mais pontos e maior o risco. É um aviso para a escola conversar, não uma certeza. Pais e alunos não veem. Disciplina e período não mudam estes números.</p>'
+      :'<p class="rl-dim">⚠️ Não consegui buscar os sinais de evasão agora. Toque em Atualizar os números.</p>';
+    if(st.per&&st.aba!=='evasao') h+='<p class="rl-dim" style="margin:0 0 8px">🗓️ '+E(st.per)+(USO?': o período vale para as notas e para o uso do app. Faltas e presença contam o ano todo.</p>':': o período vale para as notas. Faltas, presença e uso do app contam o ano todo.</p>');
     if(st.aba==='medias') h+=(st.modo==='graf'?'<div class="rl-grade">'+roscaMedias(F.A)+'</div>'+evolucao(F.N,'📈 Evolução da média',false):'')+corpo;
-    else h+=st.modo==='graf'&&st.aba!=='aniv'?graficos(st.aba,F):corpo;
+    else h+=st.modo==='graf'&&st.aba!=='aniv'?(st.aba==='evasao'&&!st.ev?'':graficos(st.aba,F,st)):corpo;
     h+='</div></div></div>';
     h+='<p class="rl-dim" style="margin-top:8px">Notas convertidas para a escala de 0 a 10. Dados de '+new Date(D.gerado_em||Date.now()).toLocaleString('pt-BR')+'.</p>';
     el.innerHTML=h; baloes(el); traduz(el);
@@ -543,10 +613,10 @@
       el.addEventListener('click',function(e){ var md=e.target.closest('[data-rlmodo]'); if(md){ el._rl.modo=md.getAttribute('data-rlmodo'); window.BDRelatorios.desenhar(el,el._rlD,el._rlN); return; }
         var or=e.target.closest('[data-rlord]'); if(or){ el._rl.ord=or.getAttribute('data-rlord'); window.BDRelatorios.desenhar(el,el._rlD,el._rlN); return; }
         var b=e.target.closest('[data-rlaba]'); if(b){ el._rl.aba=b.getAttribute('data-rlaba'); el._rl.med=''; window.BDRelatorios.desenhar(el,el._rlD,el._rlN); return; }
-        var c=e.target.closest('[data-rlcsv]'); if(c){ var ab=ABAS.filter(function(a){ return a[0]===el._rl.aba; })[0]; var q=[].map.call(el.querySelectorAll('select[data-rlesc],select[data-rldisc],select[data-rlper],select[data-rlmes]'),function(x){ return x.options[x.selectedIndex].text.replace(/^[^0-9A-Za-zÀ-ÿ]+/,''); }); baixa(c.getAttribute('data-rlcsv'),'relatorio-'+String(el._rlN||'escola').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').toLowerCase()+'-'+c.getAttribute('data-rlcsv'),q.join(' · ')); } });
+        var c=e.target.closest('[data-rlcsv]'); if(c){ var ab=ABAS.filter(function(a){ return a[0]===el._rl.aba; })[0]; var q=[].map.call(el.querySelectorAll('select[data-rlesc],select[data-rldisc],select[data-rlper],select[data-rlmes],select[data-rlevd]'),function(x){ return x.options[x.selectedIndex].text.replace(/^[^0-9A-Za-zÀ-ÿ]+/,''); }); baixa(c.getAttribute('data-rlcsv'),'relatorio-'+String(el._rlN||'escola').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').toLowerCase()+'-'+c.getAttribute('data-rlcsv'),q.join(' · ')); } });
       el.addEventListener('toggle',function(e){ var k=e.target&&e.target.getAttribute&&e.target.getAttribute('data-rlsan'); if(k) el._rl.ab[k]=e.target.open; },true);
       el.addEventListener('change',function(e){ var t=e.target;
-        if(t.hasAttribute('data-rlesc')) el._rl.esc=t.value; else if(t.hasAttribute('data-rldisc')) el._rl.disc=t.value; else if(t.hasAttribute('data-rlmes')) el._rl.mes=t.value==='todos'?'todos':+t.value; else if(t.hasAttribute('data-rlper')) el._rl.per=t.value; else if(t.hasAttribute('data-rlmed')){ el._rl.med=t.value; if(t.value&&(!el._rl.ord||el._rl.ord==='az'||el._rl.ord==='za')) el._rl.ord='maior'; } else return;
+        if(t.hasAttribute('data-rlesc')) el._rl.esc=t.value; else if(t.hasAttribute('data-rldisc')) el._rl.disc=t.value; else if(t.hasAttribute('data-rlmes')) el._rl.mes=t.value==='todos'?'todos':+t.value; else if(t.hasAttribute('data-rlper')) el._rl.per=t.value; else if(t.hasAttribute('data-rlevd')) el._rl.evd=+t.value; else if(t.hasAttribute('data-rlmed')){ el._rl.med=t.value; if(t.value&&(!el._rl.ord||el._rl.ord==='az'||el._rl.ord==='za')) el._rl.ord='maior'; } else return;
         window.BDRelatorios.desenhar(el,el._rlD,el._rlN); });
     }
     el._rlD=D; el._rlN=nomeEscola;
