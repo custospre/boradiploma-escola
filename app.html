@@ -1734,7 +1734,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🏆 Gincana Rumo ao Diploma','Gincana ao vivo na escola.','k:ginc'],
         ['🏆 Quadro de honra','Destaques da turma e do colégio.','k:quadro']]],
       ['📈 Acompanhamento',[
-        ['📈 Relatórios da escola','Por turma, curso, disciplina, idade, notas e uso do app.','k:relat2'],
+        ['📈 Relatórios da escola','Média de notas, frequência, famílias, aniversariantes e uso do app.','k:relat2'],
         ['📊 Simulados da escola','Médias dos simulados por turma e matéria.','k:relat'],
         ['📉 Queda de rendimento','Alunos cuja média caiu nos últimos 30 dias.','k:xqueda'],
         ['🚸 Risco de evasão','Alunos com sinais de afastamento: faltas, sem acesso, notas e tarefas.','k:xevasao'],
@@ -6153,7 +6153,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v258', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v259', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9393,7 +9393,7 @@ if ('serviceWorker' in navigator) {
   // ---------- 📈 relatórios da escola (coordenação) — o desenho fica em relatorios.js (o mesmo do Painel) ----------
   var relDados={}, relScript=null, boletimGraf=false;
   function carregaRelJs(){ if(window.BDRelatorios) return Promise.resolve(); if(relScript) return relScript;
-    return relScript=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src='relatorios.js?v=7'; s.onload=ok; s.onerror=function(){ relScript=null; erro(new Error('Não consegui abrir os relatórios (precisa de internet).')); }; document.head.appendChild(s); }); }
+    return relScript=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src='relatorios.js?v=8'; s.onload=ok; s.onerror=function(){ relScript=null; erro(new Error('Não consegui abrir os relatórios (precisa de internet).')); }; document.head.appendChild(s); }); }
   function relatoriosHTML(m){
     var k=m.membro_id||m.escola.id, r=relDados[k];
     if(!r){ relDados[k]={carregando:true};
@@ -11026,7 +11026,7 @@ if ('serviceWorker' in navigator) {
       +'<div><h3>🏆 Quadro de honra para alunos e pais: '+(d.ligado?'<b class="escok">ligado</b>':'<b class="escoff">desligado</b>')+'</h3><p>Ligado, alunos e pais veem os destaques da turma e do colégio (nunca as notas nem os últimos colocados). Antes de ligar, confira se a escola tem a autorização das famílias para mostrar o nome dos alunos.</p>'
       +'<div class="escnotf" style="margin-top:6px">'+campo('Maiores médias da turma','<select id="qhNT">'+opts([['3','3 primeiros'],['5','5 primeiros'],['10','10 primeiros']],String(d.n_turma||5))+'</select>')
       +campo('Maiores médias do colégio','<select id="qhNC">'+opts([['5','5 primeiros'],['10','10 primeiros'],['20','20 primeiros']],String(d.n_colegio||10))+'</select>')+'</div>'
-      +'<p class="escdim" style="font-size:.8rem;margin:4px 0 0">A classificação completa, do 1º ao último, fica só para a coordenação em 📈 Relatórios → 📊 Por notas.</p></div></div>';
+      +'<p class="escdim" style="font-size:.8rem;margin:4px 0 0">A classificação completa, do 1º ao último, fica só para a coordenação em 📈 Relatórios → 🧮 Média de notas → Por notas.</p></div></div>';
     else if(!d.ligado) h+='<p class="escdim" style="margin:4px 2px 8px">A coordenação ainda não ligou o Quadro de honra: só a equipe vê esta prévia.</p>';
     if(m.papel==='coordenacao') h+=rkHTML(m);
     return h+'<div class="esccard qh">'+quadroCorpo(m,d,null,'')+'</div>';
@@ -12584,7 +12584,7 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     ['turmas','Turmas da escola, os alunos de cada uma e a grade de horários.'],
     ['planos de ensino semanais','Planejamento de ensino da semana feito pelo professor. A coordenação confere e dá o visto.'],
     ['indicadores das minhas turmas','Números das suas turmas e matérias: notas, frequência, simulados e uso do app.'],
-    ['numeros da escola','Os 11 relatórios da escola: visão geral, por turma, curso, disciplina, idade e mais. Dá para baixar em planilha.'],
+    ['numeros da escola','Os relatórios da escola: visão geral, média de notas, frequência e mais. Dá para abrir em PDF.'],
     ['relatorios','Números e tabelas para acompanhar notas, faltas, simulados e uso do app.'],
     ['notas e chamadas por turma','Atalho para a tabela de notas e para as chamadas de cada turma.'],
     ['chamadas esperando voce liberar','Chamadas feitas e ainda não liberadas. Os pais só sabem das faltas e atrasos depois que você libera.'],
