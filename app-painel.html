@@ -135,19 +135,19 @@
   <div id="painel" hidden>
     <div class="card" id="escolhe" hidden><label for="selEscola" style="margin-top:0">Escola</label><select id="selEscola"></select></div>
 
-    <div class="card">
+    <div class="card" hidden>
       <h2>📊 Números da escola</h2>
       <div class="nums" id="nums"></div>
       <p class="hint" style="margin:10px 0 0">Alunos ativos = alunos que já entraram no app e não estão bloqueados.</p>
     </div>
 
-    <div class="card">
+    <div class="card" hidden>
       <h2>⚙️ Configurações</h2>
       <label class="sw" style="color:var(--fg);font-size:15px;margin:6px 0 0"><input type="checkbox" id="gp"> <span>👨‍👩‍👧 Liberar o <b>grupo dos pais</b> de cada turma</span></label>
       <p class="hint" style="margin:6px 0 0">Com ou sem o grupo, cada responsável vê só o próprio filho e a escola.</p>
     </div>
 
-    <div class="card">
+    <div class="card" hidden>
       <h2>🎨 Marca do colégio</h2>
       <p class="hint">A cor e o logo aparecem no app de todos os alunos, responsáveis e professores da escola.</p>
       <label>Cor do colégio</label>
@@ -156,7 +156,7 @@
       <div class="linha2"><img class="logoesc" id="mkLogoImg" alt="Logo" hidden><label class="btn btn-ac" for="mkLogoArq">🖼 Enviar logo</label><input type="file" id="mkLogoArq" accept="image/png,image/jpeg,image/webp" hidden><button class="btn-sec" id="mkLogo0" hidden>Tirar logo</button></div>
     </div>
 
-    <div class="card">
+    <div class="card" hidden>
       <h2>🔒 Segurança</h2>
       <label class="sw" style="color:var(--fg);font-size:15px;margin:6px 0 0"><input type="checkbox" id="mkPin"> <span>Exigir <b>PIN ou digital</b> ao abrir o app</span></label>
       <p class="hint" style="margin:6px 0 0">Todo mundo da escola cria um PIN de 4 números (ou usa a digital) no aparelho. Protege as conversas se alguém pegar o celular.</p>
@@ -168,11 +168,11 @@
       <div class="tabacc" id="acc"><div class="empty">Carregando…</div></div>
     </div>
 
-    <div class="card"><h2>📈 Relatórios da escola</h2><p class="hint">Por turma, curso, colégio, disciplina, idade, notas, uso do app, famílias e aniversariantes. Cada tabela baixa em planilha.</p><div id="relBox"><div class="empty">Carregando…</div></div></div>
+    <div class="card" hidden><h2>📈 Relatórios da escola</h2><p class="hint">Por turma, curso, colégio, disciplina, idade, notas, uso do app, famílias e aniversariantes. Cada tabela baixa em planilha.</p><div id="relBox"><div class="empty">Carregando…</div></div></div>
 
-    <div class="card"><h2>🛟 Disque-denúncia</h2><p class="hint">Relatos de alunos e responsáveis. Nos anônimos a escola não sabe quem enviou, mas a pessoa vê a resposta no app dela.</p><div id="rels"><div class="empty">Carregando…</div></div></div>
+    <div class="card" hidden><h2>🛟 Disque-denúncia</h2><p class="hint">Relatos de alunos e responsáveis. Nos anônimos a escola não sabe quem enviou, mas a pessoa vê a resposta no app dela.</p><div id="rels"><div class="empty">Carregando…</div></div></div>
 
-    <div class="card"><h2>📊 Simulados da escola</h2><p class="hint">Porcentagem de acertos nos simulados respondidos.</p><div id="relat"><div class="empty">Carregando…</div></div></div>
+    <div class="card" hidden><h2>📊 Simulados da escola</h2><p class="hint">Porcentagem de acertos nos simulados respondidos.</p><div id="relat"><div class="empty">Carregando…</div></div></div>
 
     <div class="card" id="cardDen" hidden><h2>🚩 Denúncias nos grupos</h2><div id="den"></div></div>
 
@@ -214,7 +214,7 @@
     <div class="card"><h2>✅ Com acesso</h2><p class="hint">Já entraram no app. Bloquear tira o acesso sem apagar o cadastro; remover tira da escola.</p><div id="lAtivos"></div><div class="total" id="tAtivos"></div></div>
     <div class="card"><h2>⛔ Bloqueados</h2><p class="hint">Sem acesso ao app e aos grupos. Toque em Liberar para devolver o acesso.</p><div id="lBloq"></div><div class="total" id="tBloq"></div></div>
 
-    <p class="meta" style="text-align:center;margin:18px 0 30px">Turmas, grupos de conversa e edição completa: <a href="app.html" style="color:var(--accent)">abrir o app</a> → 🏫 Minha escola.</p>
+    <p class="meta" style="text-align:center;margin:18px 0 30px">Turmas, grupos, relatórios, disque-denúncia, marca, segurança e opções da escola: <a href="app.html" style="color:var(--accent)">abrir o app</a> → 🏫 Minha escola.</p>
   </div>
 </div>
 
