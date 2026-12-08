@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v403', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v404', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9809,7 +9809,7 @@ if ('serviceWorker' in navigator) {
     var c=chamPend.filter(function(x){ return x.escola_id===m.escola.id; })[0]; irCham=null; if(c) abrirChamada(c.turma_id,c.materia,c.data,c.aula); }
   function posDesenho(){
     if(pendSel&&dados.length){ var ix=-1; dados.forEach(function(m,i){ if(m.membro_id===pendSel) ix=i; }); pendSel=null; if(ix>=0&&ix!==sel){ sel=ix; desenhar(); return; } }
-    ordenaSecoes(); var el=box&&box.querySelector('#escRelBox'), m=atual(); var rk=m&&(m.membro_id||m.escola.id); if(el&&m&&relDados[rk]&&relDados[rk].d&&window.BDRelatorios){ if(relEl&&relEl._rl) el._rl=relEl._rl; if(relAba){ el._rl=el._rl||{aba:'geral',esc:'*',disc:'',mes:0,modo:'graf',ord:'',per:'',med:'',evd:30}; el._rl.aba=relAba; el._rl.med=''; relAba=''; } window.BDRelatorios.desenhar(el,relDados[rk].d,m.papel==='professor'?'Minhas turmas'+(m.materia?' · '+m.materia:''):m.escola.nome); relEl=el; } }
+    ordenaSecoes(); var el=box&&box.querySelector('#escRelBox'), m=atual(); var rk=m&&(m.membro_id||m.escola.id); if(el&&m&&relDados[rk]&&relDados[rk].d&&window.BDRelatorios){ if(relEl&&relEl._rl) el._rl=relEl._rl; if(relAba){ el._rl=el._rl||{aba:'geral',esc:'*',disc:'',mes:0,modo:'graf',ord:'',per:'',med:'',evd:30}; el._rl.aba=relAba; el._rl.med=''; if(relAba==='evasao') el._rl.modo='tab'; relAba=''; } window.BDRelatorios.desenhar(el,relDados[rk].d,m.papel==='professor'?'Minhas turmas'+(m.materia?' · '+m.materia:''):m.escola.nome); relEl=el; } }
   var relEl=null, relAba='';
   var _posD=posDesenho; posDesenho=function(){ _posD.apply(this,arguments); try{ mapaPartes(); }catch(_){} try{ aplicaFoco(); }catch(_){} try{ coordArruma(); }catch(_){} try{ abrePendente(); }catch(_){} if(foco){ if(pendAlvo){ pendAlvo=null; window.scrollTo(0,0); } } else vaiAlvo(); };
   var _posR=posDesenho; posDesenho=function(){ _posR.apply(this,arguments); try{ rkOrdArma(); }catch(_){} };
