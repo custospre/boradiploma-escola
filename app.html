@@ -1782,7 +1782,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       function folha(x,gi,ii){ return {label:x[0]+' · '+QUEM, act:'acesso:'+ai+':'+gi+':'+ii, vz:'', extra:'<small class="tdesc">'+esc(x[1])+'</small>'}; }
       var kids=a.g.length===1&&!a.g[0][0]?alfaNos(a.g[0][1].map(function(x,ii){ return folha(x,0,ii); }))
         :alfaNos(a.g.map(function(g,gi){ return {label:g[0]+' · '+QUEM, children:alfaNos(g[1].map(function(x,ii){ return folha(x,gi,ii); }))}; }));
-      if(a.p==='aluno'||a.p==='responsavel') kids.unshift({label:'🏠 Tela com todos os botões · '+QUEM, act:'acesso:'+ai+':*:0', vz:'', extra:'<small class="tdesc">Abre a tela do '+QUEM+' com todos os botões.</small>'});
+      if(a.p==='aluno'||a.p==='responsavel') kids.unshift({label:'🏠 Tela com todos os botões · '+QUEM, act:'acesso:'+ai+':*:0', vz:'', extra:'<small class="tdesc">Abre a tela '+(a.p==='aluno'?'do Aluno':'dos Pais')+' com todos os botões.</small>'});
       return {label:a.t+(meu[a.p]?'':' 👁'), children:kids, vz:'Abrir '+a.t.replace(/^\S+\s/,'')}; });
   }
   function acessoPrevia(a){ var al=a.p==='aluno', terc=al?'Estudos e agenda':'Escola e agenda', col={'Acompanhamento':[],'Comunicação':[]}; col[terc]=[];
@@ -6231,7 +6231,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v360', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v361', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
