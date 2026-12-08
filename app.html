@@ -6239,7 +6239,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v371', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v372', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11671,7 +11671,7 @@ if ('serviceWorker' in navigator) {
     desenhar(); window.scrollTo(0,0);
   }
   // 08/12/2026: a coordenação marca com X quem vê cada ranking e se aparecem os nomes
-  var rkL={}, rkLfila=Promise.resolve(), rkLfeito={}, rkLavisou=false, rkLv={};
+  var rkL={}, rkLfila=Promise.resolve(), rkLfeito={}, rkLavisou=false, rkLv={}, rkLsel='';
   var RKLCOL=[['aluno','Alunos'],['pais','Pais'],['prof','Professores'],['nomes','Com nomes']];
   function rkLchave(g,n){ return g+'|'+n; }
   function rkLpode(g,n){ var x=(RKIR[g]||{})[n]; return !!x&&x[0]!=='k'; }
@@ -11739,13 +11739,15 @@ if ('serviceWorker' in navigator) {
     if(!c.l||!c.l.length) return '';
     var az=function(a,b){ return a.titulo.localeCompare(b.titulo,'pt',{sensitivity:'base'}); };
     var grupos=[]; c.l.forEach(function(x){ if(grupos.indexOf(x.grupo)<0) grupos.push(x.grupo); }); grupos.sort(function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); });
-    return '<div class="esccard rklib"><h3 style="margin-top:0">📊 Rankings liberados pela escola</h3>'+grupos.map(function(g){ return '<h4 style="margin:10px 0 4px">'+E(g)+'</h4>'+c.l.filter(function(x){ return x.grupo===g; }).sort(az).map(function(x){
-        var tk='rklv_'+g+'_'+x.titulo;
-        return '<details class="esctural" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary>'+E(x.titulo)+'</summary>'
-          +(x.linhas.length?'<div class="compq"><table><thead><tr>'+x.cab.map(function(t){ return '<th>'+E(t)+'</th>'; }).join('')+'</tr></thead><tbody>'
-            +x.linhas.map(function(r){ return '<tr'+(r.meu?' class="tot"':'')+'>'+r.c.map(function(v){ return '<td>'+E(v)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'
-            +'<button type="button" class="esclink" data-ea="rklpdf" data-k="'+E(k)+'" data-t="'+E(x.titulo)+'" data-g="'+E(g)+'" title="Ver este ranking em PDF">📄 Ver em PDF</button>':'<p class="escdim">Ainda não há registros.</p>')
-          +'<p class="escdim" style="font-size:.78rem;margin:4px 0">Atualizado em '+dataHora(x.atualizado)+'.</p></details>'; }).join(''); }).join('')+'</div>';
+    // 08/12/2026: um botão para cada ranking liberado (como na tela da coordenação); tocar de novo fecha
+    return '<div class="esccard rklib"><h3 style="margin-top:0">📊 Rankings liberados pela escola</h3><p class="escdim" style="margin:0 0 6px">Toque num botão para ver o ranking. Toque de novo para fechar.</p>'+grupos.map(function(g){
+        var l=c.l.filter(function(x){ return x.grupo===g; }).sort(az), x=l.filter(function(y){ return rkLsel===g+'|'+y.titulo; })[0];
+        return '<h4 style="margin:10px 0 4px">'+E(g)+'</h4><div class="rkcb" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 8px">'
+          +l.map(function(y){ var v=g+'|'+y.titulo; return '<button type="button" class="'+(rkLsel===v?'escbtn':'escbtn2')+'" data-ea="rklver" data-v="'+E(v)+'" aria-pressed="'+(rkLsel===v)+'" title="Ver o ranking: '+E(y.titulo)+'" style="width:100%;margin:0">'+E(y.titulo)+'</button>'; }).join('')+'</div>'
+          +(!x?'':(x.linhas.length?'<div class="compq"><table><thead><tr>'+x.cab.map(function(t){ return '<th>'+E(t)+'</th>'; }).join('')+'</tr></thead><tbody>'
+              +x.linhas.map(function(r){ return '<tr'+(r.meu?' class="tot"':'')+'>'+r.c.map(function(v){ return '<td>'+E(v)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'
+              +'<button type="button" class="esclink" data-ea="rklpdf" data-k="'+E(k)+'" data-t="'+E(x.titulo)+'" data-g="'+E(g)+'" title="Ver este ranking em PDF">📄 Ver em PDF</button>':'<p class="escdim">Ainda não há registros.</p>')
+            +'<p class="escdim" style="font-size:.78rem;margin:4px 0">Atualizado em '+dataHora(x.atualizado)+'.</p>'); }).join('')+'</div>';
   }
   function rkLpdf(b){ var c=rkLv[b.getAttribute('data-k')], x=c&&(c.l||[]).filter(function(y){ return y.titulo===b.getAttribute('data-t')&&y.grupo===b.getAttribute('data-g'); })[0];
     if(x&&window.bdTabelaPdf) window.bdTabelaPdf(x.titulo,[x.cab].concat(x.linhas.map(function(r){ return r.c; })),x.grupo); }
@@ -13517,6 +13519,7 @@ if ('serviceWorker' in navigator) {
     if(a==='ficturma'){ aberto.ficT=b.getAttribute('data-t'); aberto.ficbusca=true; var yf=window.pageYOffset; desenhar(); window.scrollTo(0,yf); return; }
     if(a==='rklx'){ rkLmarca(atual(),b); return; }
     if(a==='rklpdf'){ rkLpdf(b); return; }
+    if(a==='rklver'){ var vs=b.getAttribute('data-v'); rkLsel=rkLsel===vs?'':vs; desenhar(); return; }
     if(a==='rklatu'){ b.disabled=true; var mr=atual(); rkLatualiza(mr).then(function(n){ aviso(n+' ranking'+(n===1?' atualizado':'s atualizados')); b.disabled=false; },function(e){ b.disabled=false; aviso('Não atualizou: '+novErro(e)); }); return; }
     if(a==='rkaba'){ rkrDe=null; rkAba=b.getAttribute('data-v'); rkCri=''; rkxVer=''; desenhar(); window.scrollTo(0,0); return; }
     if(a==='rkcri'){ var vc=b.getAttribute('data-v'), yc2=window.pageYOffset; rkCri=rkCri===vc?'':vc; desenhar(); window.scrollTo(0,yc2); return; }
