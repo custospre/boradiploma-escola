@@ -6235,7 +6235,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v365', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v366', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10800,6 +10800,9 @@ if ('serviceWorker' in navigator) {
   // ---------------- 4. AULAS ON-LINE ----------------
   function aulasHTML(m){
     var agora=Date.now(), l=aulasOn.filter(function(o){ return o.escola_id===m.escola.id&&new Date(o.inicio).getTime()+(o.minutos+30)*60000>agora; });
+    // 08/12/2026: aluno e pais veem só as aulas on-line da turma do aluno
+    if(m.papel==='aluno'||m.papel==='responsavel'){ var tm=((m.papel==='aluno'?m.turma:(m.filho||{}).turma)||{}), mt=minhaTurma(m), tid=tm.id||(mt&&mt.turma_id);
+      l=l.filter(function(o){ return o.turma_id&&tid?String(o.turma_id)===String(tid):(tm.nome?o.turma===tm.nome:true); }); }
     var eq=m.papel==='professor'||m.papel==='coordenacao', velhas=eq?aulasOn.filter(function(o){ return o.escola_id===m.escola.id&&l.indexOf(o)<0; }).slice(0,8):[];
     if(!l.length&&!velhas.length) return '';
     if(eq) return '<h2 class="esch2">🎥 Aulas on-line</h2>'+tbHTML('Aulas on-line',['Data','Hora','Aula','Matéria','Turma','Duração','Convidados','Entraram',''],l.concat(velhas).map(function(o){ var ini=new Date(o.inicio);
