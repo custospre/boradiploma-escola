@@ -6223,7 +6223,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v345', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v346', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11507,8 +11507,8 @@ if ('serviceWorker' in navigator) {
     var cx=function(k,rot,lista,atual){ return '<label style="display:block;min-width:0;margin:0"><span class="escdim" style="display:block;font-size:.85rem;font-weight:700;margin-bottom:4px">'+rot+'</span><select data-rkpf="'+k+'" style="width:100%;margin:0">'+opts(lista,atual)+'</select></label>'; };
     var cheio=function(n){ return [n,n]; };
     h+='<p class="escdim" style="margin:0 0 6px">Só a coordenação vê. Turma e Matéria escolhem quais professores aparecem.</p>'
-      +'<div class="rkpt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 8px">'+cx('per','Período',pers,rkpPer)+cx('tur','Turma',[['','Colégio todo']].concat(turmas.map(cheio)),rkpTur)+cx('mat','Matéria',[['','Todas']].concat(mats.map(cheio)),rkpMat)+'</div>';
-    h+='<div style="margin:0 0 8px"><button type="button" class="'+(rkpAbre?'escbtn':'escbtn2')+'" data-ea="rkpcri" aria-expanded="'+rkpAbre+'" title="O que conta na pontuação e quanto pesa. Toque de novo para fechar." style="margin:0">⚙️ Critérios e pesos</button></div>';
+      +'<div class="rkpt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;margin:0 0 8px">'+cx('per','Período',pers,rkpPer)+cx('tur','Turma',[['','Colégio todo']].concat(turmas.map(cheio)),rkpTur)+cx('mat','Matéria',[['','Todas']].concat(mats.map(cheio)),rkpMat)
+      +'<button type="button" class="'+(rkpAbre?'escbtn':'escbtn2')+'" data-ea="rkpcri" aria-expanded="'+rkpAbre+'" title="O que conta na pontuação e quanto pesa. Toque de novo para fechar." style="width:100%;margin:0">⚙️ Critérios e pesos</button></div>';
     var somaW=RKPR.reduce(function(s,x){ return s+w[x[0]]; },0);
     if(rkpAbre) h+='<div class="esctab"><table class="rkpesos"><thead><tr><th>Critério</th><th>Peso</th><th>% do total</th></tr></thead><tbody>'
       +RKPR.map(function(x){ return '<tr><td><b>'+x[1]+'</b><br><span class="escdim" style="font-size:.8rem">'+E(x[2])+'</span></td><td><select data-rkpk="'+x[0]+'" aria-label="Peso de '+E(x[1])+'" style="width:auto;min-width:8em;margin:0">'+opts([['0','não conta']].concat([0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(function(v){ return [String(v),'peso '+rkgVir(v)]; })),String(w[x[0]]))+'</select></td><td class="nw">'+(w[x[0]]?nf(100*w[x[0]]/somaW)+'%':'–')+'</td></tr>'; }).join('')
