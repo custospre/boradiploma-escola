@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v380', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v381', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10967,13 +10967,20 @@ if ('serviceWorker' in navigator) {
   // ---------------- 5. PLANO SEMANAL ----------------
   // 07/12/2026: planos semanais com seletores de semana, matéria, turma, professor e visto (o PDF sai com o que está na tela)
   var PLS={semana:'',materia:'',turma:'',autor:'',visto:''};
+  // 08/12/2026: filtros e lista em tabela, com botões e balões de explicação
+  var PLDICA={semana:'Segunda-feira em que começa a semana do plano.',materia:'Disciplina do plano.',turma:'Turma que vai receber as aulas.',autor:'Quem escreveu o plano.',visto:'Mostra se a coordenação já leu e deu o visto no plano.',cumprido:'Quanto do que foi planejado o professor informou ter dado.',acoes:'Botões para abrir cada plano.'};
+  function plDica(k,rot){ return '<span class="qhnm" tabindex="0" data-bal="'+E(PLDICA[k])+'">'+rot+'</span>'; }
+  function plsCss(){ if(document.getElementById('plsCss')) return; var st=document.createElement('style'); st.id='plsCss';
+    st.textContent='.plsq select{width:100%;min-width:104px;margin:0}.plsq td{vertical-align:middle}.plsq .escbtn2{margin:0}@media(max-width:640px){.plsq thead{display:none}.plsq table,.plsq tbody{display:block;width:100%}.plsq tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.plsq td{display:block;border:0;padding:0}.plsq td:before{content:attr(data-r);display:block;font-size:.8rem;font-weight:700;opacity:.7}}'; document.head.appendChild(st); }
   function plsSelHTML(l,coord){
     var campos=[['semana','Semana','Todas'],['materia','Matéria','Todas'],['turma','Turma','Todas']].concat(coord?[['autor','Professor','Todos']]:[]);
-    if(!coord) PLS.autor='';
-    return '<div class="escnotf">'+campos.map(function(f){ var v={}; l.forEach(function(x){ if(x[f[0]]) v[x[f[0]]]=1; }); if(PLS[f[0]]&&!v[PLS[f[0]]]) PLS[f[0]]='';
+    if(!coord) PLS.autor=''; plsCss();
+    var sel=function(k,rot,todos,vals){ return '<td data-r="'+rot+'"><select data-pls="'+k+'" aria-label="'+rot+'" title="Escolher '+rot.toLocaleLowerCase('pt')+'. '+E(PLDICA[k])+'">'+opts([['',todos]].concat(vals),PLS[k])+'</select></td>'; };
+    var tds=campos.map(function(f){ var v={}; l.forEach(function(x){ if(x[f[0]]) v[x[f[0]]]=1; }); if(PLS[f[0]]&&!v[PLS[f[0]]]) PLS[f[0]]='';
       var k=Object.keys(v).sort(rcAz); if(f[0]==='semana') k.reverse();
-      return rcSel('data-pls="'+f[0]+'"',f[1],f[2],k.map(function(n){ return [n,f[0]==='semana'?dataBR(n):n]; }),PLS[f[0]]); }).join('')
-      +rcSel('data-pls="visto"','Visto','Todos',[['nao','Aguardando visto'],['sim','Com visto']],PLS.visto)+'</div>'; }
+      return sel(f[0],f[1],f[2],k.map(function(n){ return [n,f[0]==='semana'?dataBR(n):n]; })); }).join('')
+      +sel('visto','Visto','Todos',[['nao','Aguardando visto'],['sim','Com visto']]);
+    return '<div class="esctab plsq"><table><thead><tr>'+campos.concat([['visto','Visto']]).map(function(f){ return '<th>'+plDica(f[0],f[1])+'</th>'; }).join('')+'</tr></thead><tbody><tr>'+tds+'</tr></tbody></table></div>'; }
   function plsPassa(p){ return ['semana','materia','turma','autor'].every(function(k){ return !PLS[k]||String(p[k])===PLS[k]; })&&(!PLS.visto||(PLS.visto==='sim')===!!p.visto_em); }
   function planosHTML(m){
     var c=planosEsc[m.escola.id], coord=m.papel==='coordenacao';
@@ -10982,12 +10989,12 @@ if ('serviceWorker' in navigator) {
       return '<div class="escdim">Carregando…</div>'; }
     if(c.carregando) return '<div class="escdim">Carregando…</div>';
     if(c.erro) return '<div class="escdim">⚠️ '+E(c.erro)+'</div>';
-    var h=coord?'':'<button type="button" class="escbtn escadd" data-ea="planonovo">＋ Plano de ensino desta semana</button>';
+    var h=coord?'':'<button type="button" class="escbtn escadd" data-ea="planonovo" title="Escrever o plano das aulas desta semana: conteúdos, objetivos, metodologia e avaliação.">＋ Plano de ensino desta semana</button>';
     if(!c.l.length) return h+'<div class="escdim" style="padding:6px 2px">Nenhum plano ainda.</div>';
     h+=plsSelHTML(c.l,coord);
-    var lp=[]; c.l.forEach(function(p,i){ if(plsPassa(p)) lp.push([tbLk('planover','data-i="'+i+'"',dmY(p.semana)),E(p.materia),E(p.turma),E(p.autor||''),p.visto_em?'<span class="escok">✔ '+E(p.visto_por||'coordenação')+'</span>':'<span class="escdim">⏳ aguardando</span>',p.cumprido!=null?p.cumprido+'%':'']); });
+    var lp=[]; c.l.forEach(function(p,i){ if(plsPassa(p)) lp.push([tbLk('planover','data-i="'+i+'"',dmY(p.semana)),E(p.materia),E(p.turma),E(p.autor||''),p.visto_em?'<span class="escok">✔ '+E(p.visto_por||'coordenação')+'</span>':'<span class="escdim">⏳ aguardando</span>',p.cumprido!=null?p.cumprido+'%':'','<button type="button" class="escbtn2" data-ea="planover" data-i="'+i+'" title="'+(!coord?'Abrir o plano para ler, editar e informar quanto foi cumprido.':p.visto_em?'Ler o plano e o comentário da coordenação.':'Ler o plano, comentar e dar o visto.')+'">'+(!coord?'✏️ Abrir':p.visto_em?'👁 Ver':'✔ Dar visto')+'</button>']); });
     if(!lp.length) return h+'<div class="escvazio">Nada com essa seleção.</div>';
-    return h+'<div class="escdim" style="font-size:.85rem">'+lp.length+' de '+c.l.length+' plano'+(c.l.length===1?'':'s')+'</div>'+tbHTML('Planos de ensino semanais',['Semana','Matéria','Turma','Professor','Visto','Cumprido'],lp);
+    return h+'<div class="escdim" style="font-size:.85rem">'+lp.length+' de '+c.l.length+' plano'+(c.l.length===1?'':'s')+'</div>'+tbHTML('Planos de ensino semanais',[plDica('semana','Semana'),plDica('materia','Matéria'),plDica('turma','Turma'),plDica('autor','Professor'),plDica('visto','Visto'),plDica('cumprido','Cumprido'),''],lp);
   }
   var PLC=[['conteudos','Conteúdos da semana','O que será ensinado em cada aula'],['objetivos','Objetivos de aprendizagem','O que o aluno deve saber fazer no fim da semana'],['habilidades','Habilidades da Base Nacional Comum Curricular (BNCC)','Ex.: EM13MAT101, EM13LGG302'],['metodologia','Metodologia e recursos','Aula expositiva, atividade em grupo, laboratório, vídeo…'],['avaliacao','Avaliação','Como vai verificar o aprendizado (exercício, tarefa, simulado…)']];
   function formPlano(p){
