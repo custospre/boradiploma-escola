@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v391', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v392', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11485,6 +11485,7 @@ if ('serviceWorker' in navigator) {
   }
   function rkgNomeProf(m){ var x=(rkgMD[m.escola.id]||{}).d, p=x&&(x.profs||[]).filter(function(q){ return q.id===rkgProf; })[0]; return p?p.nome:''; }
   function rkgHTML(m,modo,extra){
+    if(modo==='class'&&rkgVer!=='cresc') rkgVer=rkVerCerta(m,'Ranking de alunos','class',rkgVer);
     var c=rkg[m.escola.id]; if(!c){ rkgCarrega(m); c=rkg[m.escola.id]; }
     var h='<div class="esccard rkg">', tit0='<h3>📋 Classificação dos alunos</h3>';
     if(c.carregando) return h+tit0+'<div class="escdim">Carregando…</div></div>';
@@ -11518,7 +11519,7 @@ if ('serviceWorker' in navigator) {
       +(modo==='class'?'':bt('tur','Turma',[['','Colégio todo']].concat(turmas.map(function(n){ return [n,n]; })),rkgTur))+'</div>';
     if(modo==='class'){ porVer+='<div class="rkcb" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0">'+RKC.map(function(c){ return ['c:'+c[0],c[1],c[4]]; })
         .concat([['','Pontuação geral','Todos os critérios juntos, com os pesos escolhidos pela coordenação, de 0 a 1000.']])
-        .sort(function(p,q){ return p[1].localeCompare(q[1],'pt',{sensitivity:'base'}); }).map(function(c){ var v=c[0];
+        .filter(function(c){ return rkFoto||(rkrDe&&c[0]===rkgVer)||rkMarcado(m,'Ranking de alunos','class',c[0]); }).sort(function(p,q){ return p[1].localeCompare(q[1],'pt',{sensitivity:'base'}); }).map(function(c){ var v=c[0];
         return '<button type="button" class="'+(rkgVer===v?'escbtn':'escbtn2')+'" data-ea="rkgver" data-v="'+v+'" aria-pressed="'+(rkgVer===v)+'" title="'+E(c[2])+'" style="width:100%;margin:0">'+c[1]+'</button>'; }).join('')+'</div>';
       var cx=function(k,rot,lista,atual){ return '<label style="display:block;min-width:0;margin:0"><span class="escdim" style="display:block;font-size:.85rem;font-weight:700;margin-bottom:4px">'+rot+'</span><select data-rkf="'+k+'" style="width:100%;margin:0">'+opts(lista,atual)+'</select></label>'; };
       h+='<div class="rkpt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 8px">'+cx('per','Período',pers,rkgPer)+cx('tur','Turma',[['','Colégio todo']].concat(turmas.map(function(n){ return [n,n]; })),rkgTur)+(x?cx('mat','Matéria',[['','Todas']].concat(mats.map(function(n){ return [n,n]; })),rkgMat)+cx('prof','Professor',[['','Todos']].concat(profs.map(function(q){ return [q.id,q.nome+((q.materias||[]).length?' · '+q.materias.join(', '):'')]; })),rkgProf):'')+'</div>'+(extra||''); }
@@ -11671,6 +11672,7 @@ if ('serviceWorker' in navigator) {
   function rkpPesoMudou(m,k,v){ var c=rkp[m.escola.id]; if(!c||!c.d) return; var o=rkpPesos(c.d); o[k]=v; c.d.cfg=o; desenhar();
     rpc('ranking_prof_cfg_salvar',{p_escola:m.escola.id,p_cfg:o}).then(function(){ aviso('Critérios salvos para a escola'); },function(e){ aviso('Não salvou: '+novErro(e)); }); }
   function rkpHTML(m){
+    rkpVer=rkVerCerta(m,'Ranking de professores','prof',rkpVer);
     var c=rkp[m.escola.id]; if(!c){ rkpCarrega(m); c=rkp[m.escola.id]; }
     var h='<div class="esccard rkg rkp">';
     if(c.carregando) return h+'<div class="escdim">Carregando…</div></div>';
@@ -11692,7 +11694,7 @@ if ('serviceWorker' in navigator) {
       +RKPR.map(function(x){ return '<tr><td><b>'+x[1]+'</b><br><span class="escdim" style="font-size:.8rem">'+E(x[2])+'</span></td><td><select data-rkpk="'+x[0]+'" aria-label="Peso de '+E(x[1])+'" style="width:auto;min-width:8em;margin:0">'+opts([['0','não conta']].concat([0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(function(v){ return [String(v),'peso '+rkgVir(v)]; })),String(w[x[0]]))+'</select></td><td class="nw">'+(w[x[0]]?nf(100*w[x[0]]/somaW)+'%':'–')+'</td></tr>'; }).join('')
       +'</tbody></table></div><p class="escdim" style="font-size:.8rem;margin:6px 0">Critério sem nenhum registro do professor fica de fora da conta dele (não vale zero).</p>';
     h+='<div class="rkcb" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0">'+RKPR.map(function(x){ return [x[0],x[1],x[2]]; })
-      .concat([['','Pontuação geral','Todos os critérios juntos, com os pesos escolhidos, de 0 a 1000.']]).sort(function(p,q){ return az(p[1],q[1]); })
+      .concat([['','Pontuação geral','Todos os critérios juntos, com os pesos escolhidos, de 0 a 1000.']]).filter(function(x){ return rkFoto||(rkrDe&&x[0]===rkpVer)||rkMarcado(m,'Ranking de professores','prof',x[0]); }).sort(function(p,q){ return az(p[1],q[1]); })
       .map(function(x){ return '<button type="button" class="'+(rkpVer===x[0]?'escbtn':'escbtn2')+'" data-ea="rkpver" data-v="'+x[0]+'" aria-pressed="'+(rkpVer===x[0])+'" title="'+E(x[2])+'" style="width:100%;margin:0">'+x[1]+'</button>'; }).join('')+'</div>';
     var A={}; (d.linhas||[]).forEach(function(l){ if(rkpPer&&String(l[1])!==rkpPer) return; var a=A[l[0]]||(A[l[0]]={}), o=a[l[2]]||(a[l[2]]={s:0,n:0}); o.s+=+l[3]; o.n+=+l[4]; });
     var profs=(d.professores||[]).filter(function(p){ return (!rkpTur||(p.turmas||[]).indexOf(rkpTur)>=0)&&(!rkpMat||(p.materias||[]).indexOf(rkpMat)>=0); });
@@ -11825,14 +11827,14 @@ if ('serviceWorker' in navigator) {
   function rkLfoto(m,g,n){ var x=(RKIR[g]||{})[n]; if(!x||x[0]==='k') return null;
     var ant=[rkgVer,rkgPer,rkgTur,rkgMat,rkgProf,rkpVer,rkpPer,rkpTur,rkpMat,rkpAbre,rktVer,rktPer,rktMat,rkxVer,rkxPer,rkgPdfL,rkgSub,rkrDe];
     rkgVer=rkgPer=rkgTur=rkgMat=rkgProf=rkpVer=rkpPer=rkpTur=rkpMat=rktVer=rktPer=rktMat=rkxVer=rkxPer=''; rkpAbre=false;
-    var d=document.createElement('div');
+    var d=document.createElement('div'); rkFoto=true;
     try{
       if(x[0]==='class'){ rkgVer=x[1]; d.innerHTML=rkgHTML(m,'class'); }
       else if(x[0]==='prof'){ rkpVer=x[1]; d.innerHTML=rkpHTML(m); }
       else if(x[0]==='turmas'){ rktVer=x[1]; d.innerHTML=rktHTML(m); }
       else { rkxVer=x[1]; d.innerHTML=rkxHTML(m); }
     } finally {
-      rkgVer=ant[0]; rkgPer=ant[1]; rkgTur=ant[2]; rkgMat=ant[3]; rkgProf=ant[4]; rkpVer=ant[5]; rkpPer=ant[6]; rkpTur=ant[7]; rkpMat=ant[8]; rkpAbre=ant[9]; rktVer=ant[10]; rktPer=ant[11]; rktMat=ant[12]; rkxVer=ant[13]; rkxPer=ant[14]; rkgPdfL=ant[15]; rkgSub=ant[16]; rkrDe=ant[17];
+      rkgVer=ant[0]; rkgPer=ant[1]; rkgTur=ant[2]; rkgMat=ant[3]; rkgProf=ant[4]; rkpVer=ant[5]; rkpPer=ant[6]; rkpTur=ant[7]; rkpMat=ant[8]; rkpAbre=ant[9]; rktVer=ant[10]; rktPer=ant[11]; rktMat=ant[12]; rkxVer=ant[13]; rkxPer=ant[14]; rkgPdfL=ant[15]; rkgSub=ant[16]; rkrDe=ant[17]; rkFoto=false;
     }
     var tabs=d.querySelectorAll('table:not(.rkpesos)'); if(!tabs.length) return {cab:[],linhas:[]};
     function txt(c){ return c.textContent.replace(/[↕▲▼↑↓]/g,'').replace(/[🥇🥈🥉]\s*/gu,'').replace(/\s+/g,' ').trim(); }
@@ -12203,6 +12205,16 @@ if ('serviceWorker' in navigator) {
       sg.l.forEach(function(r){ if(!r.linhas.length) return; if(l.length) l.push([]); l.push([nome+': '+r.n]); l.push(r.cab); r.linhas.slice(0,so?r.linhas.length:10).forEach(function(x){ l.push(x); }); }); });
     if(at.l&&at.l.length) l=l.concat([[],['Alunos que precisam de atenção'],['Aluno','Turma','Matérias abaixo de '+RKAT_MIN,'Outros sinais']],at.l.map(function(a){ return [a.nome,a.turma,a.baixas.map(function(b){ return b.nome+' '+nf(b.media); }).join('; '),a.sinais.join('; ')]; }));
     window.bdTabelaPdf('Ranking Geral'+(um?' · '+um:''),l,'Ano todo · '+(so?'lista completa':'10 primeiros de cada ranking')+' · uso da coordenação'); }
+  // 08/12/2026: Ranking Alunos e Professores mostram só os botões marcados no Relatório de Ranking (para alguém: alunos, pais ou professores)
+  var rkFoto=false;
+  function rkMarcado(m,g,aba,v){ var c=rkL[m.escola.id]; if(!c||!c.d) return !!(c&&c.erro); var R=RKIR[g]||{};
+    for(var n in R){ if(R[n][0]===aba&&R[n][1]===v){ var a=c.d[rkLchave(g,n)]; return !!(a&&(a.aluno||a.pais||a.prof)); } } return false; }
+  function rkVerLista(aba){ return aba==='class'?RKC.map(function(c){ return ['c:'+c[0],c[1]]; }).concat([['','Pontuação geral']]):RKPR.map(function(x){ return [x[0],x[1]]; }).concat([['','Pontuação geral']]); }
+  function rkVerCerta(m,g,aba,atualV){ if(rkFoto||rkrDe||rkMarcado(m,g,aba,atualV)) return atualV;
+    var l=rkVerLista(aba).filter(function(x){ return rkMarcado(m,g,aba,x[0]); }).sort(function(p,q){ return p[1].localeCompare(q[1],'pt',{sensitivity:'base'}); });
+    return l.some(function(x){ return x[0]===''; })?'':l.length?l[0][0]:atualV; }
+  function rkNada(m,g,aba){ var c=rkL[m.escola.id]; if(rkrDe) return ''; if(!c||c.carregando) return '<p class="escdim">Carregando…</p>'; if(c.erro||rkVerLista(aba).some(function(x){ return rkMarcado(m,g,aba,x[0]); })) return '';
+    return '<div class="esccard"><p style="margin:0 0 8px">Nenhum ranking desta tela está marcado no <b>Relatório de Ranking</b>. Marque com X quem vê, e o botão aparece aqui.</p><button type="button" class="escbtn" data-ea="rkaba" data-v="rel" title="Abrir o relatório para marcar quem vê cada ranking" style="margin:0">📄 Abrir o Relatório de Ranking</button></div>'; }
   function rkBotoesHTML(){ return '<div class="coordgr"><div class="escturcol"><h4>🏆 Ranking</h4>'+RKABAS.map(function(x){ return '<button type="button" class="escturbt" data-ea="rkaba" data-v="'+x[0]+'" title="'+x[2]+'">'+x[1]+'</button>'; }).join('')+'</div></div>'; }
   var rkCri='';
   var RKCRI=[['pesos','⚙️ Critérios e pesos','O que conta na pontuação e quanto pesa. Toque de novo para fechar.']];
@@ -12213,9 +12225,9 @@ if ('serviceWorker' in navigator) {
     if(!rkL[m.escola.id]) rkLcarrega(m);
     if(!rkAba) return rkBotoesHTML();
     var volta=coordPag?'':'<div class="escacts"><button type="button" class="escbtn2" data-ea="sair" data-coord="1">'+(rkrDe&&rkAba!=='rel'?'← Voltar ao Relatório':'← Voltar ao Ranking')+'</button></div>';
-    if(rkAba==='class') return volta+'<h3 style="margin:4px 0 8px">📋 Ranking Alunos</h3>'+rkgHTML(m,'class',rkCriHTML(m,d));
+    if(rkAba==='class') return volta+'<h3 style="margin:4px 0 8px">📋 Ranking Alunos</h3>'+(rkNada(m,'Ranking de alunos','class')||rkgHTML(m,'class',rkCriHTML(m,d)));
     if(rkAba==='geral') return volta+'<h3 style="margin:4px 0 8px">📊 Ranking Geral</h3>'+rkGerHTML(m);
-    if(rkAba==='prof') return volta+'<h3 style="margin:4px 0 8px">🧑‍🏫 Ranking Professores</h3>'+rkpHTML(m);
+    if(rkAba==='prof') return volta+'<h3 style="margin:4px 0 8px">🧑‍🏫 Ranking Professores</h3>'+(rkNada(m,'Ranking de professores','prof')||rkpHTML(m));
     if(rkAba==='turmas') return volta+'<h3 style="margin:4px 0 8px">🏫 Ranking Turmas</h3>'+rktHTML(m);
     if(rkAba==='rel') return volta+'<h3 style="margin:4px 0 8px">📄 Relatório de Ranking</h3>'+rkAtHTML(m)+rkrHTML(m,d);
     if(rkAba==='mais') return volta+'<h3 style="margin:4px 0 8px">🏆 Ranking</h3>'+rkxHTML(m);
@@ -14565,6 +14577,8 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     function texto(el){ var d=el.getAttribute('data-bal'); if(d) return d;
       var t=el.getAttribute('title'); if(t){ if(!el.getAttribute('aria-label')&&!String(el.textContent).trim()) el.setAttribute('aria-label',t); el.setAttribute('data-bal',t); el.removeAttribute('title'); return t; }
       var ea=el.getAttribute('data-ea'); if(ea&&TB[ea]) return TB[ea];
+      var EA={aulaentrar:'Entra na sala da aula on-line.',autver:'Abre a autorização e as respostas das famílias.',avisoesc:'Abre este aviso.',avpabrir:'Abre a avaliação deste professor.',avpcnovo:'Começa um novo ciclo de avaliação dos professores.',chat:'Abre a conversa deste grupo.',ctper:'Mostra os registros deste intervalo.',dstimg:'Anexa um cartaz ou uma foto ao destaque.',dstsalvar:'Publica o destaque no mural.',gababrir:'Abre a prova e as folhas corrigidas.',gintelao:'Mostra a gincana no telão.',mat:'Abre este material ou tarefa.',planover:'Abre o plano de ensino.',pqnova:'Cria uma pesquisa para os alunos responderem.',red:'Abre a redação.',relabrir:'Abre o relato.',tog:'Toque para abrir ou fechar.',vertudo:'Mostra todos os quadros da coordenação.'};
+      if(ea&&EA[ea]&&!el.getAttribute('title')) return EA[ea];
       if(el.hasAttribute('data-bim')) return 'Abre as notas do '+el.getAttribute('data-bim')+'.';
       if(ea==='avmat') return 'Mostra as avaliações e as notas de '+el.getAttribute('data-m')+'.';
       if(ea==='comp') return 'Mostra como a nota deste aluno foi formada.';
