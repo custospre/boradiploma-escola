@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v400', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v401', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11616,7 +11616,9 @@ if ('serviceWorker' in navigator) {
     return rkOrdNum(s); }
   function rkOrdCmp(x,y,dir){ if(x===null) return y===null?0:1; if(y===null) return -1; return dir*(typeof x==='string'?String(x).localeCompare(String(y),'pt',{numeric:true,sensitivity:'base'}):x-y); }
   function rkOrdChave(tb){ if(tb.closest('.escnott')) return 'nt|'+tb.rows[0].cells[0].textContent.trim(); if(tb.closest('.rklib')) return 'lib|'+tb.rows[0].textContent.trim(); if(tb.closest('.rkordx')) return 'ordx'; if(tb.closest('.qh')){ var q=tb.closest('details[data-tk]'); return 'qh|'+(q?q.getAttribute('data-tk'):''); } if(tb.closest('.rkrel')) return 'rel|'+tb.rows[0].cells[0].textContent.trim(); var det=tb.closest('details[data-tk^="rkc_"]'); return rkAba+'|'+(rkAba==='class'?rkgVer:rkAba==='prof'?rkpVer:rkAba==='turmas'?rktVer:rkAba==='mais'?rkxVer:'')+'|'+(det?det.getAttribute('data-tk'):''); }
-  function rkOrdTabelas(){ var G={}; if(box) [].forEach.call(box.querySelectorAll('.rkg table, .rkm table, .rklib table, .qh table, .escnott table, .rkordx table'),function(tb){ if(/rkpesos|rkdados/.test(tb.className)) return; var k=rkOrdChave(tb); (G[k]||(G[k]=[])).push(tb); }); return G; }
+  function rkOrdTabelas(){ var G={}; if(box) [].forEach.call(box.querySelectorAll('.rkg table, .rkm table, .rklib table, .qh table, .escnott table, .rkordx table'),function(tb){ if(/rkpesos|rkdados/.test(tb.className)) return;
+    var det=tb.closest('details'), sm=det&&det.querySelector('summary b'), b=rkOrdChave(tb)+'§'+(tb.rows[0]?tb.rows[0].textContent.replace(/\s+/g,' ').trim():'')+'§'+(det?det.getAttribute('data-tk')||(sm?sm.textContent:''):''), n=0, k;
+    while(G[k=b+'§'+n]) n++; tb.__rkk=k; G[k]=[tb]; }); return G; }
   function rkCelTxt(c){ if(!c) return ''; var q=c.querySelector('select'); if(q) return (q.options[q.selectedIndex]||{}).text||''; var i=c.querySelector('input'); return i&&i.type!=='checkbox'?i.value:c.textContent; }
   function rkOrdAplica(k,tabs){ var o=rkOrd[k]; if(!o) return;
     var partes=tabs.map(function(tb){ return tb.tBodies[0]; }), qtd=partes.map(function(b){ return b.rows.length; }), linhas=[];
@@ -11633,11 +11635,11 @@ if ('serviceWorker' in navigator) {
         th.insertAdjacentHTML('beforeend','<button type="button" class="rkseta" data-ea="rkord" title="Mudar a ordem por esta coluna" aria-label="Mudar a ordem: '+E(th.textContent.trim())+'"></button>'); }); });
       rkOrdAplica(k,G[k]); }); }
   function rkOrdToca(b){ var th=b.closest('th'), tb=b.closest('table'); if(!th||!tb) return;
-    var k=rkOrdChave(tb), col=th.cellIndex, nome=th.textContent.trim().replace(/^[^\p{L}\d]+/u,''), a=rkOrd[k];
+    var G=rkOrdTabelas(), k=tb.__rkk||rkOrdChave(tb), col=th.cellIndex, nome=th.textContent.trim().replace(/^[^\p{L}\d]+/u,''), a=rkOrd[k];
     var primeiro=/^(Posição|Aluno|Turma|Na turma|No colégio|Destaque|Professor|Matéria|Prova)$|^(Ranking de |Famílias e |O que não |Como se mede|Já no app|Quem vê)/.test(nome)?1:-1;
     rkOrd[k]={col:col,nome:nome,dir:a&&a.col===col?-a.dir:primeiro};
-    rkOrdAplica(k,rkOrdTabelas()[k]||[tb]); }
-  function rkOrdPdf(l){ var o=rkOrd['class|'+rkgVer+'|']; if(!o||!l.length) return l;
+    rkOrdAplica(k,G[k]||[tb]); }
+  function rkOrdPdf(l){ var kp=Object.keys(rkOrd).filter(function(k){ return k.indexOf('class|'+rkgVer+'|§')===0; })[0], o=kp&&rkOrd[kp]; if(!o||!l.length) return l;
     return [l[0]].concat(l.slice(1).sort(function(a,b){ return rkOrdCmp(rkOrdVal(a[o.col],o.nome),rkOrdVal(b[o.col],o.nome),o.dir); })); }
   function rkgPorCritHTML(d,filtro,linhaF,so){
     var w=rkgPesos(d), somaW=RKC.reduce(function(s,c){ return s+w[c[0]]; },0), um={}; RKC.forEach(function(c){ um[c[0]]=1; });
