@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v402', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v403', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8465,7 +8465,7 @@ if ('serviceWorker' in navigator) {
     var d=avAb.d, el=box.querySelector('#avCorpo'); if(!el) return;
     var ta=box.querySelector('#avTxt'), rasc=ta?ta.value:'';
     box.querySelector('#avQuando').textContent=(d.autor||'Escola')+' · '+dataHora(d.em);
-    var h='<div class="esccard escavtxt"><h3>'+E(d.titulo)+'</h3><div class="esctxt">'+linkify(d.texto)+'</div></div>';
+    var h='<div class="esccard escavtxt"><h3>'+E(d.titulo)+'</h3><div class="esctxt">'+rkAvCorpo(d)+'</div></div>';
     var meu=dados.filter(function(y){ return y.membro_id===avAb.m; })[0];
     if(meu&&meu.papel==='professor'&&d.titulo==='Alunos que precisam de atenção'&&rkAluLista(d.texto).length) h+='<button type="button" class="escbtn" data-ea="rkalu" title="Manda de uma vez um recado individual a cada aluno desta lista." style="margin:0 0 12px">'+(rkAluFeito[avAb.id]?'✔ Recado enviado · mandar de novo':'📨 Mandar recado a estes alunos')+'</button>';
     if(d.permite_resposta||d.conversa.length){
@@ -8473,7 +8473,7 @@ if ('serviceWorker' in navigator) {
         +'<div class="escmsgs escavconv">'+(d.conversa.length?d.conversa.map(function(r){ return balao(r,!r.da_escola); }).join(''):'<div class="escvazio">Nenhuma resposta ainda.</div>')+'</div>';
       if(d.permite_resposta) h+='<div class="escenvio"><textarea id="avTxt" rows="2" maxlength="2000" placeholder="Responder à escola" spellcheck="true" lang="pt-BR" autocapitalize="sentences"></textarea><button type="button" class="escbtn" data-ea="avenviar">Enviar</button></div>';
     }
-    el.innerHTML=h;
+    el.innerHTML=h; rkOrdArma();
     var t2=box.querySelector('#avTxt'); if(t2&&rasc) t2.value=rasc;
     var cv=box.querySelector('.escavconv'); if(cv) cv.scrollTop=cv.scrollHeight;
   }
@@ -8506,7 +8506,7 @@ if ('serviceWorker' in navigator) {
     var d=avAb.d, el=box.querySelector('#avCorpo'); if(!el) return;
     var ps=d.pessoas||[], lidos=ps.filter(function(p){ return p.lido_em; }).length;
     box.querySelector('#avQuando').textContent=dataHora(d.em);
-    var h='<div class="esccard escavtxt"><h3>'+E(d.titulo)+'</h3><div class="esctxt">'+linkify(d.texto)+'</div>'
+    var h='<div class="esccard escavtxt"><h3>'+E(d.titulo)+'</h3><div class="esctxt">'+rkAvCorpo(d)+'</div>'
       +'<p class="escdim" style="margin-top:8px">Recebido por <b>'+ps.length+'</b> · lido por <b>'+lidos+'</b>'+(d.permite_resposta?'':' · sem respostas')+'</p>'
       +'<button type="button" class="escbtn2" data-ea="avapagar" style="margin-top:6px">🗑 Apagar aviso</button></div>';
     h+='<h2 class="esch2">👥 Quem recebeu</h2>';
@@ -8517,7 +8517,7 @@ if ('serviceWorker' in navigator) {
       return '<div class="escpes escavp"><div class="escpn">'+ICO[p.papel]+' '+E(p.nome)+(info?' <span class="escdim">· '+E(info)+'</span>':'')+'</div><div class="escpa">'+st
         +(d.permite_resposta?'<button type="button" class="escib" title="Responder" data-ea="avresp" data-id="'+p.membro_id+'">↩</button>':'')+'</div>'+cv+'</div>';
     }).join('');
-    el.innerHTML=h;
+    el.innerHTML=h; rkOrdArma();
   }
   function responderPessoa(mid){
     var p=(avAb&&avAb.d&&avAb.d.pessoas||[]).filter(function(x){ return x.membro_id===mid; })[0]; if(!p) return;
@@ -11972,7 +11972,7 @@ if ('serviceWorker' in navigator) {
       o.alunos.push({nome:x.nome,turma:x.turma,notas:minhas.map(function(b){ return b.nome+' '+nf(b.media); }),sinais:x.sinais}); }); });
     return Object.keys(P).map(function(k){ var o=P[k]; o.alunos.sort(function(a,b){ return rkAZ(a.turma,b.turma)||rkAZ(a.nome,b.nome); }); return o; }).sort(function(a,b){ return rkAZ(a.nome,b.nome); }); }
   function rkAtLinha(a){ return a.nome+' ('+a.turma+'): '+a.notas.join(', '); }
-  function rkAtTexto(p){ return 'Olá, '+primeiro(p.nome)+'! Estes alunos precisam de mais atenção na sua matéria (média do ano abaixo de '+RKAT_MIN+'):\n\n'
+  function rkAtTexto(p){ var w=String(p.nome||'').trim().split(/\s+/); return 'Olá, '+w.slice(0,/^Prof/i.test(w[0])?2:1).join(' ')+'! Estes alunos precisam de mais atenção na sua matéria (média do ano abaixo de '+RKAT_MIN+'):\n\n'
     +p.alunos.map(function(a){ return '• '+rkAtLinha(a)+(a.sinais.length?' · '+a.sinais.filter(function(s){ return !/evasão/.test(s); }).join(', '):'').replace(/ · $/,''); }).join('\n')
     +'\n\nO que podemos fazer por eles? Responda por aqui.'; }
   function rkAtDados(m){ var k=m.escola.id, a=rkAt[k], b=rkg[k], c=rkgMD[k];
@@ -12006,6 +12006,14 @@ if ('serviceWorker' in navigator) {
     b.disabled=true; var ok=0, falhas=[];
     l.reduce(function(fila,p){ return fila.then(function(){ return rpc('aviso_professor_um',{p_escola:m.escola.id,p_prof:p.id,p_titulo:'Alunos que precisam de atenção',p_texto:rkAtTexto(p)}).then(function(){ rkAtEnv[p.id]=true; ok++; },function(e){ falhas.push(p.nome+': '+novErro(e)); }); }); },Promise.resolve())
       .then(function(){ b.disabled=false; aviso('Recado enviado a '+ok+(ok===1?' professor':' professores')+(falhas.length?'. Não enviou: '+falhas.join('; '):'')); desenhar(); }); }
+  // o recado de atenção aparece em tabela: uma linha por aluno e matéria
+  function rkAvCorpo(d){ if(d.titulo!=='Alunos que precisam de atenção') return linkify(d.texto);
+    var antes=[], depois=[], l=[];
+    String(d.texto||'').split('\n').forEach(function(t){ var r=t.match(/^•\s*(.+?)\s*\(([^)]+)\):\s*(.+)$/); if(!r){ (l.length?depois:antes).push(t); return; }
+      var p=r[3].split(' · '); p[0].split(/,\s+/).forEach(function(x){ var n=x.match(/^(.*?)\s+(\d+(?:,\d+)?)$/); l.push([r[1],r[2],n?n[1]:x,n?n[2]:'',p.slice(1).join(' · ')]); }); });
+    if(!l.length) return linkify(d.texto);
+    var col=l.some(function(x){ return x[4]; })?5:4;
+    return linkify(antes.join('\n').trim())+'<div class="rkordx">'+tbHTML(d.titulo,['Aluno','Turma','Matéria','Média','Outros sinais'].slice(0,col),l.map(function(x){ return x.slice(0,col).map(E); }))+'</div>'+linkify(depois.join('\n').trim()); }
   // ---------- professor: dentro do recado da coordenação, falar com todos os alunos citados ----------
   var rkAluFeito={};
   function rkAluLista(texto){ return String(texto||'').split('\n').map(function(l){ var r=l.match(/^•\s*(.+?)\s*\(([^)]+)\):\s*(.+)$/); if(!r) return null;
@@ -12013,7 +12021,7 @@ if ('serviceWorker' in navigator) {
   function rkAluJanela(){ var a=avAb; if(!a||!a.d) return; var eu=dados.filter(function(y){ return y.membro_id===a.m; })[0], l=rkAluLista(a.d.texto); if(!eu||!l.length) return;
     var d=janela('📨 Recado aos alunos',
       '<p class="escdim" style="margin:0 0 8px">Cada aluno recebe só o próprio recado, com o nome dele. Os outros não aparecem. Desmarque quem não deve receber.</p>'
-      +l.map(function(x,i){ return '<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-alu="'+i+'" checked style="width:auto;margin:0"><span><b>'+E(x.nome)+'</b> <span class="escdim">· '+E(x.turma)+' · '+E(x.materia)+'</span></span></label>'; }).join('')
+      +tbHTML('Recado aos alunos',['','Aluno','Turma','Matéria'],l.map(function(x,i){ return ['<input type="checkbox" data-alu="'+i+'" checked aria-label="Enviar a '+E(x.nome)+'" style="width:auto;margin:0">','<b>'+E(x.nome)+'</b>',E(x.turma),E(x.materia)]; }),true)
       +campo('Recado <small>({nome} e {materia} são trocados para cada aluno)</small>','<textarea id="rkAluTx" rows="5" maxlength="2000" spellcheck="true" lang="pt-BR">Olá, {nome}! Quero te ajudar em {materia}. Vamos combinar um reforço? Me procure na próxima aula.</textarea>'),
       '<button type="button" class="escbtn" data-ok>📨 Enviar aos marcados</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     d.querySelector('[data-x]').addEventListener('click',fechar);
