@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v379', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v380', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9772,6 +9772,7 @@ if ('serviceWorker' in navigator) {
   // 06/12/2026: matérias do professor (cadastro separado por vírgula); quem também é da coordenação nesta escola escolhe qualquer matéria
   function matsDe(m){ return String((m&&m.materia)||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
   function soProf(m){ return !!(m&&m.papel==='professor'&&matsDe(m).length); }   // 06/12: no Acesso Professor só aparecem as matérias do próprio professor (a coordenação vê todas)
+  function matEscolhe(m){ return !!(m&&m.papel==='professor'&&matsDe(m).length>1); }
   function campoMateria(id,a,d,m){ var mats=matsDe(m);
     if(a.prof&&mats.length===1) return '<input id="'+id+'" value="'+E(mats[0])+'" readonly>';
     if(a.prof&&mats.length>1) return '<select id="'+id+'" data-ordem="fixa">'+(a.materia?'':'<option value="" selected>— Escolha a matéria —</option>')+mats.map(function(x){ return '<option'+(x===a.materia?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'</select>';
@@ -10931,7 +10932,7 @@ if ('serviceWorker' in navigator) {
     var sala='https://meet.jit.si/BoraDiploma-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8);
     var d=janela('🎥 Marcar aula on-line',campo('Turma','<select id="aoT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tid)+'</select>')
       +campo('Título','<input id="aoTit" maxlength="120" value="Aula de recuperação" autocomplete="off">')
-      +campo('Matéria','<input id="aoMat" maxlength="60" value="'+E(m.materia||'')+'" placeholder="Ex.: Matemática" autocomplete="off">')
+      +campo('Matéria',matEscolhe(m)?campoMateria('aoMat',{prof:true,materia:matPre(m)},null,m):'<input id="aoMat" maxlength="60" value="'+E(m.materia||'')+'" placeholder="Ex.: Matemática" autocomplete="off">')
       +'<div class="escnotf">'+campo('Dia','<input id="aoDia" type="date" min="'+hojeISO()+'" value="'+hojeISO()+'">')+campo('Hora','<input id="aoHora" type="time" value="19:00">')+campo('Duração','<select id="aoMin">'+opts([['30','30 min'],['50','50 min'],['60','1 hora'],['90','1h30'],['120','2 horas']],'50')+'</select>')+'</div>'
       +campo('Link da videochamada <small>(já vem uma sala gratuita do Jitsi; pode trocar por um link do Google Meet)</small>','<input id="aoLink" value="'+E(sala)+'" autocomplete="off">')
       +'<div class="escf"><span>Quem participa</span><label class="escchk"><input type="radio" name="aoQ" value="t" checked> Turma toda</label><label class="escchk"><input type="radio" name="aoQ" value="a"> Só alguns alunos</label><div id="aoAl" class="escchecks" hidden></div></div>'
@@ -10946,6 +10947,7 @@ if ('serviceWorker' in navigator) {
     ligar(d,function(){ function v(s){ return d.querySelector(s).value; }
       var ini=new Date(v('#aoDia')+'T'+(v('#aoHora')||'19:00')+':00'), al=[].map.call(d.querySelectorAll('#aoAl input:checked'),function(c){ return c.value; });
       if(d.querySelector('input[name="aoQ"]:checked').value==='a'&&!al.length) return Promise.reject(new Error('Marque os alunos.'));
+      if(matEscolhe(m)&&!v('#aoMat')) return Promise.reject(new Error('Escolha a matéria.'));
       return rpc('aula_online_criar',{p_escola:m.escola.id,p_turma:v('#aoT'),p_materia:v('#aoMat'),p_titulo:v('#aoTit'),p_inicio:ini.toISOString(),p_minutos:+v('#aoMin'),p_link:v('#aoLink').trim(),p_alunos:al.length?al:null})
         .then(function(){ setTimeout(function(){ aviso('Aula marcada · alunos e pais avisados'); },600); },function(e){ throw new Error(novErro(e)); }); });
   }
@@ -10999,12 +11001,13 @@ if ('serviceWorker' in navigator) {
       return; }
     var d=janela(p?'📋 Plano de ensino semanal':'＋ Plano de ensino semanal',(p&&p.coment_coord?'<div class="esccard escaviso"><b>💬 Coordenação:</b> '+E(p.coment_coord)+'</div>':'')
       +'<div class="escnotf">'+campo('Turma','<select id="plT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),p?p.turma_id:(tur[0]&&tur[0].id))+'</select>')
-      +campo('Matéria','<input id="plMat" maxlength="60" value="'+E(p?p.materia:(m.materia||''))+'"'+(p||m.papel==='professor'&&m.materia?' readonly':'')+'>')+campo('Semana de','<input id="plSem" type="date" value="'+E(p?p.semana:segunda())+'">')+'</div>'
+      +campo('Matéria',!p&&matEscolhe(m)?campoMateria('plMat',{prof:true,materia:matPre(m)},null,m):'<input id="plMat" maxlength="60" value="'+E(p?p.materia:(m.materia||''))+'"'+(p||m.papel==='professor'&&m.materia?' readonly':'')+'>')+campo('Semana de','<input id="plSem" type="date" value="'+E(p?p.semana:segunda())+'">')+'</div>'
       +PLC.map(function(c){ return campo(c[1]+' <small>'+c[2]+'</small>','<textarea id="pl_'+c[0]+'" rows="'+(c[0]==='habilidades'?2:3)+'">'+E(p&&p[c[0]]||'')+'</textarea>'); }).join('')
       +(p?campo('📊 % do plano cumprido na semana <small>(marque no fim da semana; a coordenação acompanha o avanço)</small>','<input id="plPct" type="number" min="0" max="100" step="5" value="'+(p.cumprido!=null?p.cumprido:'')+'" placeholder="Ex.: 80">'):''),
       '<button type="button" class="escbtn" data-ok>💾 Salvar plano</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     d.querySelector('.escmbox').classList.add('escmlarga');
     ligar(d,function(){ var o={}; PLC.forEach(function(c){ o[c[0]]=d.querySelector('#pl_'+c[0]).value.trim(); });
+      if(!d.querySelector('#plMat').value.trim()) return Promise.reject(new Error('Escolha a matéria.'));
       if(!o.conteudos) return Promise.reject(new Error('Escreva os conteúdos da semana.'));
       return rpc('plano_salvar',{p_turma:d.querySelector('#plT').value,p_materia:d.querySelector('#plMat').value,p_semana:d.querySelector('#plSem').value,p:o}).then(function(){ var pc=d.querySelector('#plPct'); planosEsc={}; rcLimpa(); if(p&&pc&&pc.value!==''&&+pc.value!==p.cumprido) return rpc('plano_cumprido',{p_plano:p.id,p_pct:Math.max(0,Math.min(100,Math.round(+pc.value)))}); },function(e){ throw new Error(novErro(e)); }); });
   }
@@ -11281,7 +11284,7 @@ if ('serviceWorker' in navigator) {
       var nt=prompt('Nota de '+y.nome+' (0 a 10). Deixe vazio para só comentar:',y.nota!=null?nf(y.nota):''); if(nt===null) return true;
       var cm=prompt('Comentário para o aluno (opcional):',y.comentario||''); if(cm===null) return true;
       var x0=novAb.x; rpc('tarefa_avaliar',{p_material:x0.id,p_aluno:id,p_nota:nt.trim()===''?null:+nt.replace(',','.'),p_comentario:cm}).then(function(){ aviso('Salvo · o aluno foi avisado'); abrirEntregas(x0); },function(e){ aviso(novErro(e)); }); return true; }
-    if(a==='diario'){ var tt=turma(b.getAttribute('data-t'))||(m.turmas||[]).filter(function(x){ return x.id===b.getAttribute('data-t'); })[0]; abrirDiario(b.getAttribute('data-t'),tt?tt.nome:'',m.papel==='professor'?(matPre(m)||m.materia||''):''); return true; }
+    if(a==='diario'){ var tt=turma(b.getAttribute('data-t'))||(m.turmas||[]).filter(function(x){ return x.id===b.getAttribute('data-t'); })[0]; abrirDiario(b.getAttribute('data-t'),tt?tt.nome:'',m.papel==='professor'?(matPre(m)||(matEscolhe(m)?'':m.materia||'')):''); return true; }
     if(a==='diedit'&&novAb&&novAb.tipo==='diario'){ novAb.ed=+b.getAttribute('data-i'); desenharDiario(); return true; }
     if(a==='subabrir'){ var it0=substLista(m)[+b.getAttribute('data-i')]; if(it0) abrirSubst(it0); return true; }
     if(a==='subnovo'&&novAb&&novAb.tipo==='subst'){ novAb.f=null; novAb.edAula=false; desenharSubst(); return true; }
@@ -11444,12 +11447,14 @@ if ('serviceWorker' in navigator) {
     rpc('ranking_materias',{p_escola:k}).then(function(d){ rkgMD[k]={d:d&&d.linhas?d:{linhas:[],profs:[]}}; },function(e){ rkgMD[k]={erro:/ranking_materias|does not exist|Could not find/i.test((e&&e.message)||'')?'A escolha por matéria e professor ainda não foi ativada no servidor (falta rodar o SQL ranking_materias.sql).':novErro(e)}; })
       .then(function(){ if(!ocupado()) desenhar(); }); }
   function rkgChave(x){ return String(x||'').trim().toLocaleLowerCase('pt'); }
+  // 08/12/2026: registro com duas matérias juntas conta em cada uma delas
+  function rkgPartes(x){ return String(x||'').split(',').map(function(p){ return p.trim(); }).filter(Boolean); }
   function rkgFiltra(d,x){ // devolve os dados só da matéria e do professor escolhidos
     if(!rkgMat&&!rkgProf) return d;
     var pf=rkgProf?(x.profs||[]).filter(function(p){ return p.id===rkgProf; })[0]:null, dele={}, tur={}, al={};
     if(pf){ (pf.materias||[]).forEach(function(n){ dele[rkgChave(n)]=true; }); (pf.turmas||[]).forEach(function(n){ tur[n]=true; }); }
     var alunos=(d.alunos||[]).filter(function(a){ if(pf&&!tur[a.turma]) return false; al[a.id]=true; return true; });
-    return {alunos:alunos,cfg:d.cfg,periodos:d.periodos,linhas:(x.linhas||[]).filter(function(l){ var k=rkgChave(l[5]); return al[l[0]]&&(!rkgMat||k===rkgChave(rkgMat))&&(!pf||dele[k]); })};
+    return {alunos:alunos,cfg:d.cfg,periodos:d.periodos,linhas:(x.linhas||[]).filter(function(l){ var ks=rkgPartes(l[5]).map(rkgChave); return al[l[0]]&&(!rkgMat||ks.indexOf(rkgChave(rkgMat))>=0)&&(!pf||ks.some(function(k){ return dele[k]; })); })};
   }
   function rkgNomeProf(m){ var x=(rkgMD[m.escola.id]||{}).d, p=x&&(x.profs||[]).filter(function(q){ return q.id===rkgProf; })[0]; return p?p.nome:''; }
   function rkgHTML(m,modo,extra){
@@ -11471,7 +11476,7 @@ if ('serviceWorker' in navigator) {
     rkgPdfL=null;
     var cm=rkgMD[m.escola.id]; if(!cm){ rkgMatCarrega(m); cm=rkgMD[m.escola.id]; }
     var x=cm.d, mats=[], vistas={};
-    if(x){ (x.linhas||[]).forEach(function(l){ var k=rkgChave(l[5]); if(k&&!vistas[k]){ vistas[k]=true; mats.push(String(l[5]).trim()); } });
+    if(x){ (x.linhas||[]).forEach(function(l){ rkgPartes(l[5]).forEach(function(n){ var k=rkgChave(n); if(!vistas[k]){ vistas[k]=true; mats.push(n); } }); });
       mats.sort(function(p,q){ return p.localeCompare(q,'pt',{sensitivity:'base'}); });
       if(rkgMat&&!vistas[rkgChave(rkgMat)]) rkgMat='';
       if(rkgProf&&!(x.profs||[]).some(function(p){ return p.id===rkgProf; })) rkgProf=''; }
@@ -11722,7 +11727,7 @@ if ('serviceWorker' in navigator) {
     var az=function(p,q){ return String(p).localeCompare(String(q),'pt',{numeric:true,sensitivity:'base'}); };
     var pers=[['','Ano todo']], mats=[], vistas={};
     for(var i=1;i<=(+d.periodos||4);i++) pers.push([String(i),i+'º bimestre']);
-    if(x){ (x.linhas||[]).forEach(function(l){ var k=rkgChave(l[5]); if(k&&!vistas[k]){ vistas[k]=true; mats.push(String(l[5]).trim()); } }); mats.sort(az); }
+    if(x){ (x.linhas||[]).forEach(function(l){ rkgPartes(l[5]).forEach(function(n){ var k=rkgChave(n); if(!vistas[k]){ vistas[k]=true; mats.push(n); } }); }); mats.sort(az); }
     if(rktMat&&!vistas[rkgChave(rktMat)]) rktMat='';
     var cx=function(k,rot,lista,atual){ return '<label style="display:block;min-width:0;margin:0"><span class="escdim" style="display:block;font-size:.85rem;font-weight:700;margin-bottom:4px">'+rot+'</span><select data-rktf="'+k+'" style="width:100%;margin:0">'+opts(lista,atual)+'</select></label>'; };
     h+='<p class="escdim" style="margin:0 0 6px">Só a coordenação vê. Compara as turmas, sem nome de aluno. Os pesos são os do Ranking Alunos (para mudar, é lá em ⚙️ Critérios e pesos).</p>'
@@ -11732,7 +11737,7 @@ if ('serviceWorker' in navigator) {
       .concat([['','Pontuação geral','Todos os critérios juntos, com os pesos do Ranking Alunos, de 0 a 1000.']]).sort(function(p,q){ return az(p[1],q[1]); })
       .map(function(u){ return '<button type="button" class="'+(rktVer===u[0]?'escbtn':'escbtn2')+'" data-ea="rktver" data-v="'+u[0]+'" aria-pressed="'+(rktVer===u[0])+'" title="'+E(u[0]===''?u[2]:'Compara as turmas neste critério: '+u[1]+'.')+'" style="width:100%;margin:0">'+u[1]+'</button>'; }).join('')+'</div>';
     var linhas=d.linhas||[];
-    if(rktMat&&x){ var km=rkgChave(rktMat); linhas=(x.linhas||[]).filter(function(l){ return rkgChave(l[5])===km; }); h+='<p class="escdim" style="margin:0 0 6px">Com matéria escolhida, contam só os registros dela; o uso do app fica de fora.</p>'; }
+    if(rktMat&&x){ var km=rkgChave(rktMat); linhas=(x.linhas||[]).filter(function(l){ return rkgPartes(l[5]).map(rkgChave).indexOf(km)>=0; }); h+='<p class="escdim" style="margin:0 0 6px">Com matéria escolhida, contam só os registros dela; o uso do app fica de fora.</p>'; }
     var L=rktCalc(d,linhas,rktPer,m.turmas), filtro=(rktPer?rktPer+'º bimestre':'Ano todo')+(rktMat?' · '+rktMat:''), pos=0, l;
     function posicao(i,campo){ if(!i||l[i-1][campo]!==l[i][campo]) pos=i+1; return pos; }
     if(rktVer){ var u=RKC.filter(function(z){ return z[0]===rktVer; })[0], k=u[0];
@@ -12590,7 +12595,7 @@ if ('serviceWorker' in navigator) {
       (tur.length>1?'<div class="escf"><span>Turmas <small>(marque uma ou mais)</small></span><div class="efturmas">'+tur.map(function(t,i){ return '<label class="escchk"><input type="checkbox" name="agT" value="'+E(t.id)+'"'+((tSel?t.id===tSel:i===0)?' checked':'')+'> '+E(t.nome+(t.turno?' · '+t.turno:''))+'</label>'; }).join('')+'</div></div>'
         :'<input type="hidden" name="agT" value="'+E(tur[0].id)+'" data-um="1">'+campo('Turma','<input value="'+E(tur[0].nome)+'" readonly>'))
       +campo('O que é','<select id="agTipo">'+opts(Object.keys(AGT).map(function(k){ return [k,AGT[k]]; }),'prova')+'</select>')
-      +campo('Matéria <small>(opcional)</small>','<input id="agMat" maxlength="60" value="'+E(ehProf?(m.materia||''):'')+'" placeholder="Ex.: Matemática" autocomplete="off">')
+      +campo('Matéria <small>(opcional)</small>',matEscolhe(m)?campoMateria('agMat',{prof:true,materia:matPre(m)},null,m):'<input id="agMat" maxlength="60" value="'+E(ehProf?(m.materia||''):'')+'" placeholder="Ex.: Matemática" autocomplete="off">')
       +campo('Título','<input id="agTit" maxlength="140" placeholder="Ex.: Prova do 2º bimestre – capítulos 4 e 5" autocomplete="off">')
       +'<div class="eschora"><label>Data <input type="date" id="agData" min="'+hojeISO()+'"></label><label>Hora <small>(opcional)</small> <input type="time" id="agHora"></label></div>'
       +campo('Detalhes <small>(opcional)</small>','<textarea id="agDesc" rows="3" maxlength="2000" placeholder="Ex.: Trazer calculadora. Conteúdo: funções do 1º grau."></textarea>')
