@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v381', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v382', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10996,7 +10996,7 @@ if ('serviceWorker' in navigator) {
     if(!lp.length) return h+'<div class="escvazio">Nada com essa seleção.</div>';
     return h+'<div class="escdim" style="font-size:.85rem">'+lp.length+' de '+c.l.length+' plano'+(c.l.length===1?'':'s')+'</div>'+tbHTML('Planos de ensino semanais',[plDica('semana','Semana'),plDica('materia','Matéria'),plDica('turma','Turma'),plDica('autor','Professor'),plDica('visto','Visto'),plDica('cumprido','Cumprido'),''],lp);
   }
-  var PLC=[['conteudos','Conteúdos da semana','O que será ensinado em cada aula'],['objetivos','Objetivos de aprendizagem','O que o aluno deve saber fazer no fim da semana'],['habilidades','Habilidades da Base Nacional Comum Curricular (BNCC)','Ex.: EM13MAT101, EM13LGG302'],['metodologia','Metodologia e recursos','Aula expositiva, atividade em grupo, laboratório, vídeo…'],['avaliacao','Avaliação','Como vai verificar o aprendizado (exercício, tarefa, simulado…)']];
+  var PLC=[['conteudos','Conteúdos da semana','O que será ensinado em cada aula'],['objetivos','Objetivos de aprendizagem','O que o aluno deve saber fazer no fim da semana'],['habilidades','Habilidades da Base Nacional Comum Curricular (BNCC)','(opcional) códigos da BNCC, se a escola usar. Ex.: EM13MAT101'],['metodologia','Metodologia e recursos','Aula expositiva, atividade em grupo, laboratório, vídeo…'],['avaliacao','Avaliação','Como vai verificar o aprendizado (exercício, tarefa, simulado…)']];
   function formPlano(p){
     var m=atual(), tur=eqTurmas(m), coord=m.papel==='coordenacao';
     if(p&&coord){ var dv=janela('📋 Plano · '+E(p.materia)+' · '+E(p.turma),'<p class="escdim" style="margin-top:0">Semana de '+dataBR(p.semana)+' · '+E(p.autor||'')+'</p>'
