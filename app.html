@@ -6242,7 +6242,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v408', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v409', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -6420,7 +6420,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <div id="gd-demo" hidden>
   <div class="gd-box">
-    <div class="gd-t">📋 <b>Este e um conteudo de exemplo</b> pra voce explorar o app.</div>
+    <div class="gd-t">📋 <b>Este é um conteúdo de exemplo</b> para você explorar o app.</div>
     <div class="gd-a">
       <button class="gd-x" id="gd-demo-ok">Explorar</button>
     </div>
@@ -6441,7 +6441,7 @@ if ('serviceWorker' in navigator) {
   <div class="box">
     <div class="bd-marca" style="margin:0 auto 14px"><img src="icons/logo.png" alt=""><div class="bd-nome">Bora<b>Diploma</b></div></div>
     <h1 id="gd-pend-h">Quase la! 🎓</h1>
-    <p class="sub" id="gd-pend-sub">Pra usar o BoraDiploma, peca a liberacao do responsavel.</p>
+    <p class="sub" id="gd-pend-sub">Para usar o BoraDiploma, peça a liberação ao responsável.</p>
     <button class="primary" id="gd-pend-rev" style="background:var(--accent,#7a1f2b)" hidden>Solicitar novamente — clique aqui</button>
     <button class="primary" id="gd-pend-toggle" style="background:var(--accent,#7a1f2b)">Solicitar acesso ▾</button>
     <div id="gd-pend-opcoes" hidden>
@@ -7111,7 +7111,7 @@ if ('serviceWorker' in navigator) {
     // acesso revogado: mensagem propria + botao que leva ao pedido normal
     var q = function(id){ return document.getElementById(id); };
     if(q('gd-pend-h')) q('gd-pend-h').textContent = revogado ? 'Seu acesso foi revogado' : 'Quase la! 🎓';
-    if(q('gd-pend-sub')) q('gd-pend-sub').textContent = revogado ? 'Para voltar a usar o BoraDiploma, solicite o acesso novamente.' : 'Pra usar o BoraDiploma, peca a liberacao do responsavel.';
+    if(q('gd-pend-sub')) q('gd-pend-sub').textContent = revogado ? 'Para voltar a usar o BoraDiploma, solicite o acesso novamente.' : 'Para usar o BoraDiploma, peça a liberação ao responsável.';
     if(q('gd-pend-rev')) q('gd-pend-rev').hidden = !revogado;
     ['gd-pend-toggle', 'gd-pend-refresh'].forEach(function(id){ if(q(id)) q(id).hidden = !!revogado; });
     if(revogado && q('gd-pend-opcoes')) q('gd-pend-opcoes').hidden = true;
@@ -7811,7 +7811,9 @@ if ('serviceWorker' in navigator) {
   // 08/12/2026 (v408): no máximo 6 consultas ao mesmo tempo (o servidor estourava o tempo com 40 de uma vez);
   // quem grava passa na frente e avisa que a tela precisa recarregar na próxima abertura
   var cargaEm=0, cargaDe='', rpcVoo=0, rpcFila=[];
-  function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
+  function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso|salvar_lembretes|ia_regras_ler)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
+  var RPCFOCO={quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/};
+  function rpcPrimeiro(fn){ var r=RPCFOCO[String(foco||'').slice(2)]; return !!(r&&r.test(fn)); }
   function rpcProx(){ while(rpcVoo<6&&rpcFila.length){ rpcVoo++; rpcFila.shift()(); } }
   function rpc(fn,args){
     if(!window.bdSb) return Promise.reject(new Error('Sem conexão com a nuvem.'));
@@ -7821,7 +7823,7 @@ if ('serviceWorker' in navigator) {
       return r?r.data:null; }
     if(rpcGrava(fn)){ cargaEm=0; return manda().then(function(r){ cargaEm=0; return trata(r); }); }
     return new Promise(function(ok,no){
-      rpcFila.push(function(){ var tent=0, solto=false, t=setTimeout(solta,20000);
+      rpcFila[rpcPrimeiro(fn)?'unshift':'push'](function(){ var tent=0, solto=false, t=setTimeout(solta,20000);
         function solta(){ if(solto) return; solto=true; clearTimeout(t); rpcVoo--; rpcProx(); }
         (function vai(){ manda().then(function(r){
           if(r&&r.error&&!tent&&/statement timeout/i.test(r.error.message||'')){ tent=1; setTimeout(vai,1500); return; }
@@ -7859,7 +7861,7 @@ if ('serviceWorker' in navigator) {
       if(!ocupado()) desenhar();
     },function(e){ cargaEm=0; if(!ocupado()) box.innerHTML='<div class="escvazio">⚠️ '+E(e.message)+'</div>'; });
   }
-  function escFresco(){ var u=window.bdUsuario&&window.bdUsuario(); return !!(dados.length&&cargaEm&&Date.now()-cargaEm<90000&&u&&u.id===cargaDe&&!pendChat&&!pendAviso&&pendMat==null); }
+  function escFresco(){ var u=window.bdUsuario&&window.bdUsuario(); return !!(dados.length&&cargaEm&&Date.now()-cargaEm<300000&&u&&u.id===cargaDe&&!pendChat&&!pendAviso&&pendMat==null); }
   // 03/12/2026: quem testa sozinho (sem escola) ganha na primeira vez uma escola de exemplo completa, para ver o app funcionando
   var carregouVazio=false;
   function autoModelo(){
