@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v377', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v378', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -12623,14 +12623,14 @@ if ('serviceWorker' in navigator) {
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
   // (SQL: servidor/reconhecimentos_comunicacao.sql)
   // =====================================================================
-  var RC={regras:{},lista:{},com:{},prof:{},hor:{},pla:{},vis:'falt',dias:{com:30,prof:0,rec:90},tipo:''};
+  var RC={regras:{},lista:{},com:{},prof:{},hor:{},pla:{},top:{},vis:'falt',dias:{com:30,prof:0,rec:90},tipo:''};
   var RCCRIT={media:'média da matéria',ultima:'última nota'}, RCDEST={aluno:'só o aluno',pais:'só os pais',ambos:'aluno e pais'};
   var RCPAPEL={aluno:'aluno',responsavel:'pais/responsável',professor:'professor',coordenacao:'coordenação'};
   var RCTIPOS=[['','Tudo'],['aviso','📢 Respostas a avisos'],['conversa','💬 Conversas'],['grupo','👥 Grupos das turmas'],['ocorrencia','📋 Ocorrências'],['reconhecimento','🏅 Reconhecimentos']];
   function rcCarrega(k,id,fn,args){ var c=RC[k][id]; if(c) return c; c=RC[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ RC[k][id]={d:d}; },function(e){ RC[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); });
     return c; }
-  function rcLimpa(){ RC.regras={}; RC.lista={}; RC.com={}; RC.prof={}; RC.hor={}; RC.pla={}; }
+  function rcLimpa(){ RC.regras={}; RC.lista={}; RC.com={}; RC.prof={}; RC.hor={}; RC.pla={}; RC.top={}; }
   function rcEstado(c){ if(!c||c.carregando) return '<div class="escdim">Carregando…</div>'; if(c.erro) return '<div class="escvazio">⚠️ '+E(c.erro)+'</div>'; return ''; }
   function rcCSV(nome,linhas){ var t=String(nome).replace(/[-_]+/g,' '); window.bdTabelaPdf(t.charAt(0).toUpperCase()+t.slice(1),linhas); }
   function rcChips(lista,atual,acao,k){ return '<div class="escchips" style="margin:6px 0">'+lista.map(function(x){ return '<button type="button" class="'+(String(x[0])===String(atual)?'on':'')+'" data-ea="'+acao+'" data-k="'+k+'" data-v="'+E(x[0])+'">'+x[1]+'</button>'; }).join('')+'</div>'; }
