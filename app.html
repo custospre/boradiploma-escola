@@ -6223,7 +6223,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v350', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v351', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11547,9 +11547,11 @@ if ('serviceWorker' in navigator) {
   }
   // ---------------- 🏫 RANKING DAS TURMAS (08/12/2026; só a coordenação; usa os dados e pesos do Ranking Alunos) ----------------
   var rktPer='', rktMat='', rktVer='';
-  function rktCalc(d,linhas,per){ // uma linha por turma, com o valor (0 a 100) e o apurado de cada critério
+  function rktCalc(d,linhas,per,todas){ // uma linha por turma, com o valor (0 a 100) e o apurado de cada critério
     var T={}, de={};
-    (d.alunos||[]).forEach(function(a){ de[a.id]=a.turma; (T[a.turma]||(T[a.turma]={turma:a.turma,al:0,A:{},B:{},v:{},ap:{}})).al++; });
+    function nova(n){ return T[n]||(T[n]={turma:n,al:0,A:{},B:{},v:{},ap:{}}); }
+    (todas||[]).forEach(function(x){ if(x&&x.nome) nova(x.nome); }); // todas as turmas do colégio, mesmo sem aluno ou registro
+    (d.alunos||[]).forEach(function(a){ de[a.id]=a.turma; nova(a.turma).al++; });
     function soma(o,k,l){ var c=o[k]||(o[k]={s:0,n:0}); c.s+=+l[3]; c.n+=+l[4]; }
     linhas.forEach(function(l){ var t=T[de[l[0]]]; if(!t) return; if(l[2]==='boletim'&&+l[1]) soma(t.B,l[1],l); if(per&&String(l[1])!==per) return; soma(t.A,l[2],l); });
     var L=Object.keys(T).map(function(k){ return T[k]; }), maxi={};
@@ -11586,18 +11588,20 @@ if ('serviceWorker' in navigator) {
       .map(function(u){ return '<button type="button" class="'+(rktVer===u[0]?'escbtn':'escbtn2')+'" data-ea="rktver" data-v="'+u[0]+'" aria-pressed="'+(rktVer===u[0])+'" title="'+E(u[0]===''?u[2]:'Compara as turmas neste critério: '+u[1]+'.')+'" style="width:100%;margin:0">'+u[1]+'</button>'; }).join('')+'</div>';
     var linhas=d.linhas||[];
     if(rktMat&&x){ var km=rkgChave(rktMat); linhas=(x.linhas||[]).filter(function(l){ return rkgChave(l[5])===km; }); h+='<p class="escdim" style="margin:0 0 6px">Com matéria escolhida, contam só os registros dela; o uso do app fica de fora.</p>'; }
-    var L=rktCalc(d,linhas,rktPer), filtro=(rktPer?rktPer+'º bimestre':'Ano todo')+(rktMat?' · '+rktMat:''), pos=0, l;
+    var L=rktCalc(d,linhas,rktPer,m.turmas), filtro=(rktPer?rktPer+'º bimestre':'Ano todo')+(rktMat?' · '+rktMat:''), pos=0, l;
     function posicao(i,campo){ if(!i||l[i-1][campo]!==l[i][campo]) pos=i+1; return pos; }
     if(rktVer){ var u=RKC.filter(function(z){ return z[0]===rktVer; })[0], k=u[0];
       l=L.filter(function(z){ return z.v[k]!=null; }).map(function(z){ return {t:z,v:z.v[k]}; }).sort(function(a,b){ return b.v-a.v||az(a.t.turma,b.t.turma); });
       var lin=l.map(function(z,i){ return [posicao(i,'v')+'º',E(z.t.turma),String(z.t.al),z.t.ap[k],nf(z.v)]; });
+      var vazias=L.filter(function(z){ return z.v[k]==null; }).sort(function(a,b){ return az(a.turma,b.turma); });
+      lin=lin.concat(vazias.map(function(z){ return ['–',E(z.turma),String(z.al),'sem registro','–']; }));
       h+='<h4 style="margin:10px 0 0">'+E(u[1])+' <span class="escdim">· '+(w[k]?'peso '+rkgVir(w[k])+' ('+nf(100*w[k]/somaW)+'%)':'não conta na pontuação geral')+' · '+lin.length+(lin.length===1?' turma':' turmas')+'</span></h4>';
-      var sem=L.length-l.length;
-      h+=lin.length?tbHTML('Ranking Turmas · '+u[1]+' · '+filtro,['Posição','Turma','Alunos','Apurado','Pontos'],lin)+(sem?'<p class="escdim" style="font-size:.8rem">'+sem+(sem===1?' turma sem registro neste critério.':' turmas sem registro neste critério.')+'</p>':''):'<p class="escdim">Ainda não há registros deste critério para esta escolha.</p>';
+      if(!l.length) h+='<p class="escdim">Ainda não há registros deste critério para esta escolha.</p>';
+      h+=lin.length?tbHTML('Ranking Turmas · '+u[1]+' · '+filtro,['Posição','Turma','Alunos','Apurado','Pontos'],lin):'';
       return h+'</div>'; }
     l=L.map(function(t){ var s=0, p=0, tem=0; usados.forEach(function(u){ var v=t.v[u[0]]; if(v==null) return; s+=w[u[0]]*v; p+=w[u[0]]; tem++; }); return {t:t,tem:tem,pts:p?Math.round(10*s/p):null}; })
       .sort(function(a,b){ return (b.pts==null?-1:b.pts)-(a.pts==null?-1:a.pts)||az(a.t.turma,b.t.turma); });
-    if(!l.some(function(z){ return z.pts!=null; })) return h+'<p class="escdim">Ainda não há dados para esta escolha.</p></div>';
+    if(!l.length) return h+'<p class="escdim">Nenhuma turma cadastrada.</p></div>';
     var lg=l.map(function(z,i){ var n=posicao(i,'pts'); return [z.pts==null?'–':(MED[n-1]?MED[n-1]+' ':'')+n+'º',E(z.t.turma),String(z.t.al),z.pts==null?'–':'<b>'+z.pts+'</b>',rkgFaixa(z.pts),z.tem+' de '+usados.length]
       .concat(usados.map(function(u){ return z.t.v[u[0]]==null?'–':nf(z.t.v[u[0]]); })); });
     h+=tbHTML('Ranking Turmas · '+filtro,['Posição','Turma','Alunos','Pontos','Faixa','Com registro'].concat(usados.map(function(u){ return u[1]; })),lg);
