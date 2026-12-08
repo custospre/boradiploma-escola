@@ -6231,7 +6231,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v359', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v360', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9680,7 +9680,7 @@ if ('serviceWorker' in navigator) {
     col[terc].push(['📋 Quadro de Avisos e Prazos','<button type="button" class="escturbt" data-ea="paisquadro" title="Destaques, avisos, tarefas e agenda num lugar só.">📋 Quadro de Avisos e Prazos</button>']);
     var d=document.createElement('div'); d.className='escturgr escpaismenu'; d.style.margin='0 0 12px';
     d.innerHTML=Object.keys(col).filter(function(k){ return col[k].length; }).map(function(k){ return '<div class="escturcol"><h4>'+k+'</h4>'+col[k].sort(function(a,b){ return nome(a[0]).localeCompare(nome(b[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return x[1]; }).join('')+'</div>'; }).join('');
-    box.insertBefore(d,secs[0]); }
+    var card=box.querySelector(':scope>.esccard'); box.insertBefore(d,card&&(card.compareDocumentPosition(secs[0])&Node.DOCUMENT_POSITION_FOLLOWING)?card:secs[0]); }
   function aplicaFoco(){ if(!box) return; var bar=box.querySelector('.escfocobar'); if(bar) bar.remove();
     var mn=box.querySelector(':scope>.escpaismenu'); if(mn) mn.remove();
     [].forEach.call(box.querySelectorAll(':scope>.escoculto'),function(e){ e.classList.remove('escoculto'); });
