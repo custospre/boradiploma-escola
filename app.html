@@ -2850,8 +2850,9 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       +'<div style="flex:1"><div style="font-size:16px;font-weight:700;color:#1f4e8c">'+esc(cab.escola||'BoraDiploma Escola')+'</div><div style="font-size:11px;color:#555">BoraDiploma Escola</div></div>'
       +'<div style="font-size:11px;color:#555;text-align:right">Gerado em '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(cab.quem?'<br>por '+esc(cab.quem):'')+'</div></div>'
       +'<h2 style="margin:0 0 2px;font-size:18px">'+esc(titulo)+'</h2><p style="margin:0 0 10px;color:#555;font-size:13px">'+esc(sub||'').replace(' · Pesos:','<br><b>Pesos:</b>')+'</p>'
-      +blocos.filter(function(b){ return b.length; }).map(function(b){ var c0=meio(b), al=function(i){ return c0[i]?'text-align:center;':'text-align:left;'; };
-        return '<table style="width:100%;font-size:'+fs+'px;margin:0 0 12px"><thead><tr>'+b[0].map(function(c,i){ return '<th style="'+al(i)+'background:#dfe6f5;vertical-align:middle">'+esc(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+b.slice(1).map(function(l,n){ return '<tr'+(n%2?' style="background:#f4f6fb"':'')+'>'+l.map(function(c,i){ return '<td style="'+al(i)+'">'+esc(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>'; }).join('');
+      +blocos.filter(function(b){ return b.length; }).map(function(b){ var sec=''; if(b.length>1&&b[0].length===1&&b[1].length>1){ sec='<h3 style="margin:6px 0 4px;font-size:15px;color:#1f4e8c">'+esc(b[0][0])+'</h3>'; b=b.slice(1); }
+        var c0=meio(b), larg=b[0].map(function(c){ return /^(Posição|#)$/.test(String(c))?'width:64px;':''; }), al=function(i){ return larg[i]+(c0[i]||larg[i]?'text-align:center;':'text-align:left;'); };
+        return sec+'<table style="width:100%;font-size:'+fs+'px;margin:0 0 12px"><thead><tr>'+b[0].map(function(c,i){ return '<th style="'+al(i)+'background:#dfe6f5;vertical-align:middle">'+esc(c)+'</th>'; }).join('')+'</tr></thead><tbody>'+b.slice(1).map(function(l,n){ return '<tr'+(n%2?' style="background:#f4f6fb"':'')+'>'+l.map(function(c,i){ return '<td style="'+al(i)+'">'+esc(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>'; }).join('');
     toast('Montando o PDF…');
     window.bdHtmlPdf(h,true).then(function(pdf){ bdLerPdf(pdf,nomePdf(titulo)); },function(){ toast('Não consegui montar o PDF. Confira a internet e tente de novo.'); });
   };
@@ -6237,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v389', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v390', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
