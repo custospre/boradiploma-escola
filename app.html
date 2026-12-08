@@ -5412,6 +5412,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(!prazoModal)return;
     if(!forcar&&window.bdSoEquipe&&window.bdSoEquipe()){ prazoModal.hidden=true; return; }   // equipe tem o próprio quadro
     if(atualiza&&prazoFechado) return;   // a pessoa já fechou o aviso: não abre de novo
+    if(!forcar&&prazoModal.hidden){ var vi=document.getElementById('view-index'); if(vi&&vi.hidden) return; }   // já saiu da tela inicial: não abre por cima
     var subs=getSubs(), list=[];
     subs.forEach(function(s){ (s.avals||[]).concat(s.trabalhos||[]).forEach(function(it){ if(!it.date || it.entregue)return; var du=daysUntil(it.date); if(du>=0) list.push({sub:s.name||'(matéria)',label:it.label,date:it.date,du:du,mat:s.name||''}); }); });
     // 📅 o que a escola marcou na Agenda da turma (guardado quando o app busca a agenda)
@@ -6241,7 +6242,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v407', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v408', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7807,16 +7808,31 @@ if ('serviceWorker' in navigator) {
   function aviso(m){ if(window.bdToast) window.bdToast(m); else alert(m); }
   function primeiro(n){ return String(n||'').trim().split(/\s+/)[0]||''; }
   function logado(){ return !!(window.bdSb && window.bdUsuario && window.bdUsuario()); }
+  // 08/12/2026 (v408): no máximo 6 consultas ao mesmo tempo (o servidor estourava o tempo com 40 de uma vez);
+  // quem grava passa na frente e avisa que a tela precisa recarregar na próxima abertura
+  var cargaEm=0, cargaDe='', rpcVoo=0, rpcFila=[];
+  function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
+  function rpcProx(){ while(rpcVoo<6&&rpcFila.length){ rpcVoo++; rpcFila.shift()(); } }
   function rpc(fn,args){
     if(!window.bdSb) return Promise.reject(new Error('Sem conexão com a nuvem.'));
-    return window.bdSb.rpc(fn,args||{}).then(function(r){
-      if(r && r.error){ var m=r.error.message||'Erro'; if(/does not exist|Could not find the function|schema cache/i.test(m)) m='A parte de turmas ainda não foi ativada no servidor.'; throw new Error(m); }
-      return r?r.data:null; });
+    function manda(){ return window.bdSb.rpc(fn,args||{}); }
+    function trata(r){
+      if(r && r.error){ var m=r.error.message||'Erro'; if(/does not exist|Could not find the function|schema cache/i.test(m)) m='A parte de turmas ainda não foi ativada no servidor.'; else if(/statement timeout/i.test(m)) m='O servidor demorou para responder. Tente de novo.'; throw new Error(m); }
+      return r?r.data:null; }
+    if(rpcGrava(fn)){ cargaEm=0; return manda().then(function(r){ cargaEm=0; return trata(r); }); }
+    return new Promise(function(ok,no){
+      rpcFila.push(function(){ var tent=0, solto=false, t=setTimeout(solta,20000);
+        function solta(){ if(solto) return; solto=true; clearTimeout(t); rpcVoo--; rpcProx(); }
+        (function vai(){ manda().then(function(r){
+          if(r&&r.error&&!tent&&/statement timeout/i.test(r.error.message||'')){ tent=1; setTimeout(vai,1500); return; }
+          solta(); try{ ok(trata(r)); }catch(e){ no(e); } },function(e){ solta(); no(e); }); })(); });
+      rpcProx(); });
   }
   function carregar(){
     if(!box) return Promise.resolve();
     if(!logado()){ box.innerHTML='<div class="escvazio">Entre na sua conta para ver a sua escola.</div>'; return Promise.resolve(); }
     if(!dados.length) box.innerHTML='<div class="escvazio">Carregando…</div>';
+    cargaEm=Date.now(); cargaDe=(window.bdUsuario()||{}).id||'';
     return Promise.all([rpc('escola_painel'), rpc('chat_grupos').catch(function(){ return []; }), rpc('avisos_meus').catch(function(){ return []; }), rpc('materiais_lista').catch(function(){ return null; }), rpc('simulados_meus').catch(function(){ return []; }), rpc('relatos_meus',{p_protocolos:protos()}).catch(function(){ return []; }), rpc('escola_marca').catch(function(){ return null; }), rpc('termos_meus',{p_ver:TERMO_VER}).catch(function(){ return null; }), rpc('redacao_lista').catch(function(){ return []; }), rpc('aulas_online_lista').catch(function(){ return []; }), rpc('esc_minhas_turmas').catch(function(){ return []; })]).then(function(r){
       reds=Array.isArray(r[8])?r[8]:[]; aulasOn=Array.isArray(r[9])?r[9]:[]; minhasT=Array.isArray(r[10])?r[10]:[]; quadros={}; rkMud={}; rkg={}; rkAt={}; rkAtEnv={}; avpL={}; avpNum={}; xLimpa(); painelR={}; gincs={}; evas={};
       dados=Array.isArray(r[0])?r[0]:[]; alfaDados(dados); carregouVazio=Array.isArray(r[0])&&!r[0].length; try{ mapaPapeis(dados); }catch(_){} grupos=Array.isArray(r[1])?r[1]:[]; avisos=Array.isArray(r[2])?r[2]:[]; if(Array.isArray(r[3])) guardaMats(r[3]); sims=Array.isArray(r[4])?r[4]:[]; relatos=Array.isArray(r[5])?r[5]:[]; if(sel>=dados.length) sel=0;
@@ -7841,8 +7857,9 @@ if ('serviceWorker' in navigator) {
       if(pendAviso){ var q=pendAviso; pendAviso=null; if(abrirAvisoPorTitulo(q)) return; }
       if(pendMat!=null){ var pm=pendMat; pendMat=null; abrirMateriais(pm); return; }
       if(!ocupado()) desenhar();
-    },function(e){ if(!ocupado()) box.innerHTML='<div class="escvazio">⚠️ '+E(e.message)+'</div>'; });
+    },function(e){ cargaEm=0; if(!ocupado()) box.innerHTML='<div class="escvazio">⚠️ '+E(e.message)+'</div>'; });
   }
+  function escFresco(){ var u=window.bdUsuario&&window.bdUsuario(); return !!(dados.length&&cargaEm&&Date.now()-cargaEm<90000&&u&&u.id===cargaDe&&!pendChat&&!pendAviso&&pendMat==null); }
   // 03/12/2026: quem testa sozinho (sem escola) ganha na primeira vez uma escola de exemplo completa, para ver o app funcionando
   var carregouVazio=false;
   function autoModelo(){
@@ -13570,7 +13587,7 @@ if ('serviceWorker' in navigator) {
   }
   window.bdQuadroEquipe=function(membro){ var m=membro?dados.filter(function(x){ return x.membro_id===membro; })[0]:null; eqAbrir(false,m||null); if(!m&&!eqMembro()&&window.bdEscolaIr&&membro){ window.bdEscolaIr(membro,null); irQuadro=membro; } };
   // abre sozinho uma vez, para quem é só da equipe e tem algo pedindo atenção
-  function eqAuto(){ if(eqAutoFeito||!window.bdSoEquipe()||!eqMembro()) return; eqAutoFeito=true; eqAbrir(true); }
+  function eqAuto(){ if(eqAutoFeito||!window.bdSoEquipe()||!eqMembro()) return; var vi=document.getElementById('view-index'); eqAutoFeito=true; if(vi&&vi.hidden) return; eqAbrir(true); }
   function extProf(m){ var h=ldHTML(m)+faleHTML(m);
     h+=secao('dest','📌 Destaques para as suas turmas',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' publicado'+(destLista[m.escola.id].length===1?'':'s'):'aparecem na tela inicial dos alunos e pais'),destCoordHTML(m));
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
@@ -14104,7 +14121,7 @@ if ('serviceWorker' in navigator) {
         if(v&&v!==notasAb.materia){ notasAb.materia=v; notasAb.d=null; notasAb.avalFix=false; desenharNotas(); buscarNotas(); } return; }
       if(e.target.id==='tuFacil'){ window.bdIaFacil(e.target.checked); aviso(e.target.checked?'📖 Leitura facilitada ligada: respostas curtas, em tópicos e com negrito':'Leitura facilitada desligada'); return; }
       if(e.target.id==='tuVel'){ window.bdIaVel(+e.target.value); return; }
-      if(e.target.id==='mkSair'){ var v=+e.target.value||0; salvarMarca({sair_min:v},v?'O app vai sair sozinho depois de '+minTxt(v)+' parado':'O app não sai mais sozinho'); return; } if(e.target.id==='simConteudo'){ simConteudo=e.target.value; } if(e.target.id==='simOutra'){ simOutraPre=e.target.value; } if(e.target.id==='simMat'){ simMatSel=e.target.value; var o=box.querySelector('#simOutra'); if(o){ o.hidden=e.target.value!=='__outra'; if(!o.hidden) o.focus(); } simRedes(); } var si=e.target.getAttribute&&e.target.getAttribute('data-simi'); if(si!=null){ simMarc(simMatSel)[si]=e.target.checked; simRedes(); } }); } pararTudo(); if(dados.length) desenhar(); carregar(); } };
+      if(e.target.id==='mkSair'){ var v=+e.target.value||0; salvarMarca({sair_min:v},v?'O app vai sair sozinho depois de '+minTxt(v)+' parado':'O app não sai mais sozinho'); return; } if(e.target.id==='simConteudo'){ simConteudo=e.target.value; } if(e.target.id==='simOutra'){ simOutraPre=e.target.value; } if(e.target.id==='simMat'){ simMatSel=e.target.value; var o=box.querySelector('#simOutra'); if(o){ o.hidden=e.target.value!=='__outra'; if(!o.hidden) o.focus(); } simRedes(); } var si=e.target.getAttribute&&e.target.getAttribute('data-simi'); if(si!=null){ simMarc(simMatSel)[si]=e.target.checked; simRedes(); } }); } pararTudo(); if(dados.length) desenhar(); if(!escFresco()) carregar(); } };
   // 📝 abrir só a parte de Simulados (do índice ou de dentro de uma matéria), já com a matéria escolhida
   window.bdSimuladoDe=function(materia){ materia=String(materia||'').trim();
     var al=null; dados.some(function(m){ if(m.papel==='aluno'){ al=m.membro_id; return true; } });
