@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v378', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v379', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -12319,8 +12319,10 @@ if ('serviceWorker' in navigator) {
 
   // ---------- 📋 ocorrências ----------
   var OTIPO={elogio:'⭐ Elogio',advertencia:'⚠️ Advertência',observacao:'📝 Observação'};
+  // 08/12/2026: aluno vê só as próprias ocorrências e o responsável só as do filho (conta com vários papéis recebia todas)
+  function ocMeu(m,x){ if(m.papel==='aluno') return x.aluno_id===m.membro_id; if(m.papel==='responsavel') return x.sou_resp!==false&&x.aluno===(m.filho||{}).nome; return true; }
   function ocorrHTML(m,titulo){ var c=xCarrega('ocorr',m.escola.id,'ocorrencias_lista',{p_escola:m.escola.id}); if(!xOk(c)) return '';
-    var l=c.d||[], eq=m.papel==='coordenacao'||m.papel==='professor';
+    var l=(c.d||[]).filter(function(x){ return ocMeu(m,x); }), eq=m.papel==='coordenacao'||m.papel==='professor';
     if(!eq&&!l.length) return '';
     var h=(titulo?'<h2 class="esch2">'+titulo+'</h2>':'')+(eq?'<button type="button" class="escbtn escadd" data-ea="ocnova">＋ Registrar ocorrência</button> <button type="button" class="escbtn2" data-ea="ocrel">📑 Confirmações</button>':'');
     if(!l.length) return h+'<div class="escdim" style="padding:4px 2px">Nenhuma ocorrência.</div>';
@@ -12342,7 +12344,7 @@ if ('serviceWorker' in navigator) {
   function confCache(m){ X.conf=X.conf||{}; var k=m.escola.id, c=X.conf[k];
     if(!c){ c=X.conf[k]={carregando:true}; confDados(m).then(function(d){ X.conf[k]={d:d}; },function(){ X.conf[k]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
     return xOk(c)?c.d.itens:[]; }
-  function ocSub(m){ if(m.papel==='coordenacao') return 'elogios, observações e advertências'; var n=confCache(m).filter(function(x){ return x.tipo==='ocorrencia'&&!x.feito_em&&(m.papel!=='professor'||x.meu); }).length;
+  function ocSub(m){ if(m.papel==='coordenacao') return 'elogios, observações e advertências'; var n=confCache(m).filter(function(x){ return x.tipo==='ocorrencia'&&!x.feito_em&&(m.papel!=='professor'||x.meu)&&ocMeu(m,x); }).length;
     return n?'<b class="escnovas">⏳ '+n+' sem confirmação dos pais</b>':'elogios, observações e advertências'; }
   // professor: tudo o que ELE enviou e falta confirmar; coordenação: só o que passou de 24 h
   function ocAlertaHTML(m){ if(m.papel!=='professor'&&m.papel!=='coordenacao') return '';
