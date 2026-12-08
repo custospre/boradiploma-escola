@@ -6223,7 +6223,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v330', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v331', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11270,7 +11270,7 @@ if ('serviceWorker' in navigator) {
     ['simfeitos','Simulados feitos','Simulados',1,       'Quantidade de simulados respondidos. Quem fez mais na escola vale 100.'],
     ['uso','Uso do app','Uso',1,                         'Dias em que o aluno entrou no app. Quem entrou mais dias na escola vale 100.']];
   var RKP={boletim:4,freq:2,prazo:2,part:1};
-  function rkgVir(v){ return String(v).replace('.',','); }
+  function rkgVir(v){ return nf(v); }
   function rkgPesos(d){ var o={}, c=d.cfg||RKP; RKC.forEach(function(x){ o[x[0]]=+c[x[0]]||0; }); return o; }
   function rkgCresc(d,per){ // aluno -> {de, para} em pontos de 0 a 10; no ano todo, o último período com nota contra o anterior
     var B={}; (d.linhas||[]).forEach(function(l){ if(l[2]!=='boletim'||!+l[1]) return; var a=B[l[0]]||(B[l[0]]={}), o=a[l[1]]||(a[l[1]]={s:0,n:0}); o.s+=+l[3]; o.n+=+l[4]; });
@@ -11323,7 +11323,7 @@ if ('serviceWorker' in navigator) {
     var somaW=usados.reduce(function(s,x){ return s+w[x[0]]; },0);
     if(modo==='crit'){ h+='<p class="escdim" style="margin:0 0 6px">Só a coordenação vê. Escolha o que conta e quanto pesa; os pontos vão de 0 a 1000.</p>'
       +'<div class="esctab"><table class="rkpesos"><thead><tr><th>Critério</th><th>Peso</th><th>% do total</th></tr></thead><tbody>'
-      +RKC.map(function(x){ return '<tr><td><b>'+x[1]+'</b><br><span class="escdim" style="font-size:.8rem">'+E(x[4])+'</span></td><td><select id="rkgW_'+x[0]+'" data-rkgk="'+x[0]+'" aria-label="Peso de '+E(x[1])+'" style="width:auto;min-width:8em;margin:0">'+opts([['0','não conta']].concat([0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(function(v){ return [String(v),'peso '+rkgVir(v)]; })),String(w[x[0]]))+'</select></td><td class="nw">'+(w[x[0]]?Math.round(100*w[x[0]]/somaW)+'%':'–')+'</td></tr>'; }).join('')
+      +RKC.map(function(x){ return '<tr><td><b>'+x[1]+'</b><br><span class="escdim" style="font-size:.8rem">'+E(x[4])+'</span></td><td><select id="rkgW_'+x[0]+'" data-rkgk="'+x[0]+'" aria-label="Peso de '+E(x[1])+'" style="width:auto;min-width:8em;margin:0">'+opts([['0','não conta']].concat([0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(function(v){ return [String(v),'peso '+rkgVir(v)]; })),String(w[x[0]]))+'</select></td><td class="nw">'+(w[x[0]]?nf(100*w[x[0]]/somaW)+'%':'–')+'</td></tr>'; }).join('')
       +'</tbody></table></div><p class="escdim" style="font-size:.8rem;margin:6px 0 0">'+usados.length+' em uso. Quem não tem nada num critério que a turma já tem conta zero nele (aparece –). Critério que a turma inteira ainda não tem fica de fora.</p>';
       return h+'</div>'; }
     if(modo==='dados') return h+'<div class="qhper">'+campo('Período','<select id="rkgPer">'+opts(pers,rkgPer)+'</select>')+campo('Turma','<select id="rkgTur">'+opts([['','Colégio todo']].concat(turmas.map(function(x){ return [x,x]; })),rkgTur)+'</select>')+campo('Mostrar','<select id="rkgVer">'+opts([['cresc','Melhor evolução'],['nota','Melhor nota'],['','Pontuação']],rkgVer)+'</select>')+'</div></div>';
@@ -11358,7 +11358,7 @@ if ('serviceWorker' in navigator) {
     if(!usados.length) return h+porVer+'<p>Marque pelo menos um critério em ⚙️ Critérios e pesos.</p>'+fecha;
     var l=rkgCalc(d,rkgPer,rkgTur);
     if(!l.some(function(x){ return x.pts!=null; })) return h+porVer+'<p class="escdim">Ainda não há dados para esta escolha.</p>'+fecha;
-    function n0(v){ return v==null?'–':String(Math.round(v)); }
+    function n0(v){ return v==null?'–':nf(v); }
     var cab=['Posição','Aluno','Turma','Pontos','Faixa'].concat(usados.map(function(x){ return x[2]; }));
     function cel(x){ return [x.pos?x.pos+'º':'–',x.nome,x.turma,x.pts==null?'–':String(x.pts),rkgFaixa(x.pts)].concat(usados.map(function(u){ return n0(x.v[u[0]]); })); }
     function tab(ls){ return '<div class="esctab"><table><thead><tr>'+cab.map(function(c0,i){ var u=i>4?usados[i-5]:null; return '<th>'+(u?'<span class="qhnm" tabindex="0" data-bal="'+E(u[1]+' (peso '+rkgVir(w[u[0]])+'), de 0 a 100: '+u[4])+'">'+c0+'</span>':i===4?'<span class="qhnm" tabindex="0" data-bal="Bronze: até 599 pontos. Prata: de 600 a 749. Ouro: de 750 a 899. Diamante: 900 ou mais.">'+c0+'</span>':c0)+'</th>'; }).join('')+'</tr></thead><tbody>'
@@ -11394,10 +11394,10 @@ if ('serviceWorker' in navigator) {
         function val(x){ return k==='evol'?(x.cr?x.cr.para-x.cr.de:null):x.v[k]; }
         var com=l.filter(function(x){ return x.v[k]!=null&&apurado(k,x)!==''; })
           .sort(function(x,y){ return val(y)-val(x)||x.nome.localeCompare(y.nome,'pt',{sensitivity:'base'}); });
-        var pos=0, lin=com.map(function(x,i){ if(!i||val(com[i-1])!==val(x)) pos=i+1; return [pos+'º',E(x.nome),E(x.turma),E(apurado(k,x)),q(x.v[k])]; });
+        var pos=0, lin=com.map(function(x,i){ if(!i||val(com[i-1])!==val(x)) pos=i+1; return [pos+'º',E(x.nome),E(x.turma),E(apurado(k,x)),nf(x.v[k])]; });
         var sem=l.length-com.length;
         var nada=(k==='uso'&&(rkgMat||rkgProf))?'O uso do app não pertence a uma matéria; volte Matéria e Professor para "Todas" e "Todos".':'Ainda não há dados deste critério para esta escolha.';
-        return '<details class="esctural" data-tk="'+tk+'"'+(aberto[tk]?' open':'')+'><summary>'+E(c[1])+' <span class="escdim">· '+(w[k]?'peso '+rkgVir(w[k])+' ('+Math.round(100*w[k]/somaW)+'%)':'não conta')+' · '+lin.length+(lin.length===1?' aluno':' alunos')+'</span></summary>'
+        return '<details class="esctural" data-tk="'+tk+'"'+(aberto[tk]?' open':'')+'><summary>'+E(c[1])+' <span class="escdim">· '+(w[k]?'peso '+rkgVir(w[k])+' ('+nf(100*w[k]/somaW)+'%)':'não conta')+' · '+lin.length+(lin.length===1?' aluno':' alunos')+'</span></summary>'
           +'<p class="escdim" style="font-size:.85rem;margin:6px 0">'+E(c[4])+'</p>'
           +linhaF+(lin.length?tbHTML(c[1]+' · '+filtro,['Posição','Aluno','Turma','Apurado','Pontos'],lin)+(sem?'<p class="escdim" style="font-size:.8rem">'+sem+(sem===1?' aluno sem dados neste critério.':' alunos sem dados neste critério.')+'</p>':''):'<p class="escdim">'+nada+'</p>')
           +'</details>'; }).join('');
