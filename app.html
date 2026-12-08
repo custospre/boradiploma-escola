@@ -6241,7 +6241,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v406', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v407', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7936,7 +7936,7 @@ if ('serviceWorker' in navigator) {
   function porNome(a,b){ return semEmoji(a[0]).localeCompare(semEmoji(b[0]),'pt',{sensitivity:'base'}); }
   // 08/12/2026: pedido do dono: os quadros de avisos viraram um só nos 4 acessos
   var avPag=null;   // membro que está com a página Avisos e recados aberta
-  function avHub(selo){ return '<button type="button" class="escbtn escavhub" data-ea="avpg" title="Abre os botões de avisos, mensagens, prazos e avisos no celular.">📢 Avisos e recados'+(selo||'')+'</button>'; }
+  function avHub(selo){ return '<button type="button" class="escbtn escavhub" data-ea="hubabre" title="Abre os botões de avisos, mensagens, prazos e avisos no celular.">📢 Avisos e recados'+(selo||'')+'</button>'; }
   function avHubBt(ea,attr,txt,dica){ return '<button type="button" class="escturbt" data-ea="'+ea+'" '+attr+' title="'+dica+'">'+txt+'</button>'; }
   (function(){ var st=document.createElement('style'); st.textContent='.escavhub{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;grid-column:1/-1}'; document.head.appendChild(st); })();
   function avPagina(){ if(!box) return; var v=box.querySelector(':scope>.escavpg'); if(v) v.remove(); var m=atual(); if(!avPag||!m||avPag!==m.membro_id||m.bloqueado||precisaTermo(m)) return;
@@ -13926,7 +13926,7 @@ if ('serviceWorker' in navigator) {
     if(a==='coordpag'){ if(!(foco==='k:xavprof'&&b.getAttribute('data-a')==='k:xpesq')) rkpDe=null; rkrDe=null; rkAba=''; rkCri=''; var al=b.getAttribute('data-a'); if(al==='@painel'){ location.href='app-painel.html'; return; }
       if(al==='@estudo'){ estudoAbrir(); return; }
       if(al==='k:evasao'){ relAba='evasao'; al='k:relat2'; } avpFecha(); coordY=window.pageYOffset; coordPag=true; aberto[al.slice(2)]=true; foco=al; desenhar(); window.scrollTo(0,0); return; }
-    if(a==='avpg'){ var mm=atual(); if(!mm) return; avPag=mm.membro_id; window.bdDoIndice=false; foco=null; profPag=''; profDe=''; desenhar(); window.scrollTo(0,0); return; }
+    if(a==='hubabre'){ var mm=atual(); if(!mm) return; avPag=mm.membro_id; window.bdDoIndice=false; foco=null; profPag=''; profDe=''; desenhar(); window.scrollTo(0,0); return; }
     if(a==='avhubcel'){ aberto.avcel=true; foco='k:avcel'; desenhar(); window.scrollTo(0,0); return; }
     if(a==='paisab'){ paisDe={y:window.pageYOffset}; var kp=b.getAttribute('data-k'); aberto[kp]=true; foco='k:'+kp; desenhar(); window.scrollTo(0,0); return; }
     if(a==='paistudo'){ paisDe=null; foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,0); return; }
