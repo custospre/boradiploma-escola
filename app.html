@@ -6238,7 +6238,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v383', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v384', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11267,8 +11267,8 @@ if ('serviceWorker' in navigator) {
     if(TKF.sit==='falta') return falta;
     return !falta&&+x.alunos>0; }
   function tkSelec(l,campos){ var hj=hojeISO();
-    var sel='<div class="escnotf">'+campos.map(function(f){ var v={}; l.forEach(function(x){ var n=f[0]==='tipo'?tkTipo(x):x[f[0]]; if(n) v[n]=1; }); if(TKF[f[0]]&&!v[TKF[f[0]]]) TKF[f[0]]='';
-      return rcSel('data-tkf="'+f[0]+'"',f[1],f[2],Object.keys(v).sort(rcAz).map(function(n){ return [n,n]; }),TKF[f[0]]); }).join('')+rcSel('data-tkf="sit"','Situação','Todas',TKSIT,TKF.sit)+'</div>';
+    var sel=ftTab(campos.map(function(f){ var v={}; l.forEach(function(x){ var n=f[0]==='tipo'?tkTipo(x):x[f[0]]; if(n) v[n]=1; }); if(TKF[f[0]]&&!v[TKF[f[0]]]) TKF[f[0]]='';
+      return ['data-tkf="'+f[0]+'"',f[1],f[2],Object.keys(v).sort(rcAz).map(function(n){ return [n,n]; }),TKF[f[0]]]; }).concat([['data-tkf="sit"','Situação','Todas',TKSIT,TKF.sit]]));
     return {sel:sel,l:l.filter(function(x){ return campos.every(function(f){ return !TKF[f[0]]||String(f[0]==='tipo'?tkTipo(x):x[f[0]])===TKF[f[0]]; })&&tkPassa(x,hj); })}; }
   function tkEntregas(x){ return x.pede_entrega?(+x.entregues||0)+' de '+(+x.alunos||0):''; }
   function tkMostra(f,total,tit,cab,linha){ if(!f.l.length) return f.sel+'<div class="escvazio">Nada com essa seleção.</div>';
@@ -12762,8 +12762,12 @@ if ('serviceWorker' in navigator) {
   function rcAz(a,b){ return String(a).localeCompare(String(b),'pt',{numeric:true,sensitivity:'base'}); }
   function rcPlaFiltra(l){ return l.filter(function(x){ return PLFNOMES.every(function(f){ return !PLF[f[0]]||String(x[f[0]])===PLF[f[0]]; }); }); }
   function rcSel(attr,rot,todos,vals,atual){ return campo(rot,'<select '+attr+'>'+opts([['',todos]].concat(vals),atual)+'</select>'); }
-  function rcPlaSel(l){ return '<div class="escnotf">'+PLFNOMES.map(function(f){ var v={}; l.forEach(function(x){ if(x[f[0]]) v[x[f[0]]]=1; }); if(PLF[f[0]]&&!v[PLF[f[0]]]) PLF[f[0]]='';
-    return rcSel('data-plf="'+f[0]+'"',f[1],f[2],Object.keys(v).sort(rcAz).map(function(n){ return [n,n]; }),PLF[f[0]]); }).join('')+'</div>'; }
+  // 08/12/2026: filtros em tabela, com balão de explicação em cada coluna; cada item = [atributo, rótulo, todos, opções, atual]
+  var FTDICA={'Matéria':'Disciplina.','Período':'Quando foi.','Professor':'Quem enviou ou é responsável.','Situação':'Como está o prazo ou a entrega.','Tipo':'Material para estudar, tarefa para entregar ou prova e trabalho só com nota.','Turma':'Turma dos alunos.'};
+  function ftTab(cols){ plsCss(); return '<div class="esctab plsq"><table><thead><tr>'+cols.map(function(c){ return '<th><span class="qhnm" tabindex="0" data-bal="'+E(FTDICA[c[1]]||c[1])+'">'+c[1]+'</span></th>'; }).join('')
+    +'</tr></thead><tbody><tr>'+cols.map(function(c){ return '<td data-r="'+c[1]+'"><select '+c[0]+' aria-label="'+c[1]+'" title="Escolher '+c[1].toLocaleLowerCase('pt')+'">'+opts([['',c[2]]].concat(c[3]),c[4])+'</select></td>'; }).join('')+'</tr></tbody></table></div>'; }
+  function rcPlaSel(l){ return ftTab(PLFNOMES.map(function(f){ var v={}; l.forEach(function(x){ if(x[f[0]]) v[x[f[0]]]=1; }); if(PLF[f[0]]&&!v[PLF[f[0]]]) PLF[f[0]]='';
+    return ['data-plf="'+f[0]+'"',f[1],f[2],Object.keys(v).sort(rcAz).map(function(n){ return [n,n]; }),PLF[f[0]]]; })); }
   document.addEventListener('change',function(e){ var t=e.target; if(!t||!t.getAttribute) return;
     var k=t.getAttribute('data-plf'); if(k){ PLF[k]=t.value; desenhar(); return; }
     k=t.getAttribute('data-pls'); if(k){ PLS[k]=t.value; aberto.planos=true; desenhar(); return; }
@@ -13227,10 +13231,10 @@ if ('serviceWorker' in navigator) {
     (d.tarefas||[]).forEach(function(t){ var a=+String(t.fim).slice(0,4); if(a&&a>ano&&!pers.some(function(p){ return p.k==='a'+a; })) pers.push({k:'a'+a,nome:'Ano de '+a,de:a+'-01-01',ate:a+'-12-31'}); });
     if(TPV.per&&!pers.some(function(p){ return p.k===TPV.per; })) TPV.per='';
     var tms=(m.turmas||[]).slice().sort(function(a,b){ return rcAz(a.nome,b.nome); }).map(function(t){ return [t.id,t.nome]; });
-    var h='<div class="escnotf">'+rcSel('data-tpv="per"','Período','Todos',pers.map(function(p){ return [p.k,p.nome]; }),TPV.per)
-      +rcSel('data-tpv="prof"','Professor','Todos',profs.map(function(p){ return [p.id,p.nome]; }),TPV.prof)
-      +rcSel('data-tpv="turma"','Turma','Todas',tms,TPV.turma)
-      +rcSel('data-tpv="sit"','Situação','Todas',TPSIT,TPV.sit)+'</div>';
+    var h=ftTab([['data-tpv="per"','Período','Todos',pers.map(function(p){ return [p.k,p.nome]; }),TPV.per],
+      ['data-tpv="prof"','Professor','Todos',profs.map(function(p){ return [p.id,p.nome]; }),TPV.prof],
+      ['data-tpv="turma"','Turma','Todas',tms,TPV.turma],
+      ['data-tpv="sit"','Situação','Todas',TPSIT,TPV.sit]]);
     var achou=false;
     pers.forEach(function(p){ if(TPV.per&&p.k!==TPV.per) return; var l=tpLinhas(m,d,profs,p); if(!l.length) return; achou=true;
       var k='tp_per_'+p.k, agora=d.hoje>=p.de&&d.hoje<=p.ate;
