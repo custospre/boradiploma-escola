@@ -6223,7 +6223,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v338', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v339', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11348,7 +11348,7 @@ if ('serviceWorker' in navigator) {
     if(modo==='class'){ porVer+='<div class="rkcb" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 8px">'+RKC.map(function(c){ var v='c:'+c[0];
         return '<button type="button" class="'+(rkgVer===v?'escbtn':'escbtn2')+'" data-ea="rkgver" data-v="'+v+'" aria-pressed="'+(rkgVer===v)+'" title="'+E(c[4])+'" style="width:100%;margin:0">'+c[1]+'</button>'; }).join('')+'</div>';
       var cx=function(k,rot,lista,atual){ return '<label style="display:block;min-width:0;margin:0"><span class="escdim" style="display:block;font-size:.85rem;font-weight:700;margin-bottom:4px">'+rot+'</span><select data-rkf="'+k+'" style="width:100%;margin:0">'+opts(lista,atual)+'</select></label>'; };
-      h+='<div class="rkpt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 8px">'+cx('per','Período',pers,rkgPer)+cx('tur','Turma',[['','Colégio todo']].concat(turmas.map(function(n){ return [n,n]; })),rkgTur)+(x?cx('mat','Matéria',[['','Todas']].concat(mats.map(function(n){ return [n,n]; })),rkgMat)+cx('prof','Professor',[['','Todos']].concat(profs.map(function(q){ return [q.id,q.nome]; })),rkgProf):'')+'</div>'+(extra||''); }
+      h+='<div class="rkpt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 8px">'+cx('per','Período',pers,rkgPer)+cx('tur','Turma',[['','Colégio todo']].concat(turmas.map(function(n){ return [n,n]; })),rkgTur)+(x?cx('mat','Matéria',[['','Todas']].concat(mats.map(function(n){ return [n,n]; })),rkgMat)+cx('prof','Professor',[['','Todos']].concat(profs.map(function(q){ return [q.id,q.nome+((q.materias||[]).length?' · '+q.materias.join(', '):'')]; })),rkgProf):'')+'</div>'+(extra||''); }
     if(cm.carregando) h+='<p class="escdim">Carregando matérias e professores…</p>';
     if(cm.erro) h+='<p class="escdim">⚠️ '+E(cm.erro)+'</p>';
     if(x){ d=rkgFiltra(d,x);
