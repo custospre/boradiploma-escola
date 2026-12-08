@@ -6237,7 +6237,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v387', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v388', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -12177,7 +12177,7 @@ if ('serviceWorker' in navigator) {
       return {g:g[0],tit:g[1],l:rr.filter(function(r){ return rkLpode(g[0],r[0]); }).map(function(r){ var f=rkLfoto(m,g[0],r[0])||{cab:[],linhas:[]};
         var i=-1; ['Aluno','Professor','Turma','Matéria','Prova'].some(function(n){ i=f.cab.indexOf(n); return i>=0; });
         var vazio=!f.linhas.length||f.linhas[0].length<f.cab.length;
-        return {n:r[0],como:r[1],cab:f.cab,linhas:vazio?[]:f.linhas,topo:vazio||i<0?'':f.linhas[0][i]}; }).sort(function(a,b){ return a.n.localeCompare(b.n,'pt',{sensitivity:'base'}); })}; });
+        return {n:r[0],como:r[1],cab:f.cab,linhas:vazio?[]:f.linhas,topo:vazio||i<0?'':f.cab.indexOf('Questão')>=0?f.linhas[0][f.cab.indexOf('Matéria')]+', questão '+f.linhas[0][f.cab.indexOf('Questão')]:f.linhas[0][i]}; }).sort(function(a,b){ return a.n.localeCompare(b.n,'pt',{sensitivity:'base'}); })}; });
     return c.f; }
   function rkGerSanf(tk,cls,tit,sub,corpo){ return '<details class="esctural rkger '+cls+'" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+' style="margin:0 0 8px"><summary><b>'+tit+'</b> <span class="escdim">· '+sub+'</span></summary>'+corpo+'</details>'; }
   function rkGerHTML(m){
