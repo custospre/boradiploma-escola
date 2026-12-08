@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel da Escola</title>
+<link rel="manifest" href="painel-escola.webmanifest">
+<link rel="icon" href="icons/painel-192.png">
+<link rel="apple-touch-icon" href="icons/painel-192.png">
+<meta name="apple-mobile-web-app-title" content="Painel Escola">
+<meta name="theme-color" content="#1f4e8c">
+</head>
+<body style="font-family:Calibri,Carlito,sans-serif;padding:24px">
+<p id="msg">Abrindo o Painel da Escola…</p>
+<script>
+// Endereço próprio para instalar o painel como aplicativo. A tela é a mesma de app-painel.html.
+fetch('app-painel.html',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){
+  var cab='<link rel="manifest" href="painel-escola.webmanifest"><link rel="icon" href="icons/painel-192.png"><link rel="apple-touch-icon" href="icons/painel-192.png"><meta name="apple-mobile-web-app-title" content="Painel Escola">';
+  t=t.replace(/<link rel="(icon|apple-touch-icon|manifest)"[^>]*>/g,'').replace(/<head>/i,function(h){ return h+cab; });
+  document.open(); document.write(t); document.close();
+}).catch(function(){ document.getElementById('msg').innerHTML='Sem internet. <a href="painel-escola.html">Tentar de novo</a>'; });
+</script>
+</body>
+</html>

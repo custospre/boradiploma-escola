@@ -1,0 +1,32 @@
+{
+  "name": "Painel BoraDiploma Escola",
+  "short_name": "Painel Escola",
+  "lang": "pt-BR",
+  "description": "Painel de controle da escola: cadastrar, convidar, liberar e bloquear acessos.",
+  "id": "./painel-escola.html",
+  "start_url": "./painel-escola.html",
+  "scope": "./painel-escola",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f4e8c",
+  "icons": [
+    {
+      "src": "icons/painel-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/painel-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/painel-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
