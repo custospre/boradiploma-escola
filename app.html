@@ -437,6 +437,7 @@ mark.on{background:var(--mark-on);outline:1px solid var(--accent)}
 .tlvl1>.trow>.tlabel{font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:.84rem;color:var(--accent);-webkit-font-smoothing:antialiased}
 .tlvl2>.trow>.tlabel{font-weight:700}
 .tlvl3>.trow>.tlabel{font-weight:600}
+#view-index .tlvl2>.trow:not(:hover)>.tlabel,#view-index .tlvl3>.trow:not(:hover)>.tlabel{color:color-mix(in srgb,var(--accent) 72%,var(--fg))}
 .tleaf>.trow:hover{color:var(--accent)}
 .tdate{color:var(--muted);font-size:.76rem;margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tlabel{overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
@@ -1776,20 +1777,22 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     ps.forEach(function(p){ if(!meu[p.papel]) meu[p.papel]=p.id; });
     return ACESSOS.map(function(a,ai){
       var QUEM={aluno:'Aluno',responsavel:'Pais',professor:'Professor',coordenacao:'Coordenação'}[a.p]||'';
+      /* 09/12/2026: pedido do dono: títulos do 2º nível em MAIÚSCULAS e só o setor em minúsculas: PEDAGÓGICO - Coordenação */
+      function T2(nome){ var m=String(nome).match(/^([^A-Za-zÀ-ÿ0-9]+\s)?([\s\S]*)$/); return (m[1]||'')+m[2].toLocaleUpperCase('pt-BR')+' - '+QUEM; }
       // 07/12/2026 (09/12: os cinco quadros): cada quadro abre direto pelo índice, só com o quadro escolhido
-      if(a.p==='coordenacao'){ var cq=[], filhosPed=[], iPed=-1; a.g.forEach(function(g,gi){ var no={label:g[0]+' · '+QUEM, act:'acesso:'+ai+':q:'+gi, vz:'', extra:'<small class="tdesc">Abre o quadro com os botões de '+esc(g[0].replace(/^\S+\s/,''))+'.</small>'}, nm=g[0].replace(/^\S+\s/,'');
+      if(a.p==='coordenacao'){ var cq=[], filhosPed=[], iPed=-1; a.g.forEach(function(g,gi){ var no={label:T2(g[0]), act:'acesso:'+ai+':q:'+gi, vz:'', extra:'<small class="tdesc">Abre o quadro com os botões de '+esc(g[0].replace(/^\S+\s/,''))+'.</small>'}, nm=g[0].replace(/^\S+\s/,'');
           /* 09/12/2026: pedido do dono: Acompanhamento e Comunicação abrem dentro do Pedagógico */
-          if(nm==='Acompanhamento'||nm==='Comunicação') return; if(nm==='Pedagógico'){ no.label='📚 Pedagógico · '+QUEM; no.extra='<small class="tdesc">Abre a página com Pedagógico, Acompanhamento e Comunicação.</small>'; } cq.push(no); });
-        cq.push({label:'📢 Avisos e recados · '+QUEM, act:'acesso:'+ai+':av:0', vz:'', extra:'<small class="tdesc">Avisos, recados, prazos e avisos no celular num lugar só.</small>'});
-        cq.push({label:'🏫 Todos os quadros · '+QUEM, act:'acesso:'+ai+':*:0', vz:'', extra:'<small class="tdesc">Abre os cinco quadros: Acompanhamento, Comunicação, Configurações, Pedagógico e Pessoas e acessos.</small>'});
+          if(nm==='Acompanhamento'||nm==='Comunicação') return; if(nm==='Pedagógico'){ no.label=T2('📚 Pedagógico'); no.extra='<small class="tdesc">Abre a página com Pedagógico, Acompanhamento e Comunicação.</small>'; } cq.push(no); });
+        cq.push({label:T2('📢 Avisos e recados'), act:'acesso:'+ai+':av:0', vz:'', extra:'<small class="tdesc">Avisos, recados, prazos e avisos no celular num lugar só.</small>'});
+        cq.push({label:T2('🏫 Todos os quadros'), act:'acesso:'+ai+':*:0', vz:'', extra:'<small class="tdesc">Abre os cinco quadros: Acompanhamento, Comunicação, Configurações, Pedagógico e Pessoas e acessos.</small>'});
         return {label:a.t+(meu[a.p]?'':' 👁'), children:alfaNos(cq), vz:''}; }
       if(a.p==='aluno'||a.p==='responsavel') return {label:a.t+(meu[a.p]?'':' 👁'), act:'acesso:'+ai+':*:0', vz:'Abrir '+a.t.replace(/^\S+\s/,'')};   // 08/12/2026: pedido do dono: abre direto a tela de botões
-      function folha(x,gi,ii){ return {label:x[0]+' · '+QUEM, act:'acesso:'+ai+':'+gi+':'+ii, vz:'', extra:'<small class="tdesc">'+esc(x[1])+'</small>'}; }
+      function folha(x,gi,ii){ return {label:T2(x[0]), act:'acesso:'+ai+':'+gi+':'+ii, vz:'', extra:'<small class="tdesc">'+esc(x[1])+'</small>'}; }
       var NOMEAV={'k:avcel':'🔔 Avisos no celular','k:recados':'💬 Mensagens e recados','@quadroeq':'📋 Quadro de prazos'};
       function comHub(l){ var tem=false, r=[]; l.forEach(function(x,ii){ if(NOMEAV[x[2]]) tem=true; else r.push(folha(x,0,ii)); });
-        if(tem) r.push({label:'📢 Avisos e recados · '+QUEM, act:'acesso:'+ai+':av:0', vz:'', extra:'<small class="tdesc">Avisos, recados, prazos e avisos no celular num lugar só.</small>'}); return r; }
+        if(tem) r.push({label:T2('📢 Avisos e recados'), act:'acesso:'+ai+':av:0', vz:'', extra:'<small class="tdesc">Avisos, recados, prazos e avisos no celular num lugar só.</small>'}); return r; }
       var kids=a.g.length===1&&!a.g[0][0]?alfaNos(comHub(a.g[0][1]))
-        :alfaNos(a.g.map(function(g,gi){ return {label:g[0]+' · '+QUEM, children:alfaNos(g[1].map(function(x,ii){ return folha(x,gi,ii); }))}; }));
+        :alfaNos(a.g.map(function(g,gi){ return {label:T2(g[0]), children:alfaNos(g[1].map(function(x,ii){ return folha(x,gi,ii); }))}; }));
       return {label:a.t+(meu[a.p]?'':' 👁'), children:kids, vz:'Abrir '+a.t.replace(/^\S+\s/,'')}; });
   }
   function acessoPrevia(a){ var al=a.p==='aluno', terc=al?'Estudos e agenda':'Escola e agenda', col={'Acompanhamento':[],'Comunicação':[]}; col[terc]=[];
@@ -6244,7 +6247,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v424', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v425', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
