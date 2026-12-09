@@ -6242,7 +6242,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v414', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v415', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9814,8 +9814,8 @@ if ('serviceWorker' in navigator) {
     if(r&&!r.grupo&&r.el.classList.contains('escsec')){ var bk=r.el.querySelector('.escgh').getAttribute('data-k'); aberto[bk]=true; r.el.classList.add('open'); }
     var keep=r?r.keep:[];
     [].forEach.call(box.children,function(c){ if(keep.indexOf(c)<0&&!c.classList.contains('eschead')) c.classList.add('escoculto'); });
-    var b=document.createElement('div'); b.className='escfocobar'; b.innerHTML=(r?'':'<div class="escvazio" style="margin-bottom:10px">Esta parte ainda não tem nada na sua escola. Ela aparece aqui quando houver conteúdo.</div>')+((atual()||{}).papel!=='coordenacao'?(paisDe&&/^(responsavel|aluno)$/.test((atual()||{}).papel)?'<button type="button" class="escbtn2" data-ea="sair" data-pais="1" title="Voltar aos botões (tecla Esc)">← Voltar ao Acesso '+((atual()||{}).papel==='aluno'?'Aluno':'Pais')+'</button>':/^(responsavel|aluno)$/.test((atual()||{}).papel)?'<button type="button" class="escbtn2" data-ea="paistudo" title="Abre a tela com todos os botões deste acesso.">🏠 Ver todos os botões</button>':''):(coordPag?'<button type="button" class="escbtn2" data-ea="sair" data-coord="1">'+(rkpDe&&(foco===rkpDe.tela||rkpDe.tela==='k:xavprof'&&foco==='k:xpesq')?(rkpDe.rot||'← Voltar ao Ranking '+rkpDe.nome):rkAba&&foco==='k:quadro'?(rkrDe&&rkAba!=='rel'?'← Voltar ao Relatório':rkAba==='mais'&&rkxVer?'← Voltar à relação':'← Voltar ao Ranking'):'← Voltar aos quadros')+'</button>':'<button type="button" class="escbtn2" data-ea="vertudo">🏫 Ver os quadros da Coordenação</button>')); if(r.grupo) b.insertAdjacentHTML('beforeend','<h2 class="escgrupot" style="margin:10px 0 4px">'+r.grupo+'</h2>'); if(!b.innerHTML) b=null;
-    if(b){ var hd=box.querySelector(':scope>.eschead'); if(hd) hd.after(b); else box.prepend(b); } }
+    var b=document.createElement('div'); b.className='escfocobar'; b.innerHTML=(r?'':'<div class="escvazio" style="margin-bottom:10px">Esta parte ainda não tem nada na sua escola. Ela aparece aqui quando houver conteúdo.</div>')+((atual()||{}).papel!=='coordenacao'?(paisDe&&/^(responsavel|aluno)$/.test((atual()||{}).papel)?'<button type="button" class="escbtn2" data-ea="sair" data-pais="1" title="Voltar aos botões (tecla Esc)">← Voltar ao Acesso '+((atual()||{}).papel==='aluno'?'Aluno':'Pais')+'</button>':/^(responsavel|aluno)$/.test((atual()||{}).papel)?'<button type="button" class="escbtn2" data-ea="paistudo" title="Abre a tela com todos os botões deste acesso.">🏠 Ver todos os botões</button>':''):(coordPag?'<button type="button" class="escbtn2" data-ea="sair" data-coord="1">'+(rkpDe&&(foco===rkpDe.tela||rkpDe.tela==='k:xavprof'&&foco==='k:xpesq')?(rkpDe.rot||'← Voltar ao Ranking '+rkpDe.nome):rkAba&&foco==='k:quadro'?(rkrDe&&rkAba!=='rel'?'← Voltar ao Relatório':rkAba==='mais'&&rkxVer?'← Voltar à relação':'← Voltar ao Ranking'):'← Voltar')+'</button>':'<button type="button" class="escbtn2" data-ea="vertudo">🏫 Ver os quadros da Coordenação</button>')); if(r.grupo) b.insertAdjacentHTML('beforeend','<h2 class="escgrupot" style="margin:10px 0 4px">'+r.grupo+'</h2>'); if(!b.innerHTML) b=null;
+    if(b){ var hd=box.querySelector(':scope>.eschead'), sb=hd&&hd.querySelector('.escsub'); if(sb) hd.insertBefore(b,sb); else if(hd) hd.after(b); else box.prepend(b); } }
   // 04/12/2026: Esc em todo o app: fecha a janela aberta; sem janela, volta para a tela anterior
   (function(){ var tinhaPop=false;
     function vis(e){ if(!e||e.hidden) return false; var r=e.getBoundingClientRect(); if(r.width<120||r.height<60) return false; var cs=getComputedStyle(e); return cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity>0.05; }
@@ -14808,8 +14808,8 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
       var ok=!sc.hidden&&!back.hidden;
       if(ok&&sc.id==='view-escola'){ var eb=document.getElementById('escBox'); if(eb&&[].some.call(eb.querySelectorAll('[data-ea="sair"],.escchead'),vis)) ok=false; }
       if(b.hidden===ok) b.hidden=!ok;
-      var cab=sc.id==='view-escola'?document.querySelector('#escBox > .eschead'):null;
-      if(cab){ if(cab.nextSibling!==b) cab.parentNode.insertBefore(b,cab.nextSibling); }
+      var cab=sc.id==='view-escola'?document.querySelector('#escBox > .eschead .escsub'):null;
+      if(cab){ if(cab.previousSibling!==b) cab.parentNode.insertBefore(b,cab); }
       else { var hd=sc.querySelector(':scope > h1,:scope > h2');
         if(hd){ b.classList.add('vtIn'); hd.classList.add('vtH'); if(hd.previousSibling!==b) sc.insertBefore(b,hd); }
         else if(b.parentNode!==sc||sc.firstChild!==b) sc.insertBefore(b,sc.firstChild); } }); }
