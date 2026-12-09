@@ -1767,6 +1767,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['📝 Contratos','Modelos, envio para as famílias e assinatura eletrônica.','k:xcont'],
         ['🧩 Plano de apoio individual','Apoios e adaptações para estudantes que precisam, com ciente da família.','k:xpei'],
         ['🧸 Diário da Educação Infantil','Rotina, atividades e recado do dia, publicados para a família.','k:xdinf'],
+        ['💳 Mensalidades e taxas','Controle de cobranças e link de pagamento da escola.','k:xfin'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6263,7 +6264,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v449', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v450', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11680,7 +11681,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont|iae|pei|dinf)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont|iae|pei|dinf|fin)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12581,12 +12582,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13553,6 +13554,60 @@ if ('serviceWorker' in navigator) {
       rpc('dinf_publicar',{p_turma:DI.tid,p_dia:DI.dia}).then(function(n){ X.dinf={}; aviso('📤 Publicado para '+n+' criança'+(n===1?'':'s')); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     return false; }
 
+  // ---------- 💳 Mensalidades e taxas: controle + link de pagamento da escola (09/12/2026) ----------
+  // Servidor: servidor\cobrancas.sql. O app NÃO move dinheiro: a coordenação controla e dá baixa; a família abre o link que a escola cadastrou.
+  var FN={f:'todas'};
+  function finR(c){ var s=(Math.abs(c)/100).toFixed(2).split('.'); s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.'); return 'R$ '+s[0]+','+s[1]; }
+  function finCent(t){ t=String(t||'').replace(/[^\d,\.]/g,''); if(!t) return 0; if(t.indexOf(',')>=0){ var p=t.split(','), i=p[0].replace(/\./g,''), d=((p[1]||'')+'00').slice(0,2); return (+i)*100+(+d); } return Math.round(parseFloat(t.replace(/\.(?=\d{3}(\D|$))/g,''))*100)||0; }
+  function finDt(s){ return s?String(s).slice(8,10)+'/'+String(s).slice(5,7)+'/'+String(s).slice(0,4):''; }
+  function finErro(k){ var cc=X.fin[k]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL cobrancas.sql).':cc.erro):'Carregando…')+'</div>'; }
+  function finMeu(m){ if(m.papel!=='responsavel') return null; var al=dcAlvo(m); if(!al) return null; var c=xCarrega('fin','f'+al,'fin_meus',{p_aluno:al}); return xOk(c)?c.d:null; }
+  function finSit(x){ return x.status==='paga'?'<span style="color:#2e7d32">✔ paga'+(x.pago_em?' em '+finDt(x.pago_em):'')+'</span>':(x.atrasada?'<b style="color:#c0392b">atrasada</b>':'em aberto'); }
+  function finSecao(m){
+    if(m.papel==='responsavel'){ var v=finMeu(m); if(!v||!(v.itens||[]).length) return ''; var ab=v.itens.filter(function(x){ return x.status==='aberta'; }), at=ab.filter(function(x){ return x.atrasada; }).length;
+      return secao('xfin','💳 Mensalidades e taxas de '+E(primeiro(v.aluno)),ab.length?ab.length+' em aberto'+(at?' · '+at+' atrasada'+(at===1?'':'s'):''):'tudo em dia',aberto.xfin?finFamHTML(v):'<div class="escdim">Abra para ver.</div>'); }
+    return secao('xfin','💳 Mensalidades e taxas',aberto.xfin?'controle e link de pagamento da escola':'controle e link de pagamento da escola',aberto.xfin?finHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function finFamHTML(v){
+    return (v.instrucoes?'<p class="escdim" style="margin:0 0 8px;white-space:pre-wrap">'+E(v.instrucoes)+'</p>':'')+tbHTML('Cobranças',['Descrição','Vencimento','Valor','Situação',''],v.itens.map(function(x){
+      return {cls:x.atrasada?'perto':'',c:[E(x.descricao),finDt(x.vencimento),finR(x.valor),finSit(x),x.status!=='aberta'?'':((x.link?'<a class="escbtn" href="'+E(x.link)+'" target="_blank" rel="noopener noreferrer">Pagar</a> ':'')+(x.informado?'<span class="escdim">✔ você avisou</span>':'<button type="button" class="esclink" data-ea="finpaguei" data-id="'+x.id+'">Já paguei</button>'))]}; }),true)
+      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">O pagamento é feito no link da escola, fora do app. “Já paguei” só avisa a coordenação, que confirma o recebimento.</p>'; }
+  function finHTML(m){
+    var c=xCarrega('fin',m.escola.id+'|painel','fin_painel',{p_escola:m.escola.id}); if(!xOk(c)) return finErro(m.escola.id+'|painel');
+    var d=c.d||{}, it=d.itens||[], cfg=d.config||{};
+    var soma=function(f){ return it.filter(f).reduce(function(s,x){ return s+x.valor; },0); };
+    var ab=soma(function(x){ return x.status==='aberta'&&!x.atrasada; }), at=soma(function(x){ return x.atrasada; }), mes=hojeISO().slice(0,7), rec=soma(function(x){ return x.status==='paga'&&x.pago_em&&String(x.pago_em).slice(0,7)===mes; });
+    var h='<p class="escdim" style="margin:0 0 8px">Controle do que a escola cobra. <b>O app não recebe nem movimenta dinheiro</b>: a família paga no link da escola e você dá a baixa aqui.'+(cfg.link_padrao?'':' <b>Cadastre o link de pagamento</b> para a família poder abrir.')+'</p>';
+    h+='<div class="esccard" style="display:flex;flex-wrap:wrap;gap:16px;font-size:.9rem"><span><b style="font-size:1.2rem">'+finR(ab)+'</b><br>a vencer</span><span><b style="font-size:1.2rem;color:'+(at?'#c0392b':'inherit')+'">'+finR(at)+'</b><br>atrasado</span><span><b style="font-size:1.2rem;color:#2e7d32">'+finR(rec)+'</b><br>baixado neste mês</span></div>';
+    h+='<p style="margin:8px 0"><button type="button" class="escbtn" data-ea="fingerar">＋ Gerar cobranças</button> <button type="button" class="escbtn2" data-ea="fincfg">⚙️ Link de pagamento</button></p>';
+    h+='<p style="margin:0 0 6px">'+[['todas','Todas'],['aberta','Em aberto'],['atrasada','Atrasadas'],['paga','Pagas']].map(function(f){ return '<button type="button" class="'+(FN.f===f[0]?'escbtn':'escbtn2')+'" data-ea="finfiltro" data-id="'+f[0]+'" style="padding:3px 10px;font-size:.82rem">'+f[1]+'</button>'; }).join(' ')+'</p>';
+    var l=it.filter(function(x){ return x.status!=='cancelada'&&(FN.f==='todas'||(FN.f==='atrasada'?x.atrasada:x.status===FN.f)); });
+    h+=l.length?tbHTML('Cobranças',['Aluno','Turma','Descrição','Vencimento','Valor','Situação',''],l.map(function(x){ return {cls:x.atrasada?'perto':'',c:[E(x.aluno),E(x.turma||''),E(x.descricao),finDt(x.vencimento),finR(x.valor),finSit(x)+(x.status==='aberta'&&x.informado?' <small style="color:#b26a00">· família avisou</small>':''),
+        x.status==='aberta'?'<button type="button" class="esclink" data-ea="finbaixa" data-id="'+x.id+'">Dar baixa</button> <button type="button" class="esclink" data-ea="fincancela" data-id="'+x.id+'" style="color:#c0392b">Cancelar</button>':'<button type="button" class="esclink" data-ea="finreabre" data-id="'+x.id+'">Reabrir</button>']}; }),true):'<div class="escdim" style="padding:4px 2px">Nada para mostrar.</div>';
+    return h; }
+  function finClique(a,b,id,m){
+    var rec=function(p){ p.then(function(){ X.fin={}; desenhar(); },function(e){ aviso(novErro(e)); }); };
+    if(a==='finfiltro'){ FN.f=id; desenhar(); return true; }
+    if(a==='finpaguei'){ if(!confirm('Avisar a escola que este pagamento foi feito?')) return true; rpc('fin_informar',{p_id:id}).then(function(){ X.fin={}; aviso('✔ Aviso enviado à escola'); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='finreabre'){ rec(rpc('fin_reabrir',{p_id:id})); return true; }
+    if(a==='fincancela'){ if(!confirm('Cancelar esta cobrança? Ela some para a família.')) return true; rec(rpc('fin_cancelar',{p_id:id})); return true; }
+    if(a==='finbaixa'){ var w=janela('✔ Dar baixa',campo('Data do pagamento','<input id="fbD" type="date" max="'+hojeISO()+'" value="'+hojeISO()+'">'),'<button type="button" class="escbtn" data-ok>Confirmar baixa</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      ligar(w,function(){ return rpc('fin_baixar',{p_id:id,p_pago_em:w.querySelector('#fbD').value}).then(function(){ X.fin={}; },function(e){ throw new Error(novErro(e)); }); }); return true; }
+    if(a==='fincfg'){ var c=X.fin[m.escola.id+'|painel'], cf=(c&&c.d&&c.d.config)||{};
+      var w2=janela('⚙️ Link de pagamento',campo('Link padrão <small>(do seu banco, Pix ou site de cobrança; começa com https://)</small>','<input id="fcL" style="width:100%" value="'+E(cf.link_padrao||'')+'">')+campo('Instruções para a família <small>(opcional, até 500 letras)</small>','<textarea id="fcI" rows="4" maxlength="500" style="width:100%">'+E(cf.instrucoes||'')+'</textarea>')+'<p class="escdim" style="font-size:.8rem">O app só mostra o link; o pagamento acontece fora dele. Não escreva senhas nem dados de cartão aqui.</p>','<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      ligar(w2,function(){ return rpc('fin_config_salvar',{p_escola:m.escola.id,p_link:w2.querySelector('#fcL').value,p_instrucoes:w2.querySelector('#fcI').value}).then(function(){ X.fin={}; },function(e){ throw new Error(novErro(e)); }); }); return true; }
+    if(a==='fingerar'){ var tur=eqTurmas(m); if(!tur.length){ aviso('Cadastre uma turma primeiro.'); return true; }
+      var w3=janela('＋ Gerar cobranças',campo('Turma','<select id="fgT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tur[0].id)+'</select>')+campo('Aluno','<select id="fgA"><option value="">Toda a turma</option></select>')
+        +campo('Tipo','<select id="fgP">'+opts([['mensalidade','Mensalidade'],['matricula','Matrícula'],['material','Material'],['outro','Outro']],'mensalidade')+'</select>')+campo('Descrição','<input id="fgD" maxlength="100" placeholder="ex.: Mensalidade 2027">')
+        +'<div class="escnotf">'+campo('Valor (R$)','<input id="fgV" inputmode="decimal" placeholder="850,00">')+campo('1º vencimento','<input id="fgE" type="date">')+campo('Parcelas mensais','<input id="fgM" type="number" min="1" max="12" value="1">')+'</div>'
+        +campo('Link só desta cobrança <small>(opcional; sem ele vale o link padrão)</small>','<input id="fgL" style="width:100%">'),'<button type="button" class="escbtn" data-ok>Gerar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      var al=function(){ alunosDaTurma(w3.querySelector('#fgT').value).then(function(l){ l=(l||[]).slice().sort(function(x,y){ return String(x.nome).localeCompare(String(y.nome),'pt',{sensitivity:'base'}); }); w3.querySelector('#fgA').innerHTML='<option value="">Toda a turma</option>'+opts(l.map(function(x){ return [x.id,x.nome]; }),''); },function(e){ aviso(novErro(e)); }); };
+      w3.querySelector('#fgT').addEventListener('change',al); al();
+      ligar(w3,function(){ var q=function(s){ return w3.querySelector(s).value; }, cent=finCent(q('#fgV')), ms=parseInt(q('#fgM'),10)||1, al1=q('#fgA');
+        if(cent<=0) return Promise.reject(new Error('Informe o valor.')); if(!q('#fgE')) return Promise.reject(new Error('Informe o vencimento.'));
+        if(!confirm('Gerar '+ms+' cobrança'+(ms===1?'':'s')+' de '+finR(cent)+(al1?' para o aluno escolhido':' para cada aluno ativo da turma')+'? As famílias recebem um aviso.')) return Promise.reject(new Error('Cancelado.'));
+        return rpc('fin_gerar',{p_escola:m.escola.id,p_turma:q('#fgT'),p_aluno:al1||null,p_tipo:q('#fgP'),p_descricao:q('#fgD'),p_valor_centavos:cent,p_vencimento:q('#fgE'),p_meses:ms,p_link:q('#fgL')}).then(function(n){ X.fin={}; aviso('💳 '+n+' cobrança'+(n===1?'':'s')+' gerada'+(n===1?'':'s')); },function(e){ throw new Error(novErro(e)); }); }); return true; }
+    return false; }
+
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
     var c=xCarrega('queda',m.escola.id,'rendimento_quedas',{p_escola:m.escola.id}); if(!xOk(c)) return '';
@@ -13735,7 +13790,7 @@ if ('serviceWorker' in navigator) {
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -14557,6 +14612,7 @@ if ('serviceWorker' in navigator) {
     h+=iaeSecao(m);
     h+=peiSecao(m);
     h+=dinfSecao(m);
+    h+=finSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14586,6 +14642,7 @@ if ('serviceWorker' in navigator) {
     if(iaeClique(a,b,id,m)) return true;
     if(peiClique(a,b,id,m)) return true;
     if(dinfClique(a,b,id,m)) return true;
+    if(finClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
