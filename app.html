@@ -1755,6 +1755,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🏆 Ranking','Classificação pelos critérios da escola e destaques.','k:quadro']]],
       ['📈 Acompanhamento',[
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
+        ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
         ['📊 Simulados da escola','Médias dos simulados por turma e matéria.','k:relat'],
         ['📉 Queda de rendimento','Alunos cuja média caiu nos últimos 30 dias.','k:xqueda'],
@@ -6249,7 +6250,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v437', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v438', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7820,7 +7821,7 @@ if ('serviceWorker' in navigator) {
   // quem grava passa na frente e avisa que a tela precisa recarregar na próxima abertura
   var cargaEm=0, cargaDe='', rpcVoo=0, rpcFila=[];
   function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso|salvar_lembretes|ia_regras_ler)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
-  var RPCFOCO={quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/};
+  var RPCFOCO={quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/};
   function rpcPrimeiro(fn){ var r=RPCFOCO[String(foco||'').slice(2)]; return !!(r&&r.test(fn)); }
   function rpcProx(){ while(rpcVoo<6&&rpcFila.length){ rpcVoo++; rpcFila.shift()(); } }
   function rpc(fn,args){
@@ -11628,7 +11629,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12529,12 +12530,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -12794,6 +12795,123 @@ if ('serviceWorker' in navigator) {
     function al(){ alunosDaTurma(d.querySelector('#ocT').value).then(function(l){ d.querySelector('#ocA').innerHTML=opts(l.map(function(a){ return [a.id,a.nome]; }),''); },function(e){ aviso(novErro(e)); }); }
     d.querySelector('#ocT').addEventListener('change',al); al();
     ligar(d,function(){ return rpc('ocorrencia_criar',{p_aluno:d.querySelector('#ocA').value,p_tipo:d.querySelector('#ocTipo').value,p_texto:d.querySelector('#ocTx').value}).then(function(){ X.ocorr={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+
+  // ---------- 🚸 Infrequência: prevenção, busca ativa e relatório (09/12/2026) ----------
+  // Servidor: servidor\infrequencia.sql. A escola decide e registra; o app NÃO envia nada ao Conselho Tutelar.
+  var IF_CANAIS=['Ligação','Mensagem (WhatsApp ou outro)','Outro','Reunião com os responsáveis','Rede de proteção (saúde, assistência social)','Visita domiciliar'];
+  var IF_MOTIVOS=['Cuidado de familiares ou tarefas domésticas','Dificuldade de aprendizagem ou desmotivação','Dificuldade de transporte ou distância','Doença do aluno','Doença na família','Gravidez ou cuidado de filho','Mudança de endereço ou de cidade','Não localizado','Outro','Problemas na convivência (conflito, bullying)','Saúde mental','Trabalho','Uso de substâncias','Vulnerabilidade financeira','Violência ou violação de direitos'];
+  var IF_JUSTIF=['Atestado médico','Convocação ou compromisso oficial','Doença contagiosa (afastamento)','Falecimento na família','Licença (maternidade, paternidade)','Outro','Viagem ou ausência combinada com a escola'];
+  var IF_SIT={aberto:'Aberto',notificado:'Notificado ao Conselho Tutelar',finalizado:'Finalizado (voltou às aulas)',cancelado:'Cancelado',transferido:'Transferido'};
+  function ifD(v){ var p=String(v||'').slice(0,10).split('-'); return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(v||''); }
+  function ifSel(lista,vazio){ return (vazio?'<option value="">'+E(vazio)+'</option>':'')+lista.map(function(x){ return '<option>'+E(x)+'</option>'; }).join(''); }
+  function ifDados(m){ var c=xCarrega('infreq',m.escola.id,'infreq_painel',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):null; }
+  function ifConta(m){ var d=ifDados(m); if(!d) return 'carregando…'; var r=d.resumo||{}, al=(d.alertas||[]).length;
+    if(m.papel!=='coordenacao') return al?al+' em atenção':'nenhum alerta';
+    var p=[]; if(r.atrasados) p.push(r.atrasados+' atrasado'+(r.atrasados===1?'':'s')); if(r.abertos) p.push(r.abertos+' aberto'+(r.abertos===1?'':'s')); if(al) p.push(al+' em atenção');
+    return p.length?p.join(' · '):'nenhum caso'; }
+  function ifHTML(m){ var d=ifDados(m); if(!d){ var cc=X.infreq[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/ativada no servidor|ainda não foi ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL infrequencia.sql).':cc.erro):'Carregando…')+'</div>'; }
+    var coord=m.papel==='coordenacao', cf=d.config||{}, r=d.resumo||{}, h='';
+    h+='<p class="escdim" style="margin:0 0 8px;font-size:.84rem">A escola é avisada cedo, antes de a falta virar problema. Critério da escola: <b>'+cf.seguidas+'</b> dias seguidos ou <b>'+cf.alternadas+'</b> dias alternados em '+cf.janela_dias+' dias abrem um caso de busca ativa; o prazo para agir é de '+cf.prazo_dias+' dias. Dias com justificativa não contam.'+(coord?' <button type="button" class="esclink" data-ea="ifcfg">⚙️ Mudar critérios</button>':'')+'</p>';
+    if(coord){
+      h+='<div class="esccard" style="display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem"><span><b style="font-size:1.3rem;color:'+(r.atrasados?'#c0392b':'inherit')+'">'+(r.atrasados||0)+'</b><br>atrasados</span><span><b style="font-size:1.3rem">'+(r.abertos||0)+'</b><br>abertos no prazo</span><span><b style="font-size:1.3rem">'+(r.notificados||0)+'</b><br>no Conselho Tutelar</span><span><b style="font-size:1.3rem">'+(r.finalizados_ano||0)+'</b><br>voltaram às aulas (ano)</span><span><b style="font-size:1.3rem">'+(r.transferidos_ano||0)+'</b><br>transferidos (ano)</span></div>';
+      var cs=d.casos||[];
+      h+='<h4 style="margin:12px 0 4px">📂 Casos de busca ativa</h4>';
+      if(!cs.length) h+='<div class="escdim" style="padding:4px 2px">Nenhum caso aberto. Quando um aluno bater o critério, o caso abre sozinho e a coordenação recebe um aviso.</div>';
+      else h+=tbHTML('Casos de infrequência',['Aluno','Turma','Aberto em','Prazo','Situação','Contatos'],cs.map(function(x){
+        var aberto_=x.status==='aberto'||x.status==='notificado', pz=!aberto_?'—':(x.atrasado?'<b style="color:#c0392b">vencido há '+(-x.dias_prazo)+' dia'+(x.dias_prazo===-1?'':'s')+'</b>':ifD(x.prazo_em)+' ('+(x.dias_prazo===0?'hoje':'em '+x.dias_prazo+' d')+')');
+        return {cls:x.atrasado?'perto':'',c:[tbLk('ifcaso','data-id="'+x.id+'"',E(x.nome)),E(x.turma||''),ifD(x.aberto_em),pz,E(IF_SIT[x.status]||x.status)+(x.origem==='manual'?' <span class="escdim">· aberto à mão</span>':''),String(x.contatos||0)]}; }));
+    }
+    var al=d.alertas||[];
+    h+='<h4 style="margin:12px 0 4px">⚠️ Alertas de prevenção</h4>';
+    var pv=coord?al.filter(function(x){ return !x.caso_id; }):al;
+    if(!pv.length) h+='<div class="escdim" style="padding:4px 2px">Nenhum aluno em atenção agora.</div>';
+    else h+='<p class="escdim" style="margin:0 0 4px;font-size:.82rem">Alunos que ainda não atingiram o critério, mas já pedem uma conversa com a família ('+cf.aviso_seguidas+' dias seguidos ou '+cf.aviso_pct+'% de faltas no ano).</p>'+tbHTML('Alertas de infrequência',['Aluno','Turma','Faltas seguidas','Faltas em '+cf.janela_dias+' dias','Faltas no ano','Última falta'].concat(coord?['']:[]),pv.map(function(x){
+      var c=[E(x.nome),E(x.turma||''),'<b>'+x.seguidas+'</b>',String(x.no_periodo),(x.pct_ano==null?'–':String(x.pct_ano).replace('.',',')+'%'),x.ult_falta?ifD(x.ult_falta):'–'];
+      if(coord) c.push('<button type="button" class="esclink" data-ea="ifjust" data-a="'+x.id+'" data-n="'+E(x.nome)+'">Justificar</button> <button type="button" class="esclink" data-ea="ifabrir" data-a="'+x.id+'" data-n="'+E(x.nome)+'">Abrir caso</button>');
+      return c; }));
+    if(coord&&(d.motivos||[]).length) h+='<h4 style="margin:12px 0 4px">📊 Motivos mais registrados no ano</h4>'+tbHTML('Motivos da infrequência',['Motivo','Casos'],d.motivos.map(function(x){ return [E(x.motivo),String(x.qtd)]; }));
+    if(coord) h+='<p class="escdim" style="font-size:.78rem;margin:10px 0 0">🔒 Motivos e contatos ficam só com a coordenação. O app ajuda a prevenir e a documentar a busca ativa; a notificação ao Conselho Tutelar é feita pela escola.</p>';
+    return h; }
+
+  function ifApos(){ X.infreq={}; desenhar(); }
+  function ifCfg(){ var m=atual(), d=ifDados(m); if(!d) return; var c=d.config||{};
+    function n(id,rot,v,mi,ma){ return campo(rot,'<input type="number" id="'+id+'" value="'+v+'" min="'+mi+'" max="'+ma+'" inputmode="numeric">'); }
+    var w=janela('⚙️ Critérios de infrequência',
+      '<p class="escdim" style="font-size:.82rem;margin:0 0 6px">Os valores iniciais seguem o fluxo do programa APOIA (5 faltas seguidas ou 7 alternadas em 30 dias, 14 dias para agir). A escola pode ser mais exigente e agir antes.</p>'
+      +n('ifS','Abrir caso com faltas seguidas',c.seguidas,1,30)+n('ifA','Abrir caso com faltas alternadas',c.alternadas,1,60)+n('ifJ','…dentro de quantos dias',c.janela_dias,7,120)+n('ifP','Prazo da escola para agir (dias)',c.prazo_dias,1,90)
+      +n('ifAS','Alerta de prevenção: faltas seguidas',c.aviso_seguidas,1,30)+n('ifAP','Alerta de prevenção: % de faltas no ano',c.aviso_pct,1,100)
+      +'<label class="escf" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="ifAv"'+(c.avisar_coord?' checked':'')+'><span>Avisar a coordenação no celular (caso novo e prazo vencido)</span></label>',
+      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ var g=function(i){ return +w.querySelector('#'+i).value; };
+      return rpc('infreq_config_salvar',{p_escola:m.escola.id,p:{seguidas:g('ifS'),alternadas:g('ifA'),janela_dias:g('ifJ'),prazo_dias:g('ifP'),aviso_seguidas:g('ifAS'),aviso_pct:g('ifAP'),avisar_coord:w.querySelector('#ifAv').checked}}).then(function(){ X.infreq={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  function ifJust(aid,nome){ var hoje=new Date(); hoje=hoje.getFullYear()+'-'+('0'+(hoje.getMonth()+1)).slice(-2)+'-'+('0'+hoje.getDate()).slice(-2);
+    var w=janela('📝 Justificar faltas — '+E(nome),
+      campo('De','<input type="date" id="ifJd" value="'+hoje+'">')+campo('Até (deixe igual para um dia só)','<input type="date" id="ifJa" value="'+hoje+'">')
+      +campo('Tipo','<select id="ifJt">'+ifSel(IF_JUSTIF)+'</select>')+campo('Observação (opcional)','<input type="text" id="ifJo" maxlength="300">')
+      +'<p class="escdim" style="font-size:.8rem;margin:2px 0 6px">O dia justificado não conta como falta para o alerta e não quebra a contagem. Não altera o diário de classe.</p><div id="ifJl" class="escdim">Carregando…</div>',
+      '<button type="button" class="escbtn" data-ok>Justificar</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+    function lista(){ rpc('infreq_justif_lista',{p_aluno:aid}).then(function(l){ var el=w.querySelector('#ifJl'); if(!el) return; l=l||[];
+      el.innerHTML=l.length?'<b>Já justificados</b><br>'+l.map(function(x){ return ifD(x.data)+' · '+E(x.tipo)+' <button type="button" class="esclink" data-jx="'+x.id+'">remover</button>'; }).join('<br>'):'Nenhuma justificativa nos últimos 120 dias.'; },function(e){ var el=w.querySelector('#ifJl'); if(el) el.textContent=novErro(e); }); }
+    lista();
+    w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-jx]'); if(!b) return; rpc('infreq_justif_apagar',{p_id:+b.getAttribute('data-jx')}).then(function(){ X.infreq={}; lista(); },function(er){ aviso(novErro(er)); }); });
+    ligar(w,function(){ return rpc('infreq_justificar',{p_aluno:aid,p_de:w.querySelector('#ifJd').value,p_ate:w.querySelector('#ifJa').value||null,p_tipo:w.querySelector('#ifJt').value,p_obs:w.querySelector('#ifJo').value||null}).then(function(){ X.infreq={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  function ifCaso(id){ rpc('infreq_detalhe',{p_caso:id}).then(function(det){ ifCasoJanela(det); },function(e){ aviso(novErro(e)); }); }
+  function ifCasoJanela(det){ var k=det.caso, aberto_=k.status==='aberto'||k.status==='notificado';
+    var ct=(det.contatos||[]).map(function(c){ return '<tr><td>'+ifD(c.em)+'</td><td>'+E(c.canal)+'</td><td>'+E(c.resultado||'')+(c.obs?'<br><span class="escdim">'+E(c.obs)+'</span>':'')+'</td></tr>'; }).join('');
+    var h='<p style="margin:0 0 6px"><b>'+E(det.aluno)+'</b> · '+E(det.turma||'')+(det.turno?' ('+E(det.turno)+')':'')+'<br><span class="escdim">'+E(k.gatilho||'')+' · aberto em '+ifD(k.aberto_em)+' · prazo '+ifD(k.prazo_em)+' · <b>'+E(IF_SIT[k.status]||k.status)+'</b>'+(k.notificado_em?' em '+ifD(k.notificado_em):'')+'</span></p>';
+    h+='<h4 style="margin:8px 0 3px">📞 Busca ativa (tentativas)</h4>'+(ct?'<div class="esctab tbq"><table><thead><tr><th>Data</th><th>Como</th><th>Resultado</th></tr></thead><tbody>'+ct+'</tbody></table></div>':'<div class="escdim">Nenhum contato registrado ainda.</div>');
+    if(aberto_){
+      h+='<div class="esccard" style="margin:8px 0">'+campo('Novo contato','<select id="ifCc">'+ifSel(IF_CANAIS)+'</select>')+campo('Resultado','<input type="text" id="ifCr" maxlength="200" placeholder="ex.: mãe atendeu, aluno está doente">')+campo('Observação (opcional)','<input type="text" id="ifCo" maxlength="500">')+'<button type="button" class="escbtn2" data-if="contato">Registrar contato</button></div>';
+      h+='<h4 style="margin:8px 0 3px">🔒 Motivo e medidas (só a coordenação vê)</h4>'+campo('Motivo averiguado','<select id="ifMm">'+ifSel(IF_MOTIVOS,'Escolha…').replace('<option>'+E(k.motivo||'')+'</option>','<option selected>'+E(k.motivo||'')+'</option>')+'</select>')
+        +campo('Medidas adotadas pela escola','<input type="text" id="ifMd" maxlength="300" value="'+E(k.medidas||'')+'" placeholder="ex.: conversa com a família, apoio pedagógico">')+campo('Observação','<input type="text" id="ifMo" maxlength="500" value="'+E(k.motivo_obs||'')+'">')+'<button type="button" class="escbtn2" data-if="motivo">Salvar motivo e medidas</button>';
+      h+='<h4 style="margin:12px 0 3px">Encerrar ou encaminhar</h4><div style="display:flex;flex-wrap:wrap;gap:6px">'
+        +(k.status==='aberto'?'<button type="button" class="escbtn" data-if="notificar">🏛️ Marcar como notificado ao Conselho Tutelar</button>':'')
+        +'<button type="button" class="escbtn2" data-if="fin">✅ Voltou às aulas</button><button type="button" class="escbtn2" data-if="transf">↪ Transferido</button><button type="button" class="escbtn2" data-if="cancel">✖ Cancelar (lançado por engano ou com atestado)</button></div>';
+    } else if(k.encerrado_nota) h+='<p class="escdim">Observação do encerramento: '+E(k.encerrado_nota)+'</p>';
+    h+='<div style="margin-top:12px"><button type="button" class="escbtn" data-if="pdf">📄 Relatório para o Conselho Tutelar (PDF)</button></div>';
+    var w=janela('🚸 Caso de infrequência',h,'<button type="button" class="escbtn2" data-x>Fechar</button>');
+    w.querySelector('[data-x]').addEventListener('click',function(){ fechar(); ifApos(); });
+    function v(i){ var e=w.querySelector('#'+i); return e?e.value:''; }
+    function faz(fn,args,ok){ return rpc(fn,args).then(function(){ aviso(ok||'Salvo'); X.infreq={}; ifCaso(k.id); },function(e){ aviso(novErro(e)); }); }
+    w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-if]'); if(!b) return; var a=b.getAttribute('data-if');
+      if(a==='contato') faz('infreq_contato',{p_caso:k.id,p_canal:v('ifCc'),p_resultado:v('ifCr')||null,p_obs:v('ifCo')||null},'✔ Contato registrado');
+      else if(a==='motivo') faz('infreq_motivo',{p_caso:k.id,p_motivo:v('ifMm'),p_obs:v('ifMo')||null,p_medidas:v('ifMd')||null},'✔ Motivo e medidas salvos');
+      else if(a==='fin'){ if(confirm('O aluno voltou às aulas? O caso será finalizado e a contagem de faltas recomeça de hoje.')) faz('infreq_encerrar',{p_caso:k.id,p_status:'finalizado'},'✔ Caso finalizado'); }
+      else if(a==='transf'){ var n1=prompt('Para onde foi transferido? (opcional)',''); if(n1!==null) faz('infreq_encerrar',{p_caso:k.id,p_status:'transferido',p_nota:n1||null},'✔ Caso encerrado por transferência'); }
+      else if(a==='cancel'){ var n2=prompt('Por que cancelar? (ex.: lançado por engano, atestado médico)',''); if(n2!==null) faz('infreq_encerrar',{p_caso:k.id,p_status:'cancelado',p_nota:n2||null},'Caso cancelado'); }
+      else if(a==='notificar'){ var re=confirm('Houve reunião intersetorial (escola + rede de proteção) para tratar deste caso?\n\nOK = sim, houve   ·   Cancelar = não houve'), jj=null;
+        if(!re){ jj=prompt('Justifique por que não houve reunião intersetorial:',''); if(jj===null) return; }
+        if(confirm('Marcar como notificado ao Conselho Tutelar? O app NÃO envia nada: gere o relatório em PDF e entregue à entidade.')) faz('infreq_encerrar',{p_caso:k.id,p_status:'notificado',p_reuniao:re,p_reuniao_just:jj},'✔ Marcado como notificado. Gere o relatório em PDF.'); }
+      else if(a==='pdf') ifPdf(det); });
+  }
+  function ifPdf(det){ var k=det.caso, cab=(window.bdCabecalho&&window.bdCabecalho())||{};
+    function t(s){ return E(s==null?'':s); }
+    function tab(cab_,l){ return '<table style="width:100%;font-size:12px;margin:0 0 10px"><thead><tr>'+cab_.map(function(c){ return '<th style="text-align:left;background:#dfe6f5">'+c+'</th>'; }).join('')+'</tr></thead><tbody>'+l.map(function(r,n){ return '<tr'+(n%2?' style="background:#f4f6fb"':'')+'>'+r.map(function(c){ return '<td>'+c+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>'; }
+    var fa=(det.faltas||[]).map(ifD).join(', ')||'—', ju=(det.justificadas||[]).map(function(x){ return ifD(x.data)+' ('+t(x.tipo)+')'; }).join(', ')||'nenhuma';
+    var rs=(det.responsaveis||[]).map(function(r){ return t(r.nome)+(r.parentesco?' ('+t(r.parentesco)+')':''); }).join('; ')||'conforme cadastro da escola';
+    var h='<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1f4e8c;padding:0 0 8px;margin:0 0 10px">'+(cab.logo?'<img src="'+t(cab.logo)+'" alt="" style="max-height:56px;width:auto">':'')
+      +'<div style="flex:1"><div style="font-size:16px;font-weight:700;color:#1f4e8c">'+t(det.escola||cab.escola||'')+'</div><div style="font-size:11px;color:#555">BoraDiploma Escola</div></div><div style="font-size:11px;color:#555;text-align:right">Gerado em '+ifD(det.hoje)+'<br>por '+t(det.gerado_por)+'</div></div>'
+      +'<h2 style="margin:0 0 2px;font-size:18px">Relatório de infrequência escolar</h2><p style="margin:0 0 10px;color:#555;font-size:13px">Encaminhamento ao Conselho Tutelar, conforme o art. 12, VIII, da LDB (Lei 9.394/1996)</p>'
+      +'<h3 style="margin:6px 0 4px;font-size:15px;color:#1f4e8c">1. Identificação</h3>'+tab(['Aluno','Turma','Responsáveis'],[[t(det.aluno),t(det.turma||'')+(det.turno?' · '+t(det.turno):''),rs]])
+      +'<p style="font-size:12px;margin:0 0 8px">Endereço e telefone: conforme cadastro da escola.</p>'
+      +'<h3 style="margin:6px 0 4px;font-size:15px;color:#1f4e8c">2. Situação de infrequência</h3><p style="font-size:12px;margin:0 0 4px"><b>Critério atingido:</b> '+t(k.gatilho)+' · caso aberto em '+ifD(k.aberto_em)+'.</p><p style="font-size:12px;margin:0 0 4px"><b>Dias de falta registrados (últimos 120 dias, sem justificativa):</b> '+fa+'.</p><p style="font-size:12px;margin:0 0 8px"><b>Dias justificados:</b> '+ju+'.</p>'
+      +'<h3 style="margin:6px 0 4px;font-size:15px;color:#1f4e8c">3. Busca ativa realizada pela escola</h3>'+((det.contatos||[]).length?tab(['Data','Como','Resultado'],det.contatos.map(function(c){ return [ifD(c.em),t(c.canal),t(c.resultado||'')+(c.obs?' — '+t(c.obs):'')]; })):'<p style="font-size:12px">Nenhum contato registrado.</p>')
+      +'<h3 style="margin:6px 0 4px;font-size:15px;color:#1f4e8c">4. Motivo averiguado e medidas</h3><p style="font-size:12px;margin:0 0 4px"><b>Motivo:</b> '+t(k.motivo||'não informado')+(k.motivo_obs?' — '+t(k.motivo_obs):'')+'</p><p style="font-size:12px;margin:0 0 8px"><b>Medidas adotadas:</b> '+t(k.medidas||'não informadas')+'</p>'
+      +'<p style="font-size:12px;margin:0 0 14px"><b>Reunião intersetorial:</b> '+(k.reuniao===true?'realizada':(k.reuniao===false?'não realizada — '+t(k.reuniao_just):'a informar'))+'</p>'
+      +'<p style="font-size:12px;margin:24px 0 2px">________________________, ____ / ____ / ________</p><p style="font-size:12px;margin:0">Assinatura e carimbo da direção ou coordenação: ____________________________________________</p>'
+      +'<p style="font-size:10px;color:#777;margin:14px 0 0">Documento gerado pelo BoraDiploma Escola a partir dos registros da escola. A notificação é feita pela própria escola; o aplicativo não envia informações ao Conselho Tutelar.</p>';
+    aviso('Montando o PDF…');
+    window.bdHtmlPdf(h,false).then(function(pdf){ window.bdLerPdf(pdf,'Infrequencia '+det.aluno+'.pdf'); },function(){ aviso('Não consegui montar o PDF. Confira a internet e tente de novo.'); });
+  }
+  function ifClique(a,b,id,m){
+    if(a==='ifcfg'){ ifCfg(); return true; }
+    if(a==='ifcaso'){ ifCaso(+id); return true; }
+    if(a==='ifjust'){ ifJust(b.getAttribute('data-a'),b.getAttribute('data-n')); return true; }
+    if(a==='ifabrir'){ if(confirm('Abrir um caso de busca ativa para '+b.getAttribute('data-n')+'? O prazo da escola passa a contar a partir de hoje.')) rpc('infreq_abrir',{p_aluno:b.getAttribute('data-a'),p_gatilho:'Aberto pela coordenação (alerta de prevenção)'}).then(function(cid){ aviso('✔ Caso aberto'); X.infreq={}; desenhar(); ifCaso(+cid); },function(e){ aviso(novErro(e)); }); return true; }
+    return false;
   }
 
   // ---------- 📉 queda de rendimento ----------
@@ -13779,6 +13897,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xocorr','📋 Ocorrências',ocSub(m),ocorrHTML(m,''));
     h+=rcOcMinhasHTML(m);
     if(opc(m).queda_prof) h+=secao('xqueda','📉 Queda de rendimento','alunos das suas turmas',quedaHTML(m,false));
+    h+=secao('xinfreq','🚸 Alunos faltando muito',aberto.xinfreq?ifConta(m):'alertas das suas turmas',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas.</div>');
     return h; }
   function extCoord(m){ var o=opc(m), h='';
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
@@ -13789,6 +13908,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xautz','✍️ Autorizações','passeios e saídas',autzHTML(m));
     h+=secao('xocorr','📋 Ocorrências',ocSub(m),ocorrHTML(m,''));
     h+=secao('xqueda','📉 Queda de rendimento','últimos 30 dias',quedaHTML(m,false));
+    h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
     h+=secao('xplano','📋 Plano de ensino','avanço do plano de cada professor',foco==='g:prof'||aberto.xplano?rcPerChips()+rcPlaHTML(m)+dResumoHTML(m):'<div class="escdim">Carregando…</div>');
@@ -13806,6 +13926,7 @@ if ('serviceWorker' in navigator) {
     if(pqClique(a,b,id,m)) return true;
     if(tpClique(a,b,id,m)) return true;
     if(ginClique(a,b,id,m)) return true;
+    if(ifClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
