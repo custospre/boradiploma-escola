@@ -1756,6 +1756,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📈 Acompanhamento',[
         ['📄 Declarações','Matrícula, frequência e comparecimento: pedidos da família e livro de emissões.','k:xdecl'],
         ['🎓 Situação dos alunos','Ativos, transferidos, evadidos e concluintes, com histórico de mudanças.','k:xstat'],
+        ['🎓 Matrículas e vagas','Quadro de vagas, pré-matrículas, lista de espera e rematrícula.','k:xmat'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6252,7 +6253,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v440', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v441', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11631,7 +11632,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12532,12 +12533,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13022,6 +13023,61 @@ if ('serviceWorker' in navigator) {
     if(a==='stmuda'){ stMuda(m,id); return true; }
     return false; }
 
+  // ---------- 🎓 Matrículas e vagas: quadro de vagas, pré-matrícula, lista de espera e rematrícula (09/12/2026) ----------
+  // Servidor: servidor\matriculas.sql. Sem formulário público: a secretaria registra a pré-matrícula; a família pede a rematrícula pelo app.
+  var MT_TURNOS=[['manhã','Manhã'],['tarde','Tarde'],['noite','Noite'],['integral','Integral']];
+  var MT_SIT={recebido:'Recebido',lista_espera:'Lista de espera',aprovado:'Aprovado',matriculado:'Matriculado',recusado:'Recusado',cancelado:'Cancelado'};
+  var MT_COR={recebido:'#8a6d00',lista_espera:'#8a6d00',aprovado:'#2e7d32',matriculado:'#1f4e8c',recusado:'#c0392b',cancelado:'#666'};
+  var mtAno=new Date().getFullYear()+1;
+  function mtTurno(t){ var x=MT_TURNOS.filter(function(y){ return y[0]===t; })[0]; return x?x[1]:t; }
+  function mtDados(m){ var c=xCarrega('mat',m.escola.id+'|'+mtAno,'mat_painel',{p_escola:m.escola.id,p_ano:mtAno}); return xOk(c)?c.d:null; }
+  function mtMeus(m){ var c=xCarrega('mat',m.escola.id+'|meus','mat_meus',{p_escola:m.escola.id}); return xOk(c)?(c.d||[]):null; }
+  function mtErro(m,k){ var cc=X.mat[m.escola.id+'|'+k]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL matriculas.sql).':cc.erro):'Carregando…')+'</div>'; }
+  function mtConta(m){ if(m.papel!=='coordenacao'){ var l=mtMeus(m); return l?(l.length?l.length+' pedido'+(l.length===1?'':'s'):'peça aqui'):'carregando…'; }
+    var d=mtDados(m); if(!d) return 'carregando…'; var f=(d.pedidos||[]).filter(function(x){ return x.status==='recebido'||x.status==='lista_espera'; }).length; return mtAno+' · '+(f?f+' aguardando decisão':'nada aguardando'); }
+  function mtSecao(m){ return secao('xmat','🎓 Matrículas e vagas',aberto.xmat?mtConta(m):(m.papel==='coordenacao'?'vagas, pré-matrícula e rematrícula':'rematrícula do próximo ano'),aberto.xmat?mtHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function mtHTML(m){
+    if(m.papel!=='coordenacao'){ var l=mtMeus(m); if(!l) return mtErro(m,'meus');
+      var h='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="mtpedir">➕ Pedir rematrícula</button></p>';
+      h+=l.length?l.map(function(x){ return '<div class="rkl"><span style="flex:1"><b>Rematrícula '+x.ano+'</b> <span class="escdim">· '+E(x.aluno)+' · '+E(x.serie)+' ('+E(mtTurno(x.turno))+')</span><br><small><b style="color:'+(MT_COR[x.status]||'inherit')+'">'+E(MT_SIT[x.status]||x.status)+'</b>'+(x.decisao_obs?' · '+E(x.decisao_obs):'')+' · pedido em '+hora(x.em)+'</small></span></div>'; }).join(''):'<div class="escdim">Nenhum pedido de rematrícula ainda.</div>';
+      return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">A escola confere o pedido e responde. Você recebe um aviso no celular.</p>'; }
+    var d=mtDados(m); if(!d) return mtErro(m,mtAno);
+    var h='<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn2" data-ea="mtano" data-id="-1">◀</button> <b style="align-self:center">Ano letivo '+mtAno+'</b> <button type="button" class="escbtn2" data-ea="mtano" data-id="1">▶</button> <button type="button" class="escbtn" data-ea="mtreg">➕ Registrar pré-matrícula</button> <button type="button" class="escbtn2" data-ea="mtvagas">🪑 Definir vagas</button></div>';
+    h+='<h4 style="margin:6px 0 4px">🪑 Quadro de vagas (novos alunos)</h4>';
+    h+=(d.vagas||[]).length?tbHTML('Quadro de vagas '+mtAno,['Série','Turno','Vagas','Preenchidas','Livres','Na fila'],d.vagas.map(function(v){ var li=v.vagas-v.ocupadas; return [E(v.serie),E(mtTurno(v.turno)),v.vagas,v.ocupadas,'<b style="color:'+(li<=0?'#c0392b':'#2e7d32')+'">'+Math.max(li,0)+'</b>',v.espera]; })):'<div class="escdim" style="padding:4px 2px">Nenhuma vaga definida para '+mtAno+'. Use “Definir vagas”.</div>';
+    function acoes(x){ var b=function(s,t,c){ return '<button type="button" class="esclink" data-ea="mtdec" data-id="'+x.id+'" data-s="'+s+'">'+t+'</button>'; };
+      if(x.status==='recebido'||x.status==='lista_espera') return b('aprovado','Aprovar')+' '+(x.status==='recebido'&&x.tipo==='pre'?b('lista_espera','Espera')+' ':'')+b('recusado','Recusar');
+      if(x.status==='aprovado') return (x.tipo==='pre'?b('matriculado','Matriculado')+' ':'')+b('cancelado','Cancelar');
+      return b('recebido','Reabrir'); }
+    function lin(x){ return [E(x.aluno)+(x.nasc?'<br><span class="escdim">nasc. '+String(x.nasc).split('-').reverse().join('/')+'</span>':''),E(x.serie)+' · '+E(mtTurno(x.turno)),E(x.resp||'')+(x.contato?'<br><span class="escdim">'+E(x.contato)+'</span>':''),'<b style="color:'+(MT_COR[x.status]||'inherit')+'">'+E(MT_SIT[x.status]||x.status)+'</b>'+(x.decisao_obs?'<br><span class="escdim">'+E(x.decisao_obs)+'</span>':'')+(x.obs?'<br><span class="escdim">'+E(x.obs)+'</span>':''),hora(x.em),acoes(x)]; }
+    var ps=d.pedidos||[], pre=ps.filter(function(x){ return x.tipo==='pre'; }), re=ps.filter(function(x){ return x.tipo==='rematricula'; });
+    var cab=['Aluno','Série e turno','Responsável','Situação','Chegou','']; 
+    h+='<h4 style="margin:12px 0 4px">📝 Pré-matrículas (ordem de chegada)</h4>'+(pre.length?tbHTML('Pré-matrículas '+mtAno,cab,pre.map(lin),true):'<div class="escdim" style="padding:4px 2px">Nenhuma pré-matrícula registrada.</div>');
+    h+='<h4 style="margin:12px 0 4px">🔁 Rematrículas pedidas pela família</h4>'+(re.length?tbHTML('Rematrículas '+mtAno,cab,re.map(lin),true):'<div class="escdim" style="padding:4px 2px">Nenhum pedido de rematrícula.</div>');
+    return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">Ao aprovar uma pré-matrícula, o app confere se ainda há vaga; sem vaga, ela fica na lista de espera. Rematrícula não consome vaga. Não há formulário aberto na internet: a secretaria registra o interessado.</p>'; }
+  function mtLimpa(){ X.mat={}; }
+  function mtRegistrar(m){ var w=janela('📝 Registrar pré-matrícula',campo('Aluno (nome completo)','<input type="text" id="mtN" maxlength="120">')+campo('Data de nascimento','<input type="date" id="mtD">')+campo('Série pretendida','<input type="text" id="mtS" maxlength="60" placeholder="ex.: 8º ano">')+campo('Turno','<select id="mtT">'+opts(MT_TURNOS,'manhã')+'</select>')+campo('Responsável','<input type="text" id="mtR" maxlength="120">')+campo('Contato do responsável','<input type="text" id="mtC" maxlength="60" placeholder="telefone ou e-mail">')+campo('Observação (opcional)','<input type="text" id="mtO" maxlength="300">')
+      +'<p class="escdim" style="font-size:.8rem">Ano letivo '+mtAno+'. Guarde só o necessário: são dados de uma criança.</p>','<button type="button" class="escbtn" data-ok>Registrar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ var q=function(i){ return w.querySelector(i).value; };
+      return rpc('mat_registrar',{p_escola:m.escola.id,p_ano:mtAno,p_serie:q('#mtS'),p_turno:q('#mtT'),p_aluno_nome:q('#mtN'),p_nasc:q('#mtD')||null,p_resp:q('#mtR')||null,p_contato:q('#mtC')||null,p_obs:q('#mtO')||null}).then(function(){ mtLimpa(); },function(e){ throw new Error(novErro(e)); }); }); }
+  function mtVagas(m){ var d=mtDados(m)||{}, ex=(d.vagas||[]).map(function(v){ return v.serie+' · '+mtTurno(v.turno)+': '+v.vagas; }).join('\n');
+    var w=janela('🪑 Definir vagas '+mtAno,campo('Série','<input type="text" id="mvS" maxlength="60" placeholder="ex.: 8º ano">')+campo('Turno','<select id="mvT">'+opts(MT_TURNOS,'manhã')+'</select>')+campo('Número de vagas abertas para novos alunos','<input type="number" id="mvN" min="0" max="500" value="0">')
+      +'<p class="escdim" style="font-size:.8rem">Para a mesma série e turno, o número novo substitui o antigo. Para apagar a linha, deixe em branco.</p>'+(ex?'<p class="escdim" style="font-size:.8rem;white-space:pre-line"><b>Já definido:</b>\n'+E(ex)+'</p>':''),'<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ var n=w.querySelector('#mvN').value; return rpc('mat_vagas_salvar',{p_escola:m.escola.id,p_ano:mtAno,p_serie:w.querySelector('#mvS').value,p_turno:w.querySelector('#mvT').value,p_vagas:n===''?-1:+n}).then(function(){ mtLimpa(); },function(e){ throw new Error(novErro(e)); }); }); }
+  function mtPedir(m){ var alvo=dcAlvo(m); if(!alvo){ aviso('Não encontrei o aluno desta conta.'); return; } var ano=new Date().getFullYear()+1;
+    var w=janela('🎓 Pedir rematrícula',campo('Ano letivo','<select id="mpA">'+opts([[String(ano-1),String(ano-1)],[String(ano),String(ano)]],String(ano))+'</select>')+campo('Série do próximo ano','<input type="text" id="mpS" maxlength="60" placeholder="ex.: 9º ano">')+campo('Turno','<select id="mpT">'+opts(MT_TURNOS,'manhã')+'</select>')+campo('Observação (opcional)','<input type="text" id="mpO" maxlength="300">')
+      +'<p class="escdim" style="font-size:.8rem">A escola confere o pedido e responde. Isso não substitui o contrato da escola, se ela exigir um.</p>','<button type="button" class="escbtn" data-ok>Pedir</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ return rpc('mat_rematricula_pedir',{p_aluno:alvo,p_ano:+w.querySelector('#mpA').value,p_serie:w.querySelector('#mpS').value,p_turno:w.querySelector('#mpT').value,p_obs:w.querySelector('#mpO').value||null}).then(function(){ mtLimpa(); },function(e){ throw new Error(novErro(e)); }); }); }
+  function mtClique(a,b,id,m){
+    if(a==='mtano'){ mtAno+=+id; desenhar(); return true; }
+    if(a==='mtreg'){ mtRegistrar(m); return true; }
+    if(a==='mtvagas'){ mtVagas(m); return true; }
+    if(a==='mtpedir'){ mtPedir(m); return true; }
+    if(a==='mtdec'){ var s=b.getAttribute('data-s'), ob=null;
+      if(s==='recusado'||s==='cancelado'){ ob=prompt(s==='recusado'?'Motivo da recusa (a família vai ver):':'Motivo do cancelamento (opcional):',''); if(ob===null||(s==='recusado'&&!ob.trim())) return true; }
+      rpc('mat_decidir',{p_id:+id,p_status:s,p_obs:ob}).then(function(){ aviso('Atualizado: '+(MT_SIT[s]||s)); mtLimpa(); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false; }
+
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
     var c=xCarrega('queda',m.escola.id,'rendimento_quedas',{p_escola:m.escola.id}); if(!xOk(c)) return '';
@@ -13200,11 +13256,11 @@ if ('serviceWorker' in navigator) {
 
 
   // ---------- encaixe nas telas ----------
-  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
+  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+mtSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+dcSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+dcSecao(m)+mtSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -14018,6 +14074,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xqueda','📉 Queda de rendimento','últimos 30 dias',quedaHTML(m,false));
     h+=dcSecao(m);
     h+=stSecao(m);
+    h+=mtSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14039,6 +14096,7 @@ if ('serviceWorker' in navigator) {
     if(ifClique(a,b,id,m)) return true;
     if(dcClique(a,b,id,m)) return true;
     if(stClique(a,b,id,m)) return true;
+    if(mtClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
