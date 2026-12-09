@@ -1776,8 +1776,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     ps.forEach(function(p){ if(!meu[p.papel]) meu[p.papel]=p.id; });
     return ACESSOS.map(function(a,ai){
       var QUEM={aluno:'Aluno',responsavel:'Pais',professor:'Professor',coordenacao:'Coordenação'}[a.p]||'';
-      // 07/12/2026: Comunicação e Pedagógico abrem direto pelo índice, só com o quadro escolhido
-      if(a.p==='coordenacao'){ var cq=[]; a.g.forEach(function(g,gi){ if(/Comunicação|Pedagógico/.test(g[0])) cq.push({label:g[0]+' · '+QUEM, act:'acesso:'+ai+':q:'+gi, vz:'', extra:'<small class="tdesc">Abre o quadro com os botões de '+esc(g[0].replace(/^\S+\s/,''))+'.</small>'}); });
+      // 07/12/2026 (09/12: os cinco quadros): cada quadro abre direto pelo índice, só com o quadro escolhido
+      if(a.p==='coordenacao'){ var cq=[]; a.g.forEach(function(g,gi){ cq.push({label:g[0]+' · '+QUEM, act:'acesso:'+ai+':q:'+gi, vz:'', extra:'<small class="tdesc">Abre o quadro com os botões de '+esc(g[0].replace(/^\S+\s/,''))+'.</small>'}); });
         cq.push({label:'📢 Avisos e recados · '+QUEM, act:'acesso:'+ai+':av:0', vz:'', extra:'<small class="tdesc">Avisos, recados, prazos e avisos no celular num lugar só.</small>'});
         cq.push({label:'🏫 Todos os quadros · '+QUEM, act:'acesso:'+ai+':*:0', vz:'', extra:'<small class="tdesc">Abre os cinco quadros: Acompanhamento, Comunicação, Configurações, Pedagógico e Pessoas e acessos.</small>'});
         return {label:a.t+(meu[a.p]?'':' 👁'), children:alfaNos(cq), vz:''}; }
@@ -6242,7 +6242,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v411', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v412', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -14800,14 +14800,17 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
   var css=document.createElement('style'); css.textContent='.vtTop{margin:0 0 10px}.vtTop[hidden]{display:none}@media print{.vtTop{display:none!important}}'; document.head.appendChild(css);
   var secs=[].slice.call(document.querySelectorAll('section[id^="view-"]')).filter(function(x){ return x.id!=='view-index'; });
   secs.forEach(function(sc){ var b=document.createElement('button'); b.type='button'; b.className='escbtn2 vtTop'; b.hidden=true; b.textContent='← Voltar'; b.title='Voltar (tecla Esc)';
-    b.addEventListener('click',function(){ back.click(); }); sc.insertBefore(b,sc.firstChild); });
+    b.addEventListener('click',function(){ back.click(); }); sc._vt=b; sc.insertBefore(b,sc.firstChild); });
   function vis(el){ return !!(el&&el.offsetParent!==null); }
   var agenda=false;
   function atualiza(){ agenda=false;
-    secs.forEach(function(sc){ var b=sc.querySelector(':scope > .vtTop'); if(!b) return;
+    secs.forEach(function(sc){ var b=sc._vt; if(!b) return;
       var ok=!sc.hidden&&!back.hidden;
       if(ok&&sc.id==='view-escola'){ var eb=document.getElementById('escBox'); if(eb&&[].some.call(eb.querySelectorAll('[data-ea="sair"],.escchead'),vis)) ok=false; }
-      if(b.hidden===ok) b.hidden=!ok; if(b.parentNode===sc&&sc.firstChild!==b) sc.insertBefore(b,sc.firstChild); }); }
+      if(b.hidden===ok) b.hidden=!ok;
+      var cab=sc.id==='view-escola'?document.querySelector('#escBox > .eschead'):null;
+      if(cab){ if(cab.nextSibling!==b) cab.parentNode.insertBefore(b,cab.nextSibling); }
+      else if(b.parentNode!==sc||sc.firstChild!==b) sc.insertBefore(b,sc.firstChild); }); }
   function agende(){ if(agenda) return; agenda=true; (window.requestAnimationFrame||setTimeout)(atualiza); }
   var mo=new MutationObserver(agende);
   mo.observe(back,{attributes:true,attributeFilter:['hidden']});
