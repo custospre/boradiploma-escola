@@ -6256,7 +6256,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v444', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v445', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11260,23 +11260,58 @@ if ('serviceWorker' in navigator) {
     if(!lp.length) return h+'<div class="escvazio">Nada com essa seleção.</div>';
     return h+'<div class="escdim" style="font-size:.85rem">'+lp.length+' de '+c.l.length+' plano'+(c.l.length===1?'':'s')+'</div>'+tbHTML('Planos de ensino',[plDica('rot','Período'),plDica('materia','Matéria'),plDica('turma','Turma'),plDica('autor','Professor'),plDica('visto','Visto'),plDica('cumprido','Cumprido'),''],lp);
   }
-  var PLC=[['conteudos','Conteúdos','O que será ensinado nas aulas'],['objetivos','Objetivos de aprendizagem','O que o aluno deve saber fazer ao final'],['habilidades','Habilidades da Base Nacional Comum Curricular (BNCC)','(opcional) códigos da BNCC, se a escola usar. Ex.: EM13MAT101'],['metodologia','Metodologia e recursos','Aula expositiva, atividade em grupo, laboratório, vídeo…'],['avaliacao','Avaliação','Como vai verificar o aprendizado (exercício, tarefa, simulado…)']];
+  // ---------- 📚 BNCC nos planos de ensino (09/12/2026): busca as habilidades oficiais (bncc.json, extraído do PDF do MEC de 19/12/2018) e põe os códigos no plano ----------
+  var BNCC=null, BNCCP=null, BNCCANOS=['1º ano','2º ano','3º ano','4º ano','5º ano','6º ano','7º ano','8º ano','9º ano','1º e 2º anos','3º ao 5º ano','1º ao 5º ano','6º e 7º anos','8º e 9º anos','6º ao 9º ano','1º ao 3º ano do Ensino Médio'];
+  var BNCCRE=/E[FM]\d{2}[A-Z]{2,3}\d{2,3}[A-Z]?/g;
+  function bnccCarrega(){ if(BNCC) return Promise.resolve(BNCC);
+    return BNCCP||(BNCCP=fetch('bncc.json?v=1').then(function(r){ if(!r.ok) throw new Error('x'); return r.json(); }).then(function(l){ BNCC=l.map(function(x){ return {c:x[0],e:x[1],a:x[2],k:x[3],t:x[4],n:semAcento(x[0]+' '+x[3]+' '+x[4])}; }); return BNCC; },function(){ BNCCP=null; throw new Error('Não consegui abrir a lista da BNCC (precisa de internet na primeira vez).'); })); }
+  function semAcento(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+  function bnccMateria(mat){ var s=semAcento(mat); return /matem/.test(s)?'Matemática':/portugu|redac|literat/.test(s)?'Língua Portuguesa':/ingl/.test(s)?'Língua Inglesa':/ciencia|biolog|fisica$|quimic/.test(s)&&!/humanas/.test(s)?'Ciências':/geogr/.test(s)?'Geografia':/hist/.test(s)?'História':/^arte|artes/.test(s)?'Arte':/educacao fisica/.test(s)?'Educação Física':/relig/.test(s)?'Ensino Religioso':''; }
+  function bnccLiga(d){
+    var bt=d.querySelector('#plBnBtn'), pn=d.querySelector('#plBn'), ta=d.querySelector('#pl_habilidades'); if(!bt||!pn||!ta) return;
+    function codigos(){ return (ta.value.match(BNCCRE)||[]); }
+    function lista(){ var q=semAcento(pn.querySelector('#bnQ').value).split(/\s+/).filter(Boolean), e=pn.querySelector('#bnE').value, k=pn.querySelector('#bnK').value, a=pn.querySelector('#bnA').value, tem=codigos(), n=0, h='';
+      var ach=BNCC.filter(function(x){ return (!e||x.e===e)&&(!k||x.k===k)&&(!a||x.a===a)&&q.every(function(w){ return x.n.indexOf(w)>=0; }); });
+      ach.slice(0,40).forEach(function(x){ var ja=tem.indexOf(x.c)>=0; h+='<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid rgba(128,128,128,.25)"><button type="button" class="'+(ja?'escbtn2':'escbtn')+'" data-c="'+x.c+'" style="flex:none;min-width:3.2em">'+(ja?'✔':'＋')+'</button><div><b>'+x.c+'</b> <small class="escdim">'+E(x.k)+' · '+E(x.a)+'</small><br><span style="font-size:.9rem">'+E(x.t)+'</span></div></div>'; });
+      pn.querySelector('#bnL').innerHTML=(ach.length?'<div class="escdim" style="font-size:.85rem;margin-bottom:4px">'+(ach.length>40?'Mostrando 40 de '+ach.length+'. Use os filtros ou a busca para achar a sua.':ach.length+' habilidade'+(ach.length===1?'':'s'))+' · toque em ＋ para pôr o código no plano</div>':'<div class="escvazio">Nenhuma habilidade com essa busca.</div>')+h; }
+    function monta(){ var ks=[],as_=[]; BNCC.forEach(function(x){ if(ks.indexOf(x.k)<0) ks.push(x.k); });
+      ks.sort(function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); });
+      var mat=bnccMateria(d.querySelector('#plMat').value);
+      pn.innerHTML='<div class="esccard" style="margin:8px 0"><div class="escnotf">'
+        +campo('Etapa','<select id="bnE"><option value="">Todas</option><option value="F">Ensino Fundamental</option><option value="M">Ensino Médio</option></select>')
+        +campo('Componente','<select id="bnK"><option value="">Todos</option>'+ks.map(function(k){ return '<option'+(k===mat?' selected':'')+'>'+E(k)+'</option>'; }).join('')+'</select>')
+        +campo('Ano','<select id="bnA"><option value="">Todos</option>'+BNCCANOS.map(function(a){ return '<option>'+E(a)+'</option>'; }).join('')+'</select>')
+        +'</div><input id="bnQ" type="search" placeholder="Buscar por código ou palavra (ex.: frações, EF06MA03)" style="width:100%;margin:6px 0" autocomplete="off"><div id="bnL" style="max-height:320px;overflow:auto"></div>'
+        +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Fonte: Base Nacional Comum Curricular, documento do MEC (versão de 19/12/2018).</p></div>';
+      pn.querySelectorAll('select').forEach(function(s){ s.addEventListener('change',lista); }); pn.querySelector('#bnQ').addEventListener('input',lista);
+      pn.querySelector('#bnL').addEventListener('click',function(ev){ var b=ev.target.closest('button[data-c]'); if(!b) return; var c=b.getAttribute('data-c'), tem=codigos();
+        if(tem.indexOf(c)>=0){ ta.value=ta.value.replace(new RegExp('\\s*'+c+'\\s*,?'),' ').replace(/\s*,\s*$/,'').replace(/\s{2,}/g,' ').trim(); }
+        else ta.value=(ta.value.trim()?ta.value.trim().replace(/,\s*$/,'')+', ':'')+c;
+        lista(); });
+      lista(); }
+    bt.addEventListener('click',function(){ if(!pn.hidden){ pn.hidden=true; return; } pn.hidden=false; if(pn.firstChild) return; pn.innerHTML='<div class="escdim">Carregando a BNCC…</div>';
+      bnccCarrega().then(monta,function(e){ pn.innerHTML='<div class="esccard escden">'+E(e.message)+'</div>'; }); });
+  }
+  // na visão da coordenação: mostra o texto de cada habilidade citada no plano
+  function bnccDescreve(d,txt){ var cs=(String(txt||'').match(BNCCRE)||[]).filter(function(c,i,a){ return a.indexOf(c)===i; }), el=d.querySelector('#plBnD'); if(!cs.length||!el) return;
+    bnccCarrega().then(function(l){ var h=cs.map(function(c){ var x=l.filter(function(y){ return y.c===c; })[0]; return x?'<li><b>'+c+'</b> · '+E(x.t)+'</li>':'<li><b>'+c+'</b> <small class="escdim">(código não encontrado na BNCC; confira a digitação)</small></li>'; }).join(''); el.innerHTML='<ul style="margin:4px 0 0 18px;padding:0;font-size:.9rem">'+h+'</ul>'; },function(){}); }
+  var PLC=[['conteudos','Conteúdos','O que será ensinado nas aulas'],['objetivos','Objetivos de aprendizagem','O que o aluno deve saber fazer ao final'],['habilidades','Habilidades da Base Nacional Comum Curricular (BNCC)','(opcional) use o botão abaixo para escolher na lista oficial, ou digite os códigos. Ex.: EF06MA01, EM13MAT101'],['metodologia','Metodologia e recursos','Aula expositiva, atividade em grupo, laboratório, vídeo…'],['avaliacao','Avaliação','Como vai verificar o aprendizado (exercício, tarefa, simulado…)']];
   function formPlano(p,tipo){
     var m=atual(), tur=eqTurmas(m), coord=m.papel==='coordenacao', tp=p?p.tipo||'semana':tipo||'semana';
     if(p&&coord){ var dv=janela('📋 Plano · '+E(p.materia)+' · '+E(p.turma),'<p class="escdim" style="margin-top:0">'+plNome(tp)+': '+E(plRotulo(p))+' · '+E(p.autor||'')+'</p>'
-        +PLC.map(function(c){ return p[c[0]]?'<p><b>'+c[1]+'</b><br>'+linkify(p[c[0]])+'</p>':''; }).join('')
+        +PLC.map(function(c){ return p[c[0]]?'<p><b>'+c[1]+'</b><br>'+linkify(p[c[0]])+(c[0]==='habilidades'?'<span id="plBnD"></span>':'')+'</p>':''; }).join('')
         +campo('Comentário para o professor <small>(opcional)</small>','<textarea id="plC" rows="3" maxlength="1000">'+E(p.coment_coord||'')+'</textarea>'),
         '<button type="button" class="escbtn" data-ok>✔ Dar visto</button><button type="button" class="escbtn2" data-x>Fechar</button>');
-      dv.querySelector('.escmbox').classList.add('escmlarga');
+      dv.querySelector('.escmbox').classList.add('escmlarga'); bnccDescreve(dv,p.habilidades);
       ligar(dv,function(){ return rpc('plano_visto',{p_id:p.id,p_comentario:dv.querySelector('#plC').value}).then(function(){ planosEsc={}; },function(e){ throw new Error(novErro(e)); }); });
       return; }
     var d=janela((p?'📋':'＋')+' Plano de ensino · por '+plPalavra(tp),(p&&p.coment_coord?'<div class="esccard escaviso"><b>💬 Coordenação:</b> '+E(p.coment_coord)+'</div>':'')
       +'<div class="escnotf">'+campo('Turma','<select id="plT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),p?p.turma_id:(tur[0]&&tur[0].id))+'</select>')
       +campo('Matéria',!p&&matEscolhe(m)?campoMateria('plMat',{prof:true,materia:matPre(m)},null,m):'<input id="plMat" maxlength="60" value="'+E(p?p.materia:(m.materia||''))+'"'+(p||m.papel==='professor'&&m.materia?' readonly':'')+'>')+campo(tp==='semana'?'Semana de':plNome(tp)+' <small>(qualquer dia '+(tp==='periodo'||tp==='mes'?'dele':'dela')+')</small>','<input id="plSem" type="date" value="'+E(p?p.semana:tp==='semana'?segunda():hojeISO())+'"'+(p?' readonly':'')+'>')+'</div>'
-      +PLC.map(function(c){ return campo(c[1]+' <small>'+c[2]+'</small>','<textarea id="pl_'+c[0]+'" rows="'+(c[0]==='habilidades'?2:3)+'">'+E(p&&p[c[0]]||'')+'</textarea>'); }).join('')
+      +PLC.map(function(c){ return campo(c[1]+' <small>'+c[2]+'</small>','<textarea id="pl_'+c[0]+'" rows="'+(c[0]==='habilidades'?2:3)+'">'+E(p&&p[c[0]]||'')+'</textarea>')+(c[0]==='habilidades'?'<div class="escacts" style="margin:-4px 0 8px"><button type="button" class="escbtn2" id="plBnBtn" title="Abre a lista oficial de habilidades da BNCC para escolher">📚 Escolher na BNCC</button></div><div id="plBn" hidden></div>':''); }).join('')
       +(p?campo('📊 % do plano cumprido <small>(marque no fim; a coordenação acompanha o avanço)</small>','<input id="plPct" type="number" min="0" max="100" step="5" value="'+(p.cumprido!=null?p.cumprido:'')+'" placeholder="Ex.: 80">'):''),
       '<button type="button" class="escbtn" data-ok>💾 Salvar plano</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
-    d.querySelector('.escmbox').classList.add('escmlarga');
+    d.querySelector('.escmbox').classList.add('escmlarga'); bnccLiga(d);
     ligar(d,function(){ var o={}; PLC.forEach(function(c){ o[c[0]]=d.querySelector('#pl_'+c[0]).value.trim(); });
       if(!d.querySelector('#plMat').value.trim()) return Promise.reject(new Error('Escolha a matéria.'));
       if(!o.conteudos) return Promise.reject(new Error('Escreva os conteúdos.'));
