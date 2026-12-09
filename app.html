@@ -1755,6 +1755,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🏆 Ranking','Classificação pelos critérios da escola e destaques.','k:quadro']]],
       ['📈 Acompanhamento',[
         ['📄 Declarações','Matrícula, frequência e comparecimento: pedidos da família e livro de emissões.','k:xdecl'],
+        ['🎓 Situação dos alunos','Ativos, transferidos, evadidos e concluintes, com histórico de mudanças.','k:xstat'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6251,7 +6252,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v439', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v440', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11630,7 +11631,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12531,12 +12532,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -12992,6 +12993,34 @@ if ('serviceWorker' in navigator) {
     if(a==='dcrecusar'){ var mo=prompt('Por que a escola não pode emitir agora?',''); if(mo===null) return true; rpc('declaracao_recusar',{p_id:+id,p_motivo:mo}).then(function(){ aviso('Pedido respondido'); X.decl={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     return false;
   }
+
+  // ---------- 🎓 Situação do aluno: ativo, transferido, evadido, concluinte, cancelado (09/12/2026) ----------
+  // Servidor: servidor\aluno_situacao.sql. Só a coordenação vê e altera; cada mudança fica no histórico.
+  var ST_SIT=[['ativo','Ativo'],['concluinte','Concluinte'],['transferido','Transferido'],['evadido','Evadido'],['cancelado','Matrícula cancelada']];
+  var ST_COR={ativo:'#2e7d32',concluinte:'#1f4e8c',transferido:'#8a6d00',evadido:'#c0392b',cancelado:'#666'};
+  var stFiltro='';
+  function stNome(s){ var x=ST_SIT.filter(function(y){ return y[0]===s; })[0]; return x?x[1]:s; }
+  function stDados(m){ var c=xCarrega('stat',m.escola.id,'aluno_situacao_painel',{p_escola:m.escola.id}); return xOk(c)?c.d:null; }
+  function stConta(m){ var d=stDados(m); if(!d) return 'carregando…'; var r=d.resumo||{}, n=(r.transferido||0)+(r.evadido||0)+(r.cancelado||0)+(r.concluinte||0); return (r.ativo||0)+' ativos'+(n?' · '+n+' com outra situação':''); }
+  function stSecao(m){ return secao('xstat','🎓 Situação dos alunos',aberto.xstat?stConta(m):'ativos, transferidos, evadidos e concluintes',aberto.xstat?stHTML(m):'<div class="escdim">Abra para ver o painel.</div>'); }
+  function stHTML(m){ var d=stDados(m); if(!d){ var cc=X.stat[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL aluno_situacao.sql).':cc.erro):'Carregando…')+'</div>'; }
+    var r=d.resumo||{}, h='<div class="esccard" style="display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem">'+ST_SIT.map(function(s){ return '<button type="button" class="esclink" data-ea="stfiltro" data-id="'+s[0]+'" style="text-align:center;'+(stFiltro===s[0]?'outline:2px solid '+ST_COR[s[0]]+';border-radius:6px;':'')+'"><b style="font-size:1.3rem;color:'+ST_COR[s[0]]+'">'+(r[s[0]]||0)+'</b><br>'+E(s[1])+'</button>'; }).join('')+'</div>';
+    h+='<p class="escdim" style="margin:6px 0">Toque num número para filtrar'+(stFiltro?' · <button type="button" class="esclink" data-ea="stfiltro" data-id="">ver todos</button>':'')+'.</p>';
+    var l=(d.alunos||[]).filter(function(a){ return !stFiltro||a.situacao===stFiltro; });
+    h+=l.length?tbHTML('Situação dos alunos',['Aluno','Turma','Situação','Desde','Observação',''],l.map(function(a){
+      return [E(a.nome),E(a.turma||''),'<b style="color:'+(ST_COR[a.situacao]||'inherit')+'">'+E(stNome(a.situacao))+'</b>',a.em?hora(a.em):'',E(a.obs||''),'<button type="button" class="esclink" data-ea="stmuda" data-id="'+a.id+'">Alterar</button>']; }))
+      :'<div class="escdim" style="padding:4px 2px">Nenhum aluno nesta situação.</div>';
+    var hs=d.historico||[];
+    if(hs.length) h+='<h4 style="margin:12px 0 4px">🕘 Últimas mudanças</h4>'+tbHTML('Histórico de situação',['Quando','Aluno','De','Para','Observação','Quem'],hs.slice(0,30).map(function(x){ return [hora(x.em),E(x.aluno||''),E(stNome(x.de)),E(stNome(x.para)),E(x.obs||''),E(x.por||'')]; }));
+    return h; }
+  function stMuda(m,id){ var d=stDados(m)||{}, a=(d.alunos||[]).filter(function(x){ return String(x.id)===String(id); })[0]; if(!a) return;
+    var w=janela('🎓 '+a.nome,campo('Situação','<select id="stS">'+opts(ST_SIT,a.situacao)+'</select>')+campo('Observação (opcional)','<input type="text" id="stO" maxlength="300" placeholder="ex.: transferido para outra escola em 05/12">')
+      +'<p class="escdim" style="font-size:.8rem">A mudança fica registrada com o seu nome. O acesso do aluno e da família não é bloqueado por aqui.</p>','<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ return rpc('aluno_situacao_definir',{p_aluno:a.id,p_situacao:w.querySelector('#stS').value,p_obs:w.querySelector('#stO').value||null}).then(function(){ X.stat={}; },function(e){ throw new Error(novErro(e)); }); }); }
+  function stClique(a,b,id,m){
+    if(a==='stfiltro'){ stFiltro=id||''; desenhar(); return true; }
+    if(a==='stmuda'){ stMuda(m,id); return true; }
+    return false; }
 
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
@@ -13988,6 +14017,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xocorr','📋 Ocorrências',ocSub(m),ocorrHTML(m,''));
     h+=secao('xqueda','📉 Queda de rendimento','últimos 30 dias',quedaHTML(m,false));
     h+=dcSecao(m);
+    h+=stSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14008,6 +14038,7 @@ if ('serviceWorker' in navigator) {
     if(ginClique(a,b,id,m)) return true;
     if(ifClique(a,b,id,m)) return true;
     if(dcClique(a,b,id,m)) return true;
+    if(stClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
