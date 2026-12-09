@@ -6249,7 +6249,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v436', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v437', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7845,13 +7845,14 @@ if ('serviceWorker' in navigator) {
     cargaEm=Date.now(); cargaDe=(window.bdUsuario()||{}).id||'';
     return Promise.all([rpc('escola_painel'), rpc('chat_grupos').catch(function(){ return []; }), rpc('avisos_meus').catch(function(){ return []; }), rpc('materiais_lista').catch(function(){ return null; }), rpc('simulados_meus').catch(function(){ return []; }), rpc('relatos_meus',{p_protocolos:protos()}).catch(function(){ return []; }), rpc('escola_marca').catch(function(){ return null; }), rpc('termos_meus',{p_ver:TERMO_VER}).catch(function(){ return null; }), rpc('redacao_lista').catch(function(){ return []; }), rpc('aulas_online_lista').catch(function(){ return []; }), rpc('esc_minhas_turmas').catch(function(){ return []; })]).then(function(r){
       reds=Array.isArray(r[8])?r[8]:[]; aulasOn=Array.isArray(r[9])?r[9]:[]; minhasT=Array.isArray(r[10])?r[10]:[]; quadros={}; rkMud={}; rkg={}; rkAt={}; rkAtEnv={}; avpL={}; avpNum={}; xLimpa(); painelR={}; gincs={}; evas={};
-      dados=Array.isArray(r[0])?r[0]:[]; alfaDados(dados); carregouVazio=Array.isArray(r[0])&&!r[0].length; try{ mapaPapeis(dados); }catch(_){} grupos=Array.isArray(r[1])?r[1]:[]; avisos=Array.isArray(r[2])?r[2]:[]; if(Array.isArray(r[3])) guardaMats(r[3]); sims=Array.isArray(r[4])?r[4]:[]; relatos=Array.isArray(r[5])?r[5]:[]; if(sel>=dados.length) sel=0;
+      chOffAtivo=false; dados=Array.isArray(r[0])?r[0]:[]; alfaDados(dados); carregouVazio=Array.isArray(r[0])&&!r[0].length; try{ mapaPapeis(dados); }catch(_){} grupos=Array.isArray(r[1])?r[1]:[]; avisos=Array.isArray(r[2])?r[2]:[]; if(Array.isArray(r[3])) guardaMats(r[3]); sims=Array.isArray(r[4])?r[4]:[]; relatos=Array.isArray(r[5])?r[5]:[]; if(sel>=dados.length) sel=0;
       if(Array.isArray(r[6])){ marcas=r[6]; aplicarMarca(); } carregaDestaques();
       // 03/12/2026: escola de exemplo: confere o caderno a cada abertura (depois que a nuvem termina de sincronizar); só acrescenta o que faltar
       try{ if(dados.some(function(x){ return x&&x.escola&&x.escola.modelo; })&&window.bdCadernoExemplo&&!cadAutoFeito){ cadAutoFeito=true;
         [8000,30000].forEach(function(ms){ setTimeout(function(){ window.bdCadernoExemplo(function(rs){ if(/^ok/.test(String(rs))) aviso('📚 Caderno de exemplo preenchido: abra Matérias para ver as aulas e os materiais'); }); },ms); }); } }catch(_){}
       termos=Array.isArray(r[7])?r[7]:null;
       var m=atual(); if(m&&m.papel==='aluno') rpc('simulado_saldo').then(function(n){ if(typeof n==='number'){ simSaldo=n; if(!ocupado()) desenhar(); } },function(){}); estudoFilho={}; credFilho={}; pqL={}; pqA={}; tpL={}; denuncias=[]; avisosEsc=[]; filhoRes={}; relatosEsc=[]; acessos={}; relat={}; simProf=null; relDados={}; notasMinhas=null; notasFilho={}; chamPend=null; freqMinha=null; freqFilho={}; usoCfg={}; usoCarrega(false);
+      try{ chPackDe(m); }catch(_){}
       if(!m||m.papel!=='coordenacao') return;
       if(m.escola.modelo&&!exemploOk[m.escola.id]){ // escola de exemplo: põe umas conversas para mostrar (só se o grupo estiver vazio)
         exemploOk[m.escola.id]=1;
@@ -7867,7 +7868,7 @@ if ('serviceWorker' in navigator) {
       if(pendAviso){ var q=pendAviso; pendAviso=null; if(abrirAvisoPorTitulo(q)) return; }
       if(pendMat!=null){ var pm=pendMat; pendMat=null; abrirMateriais(pm); return; }
       if(!ocupado()) desenhar();
-    },function(e){ cargaEm=0; if(!ocupado()) box.innerHTML='<div class="escvazio">⚠️ '+E(e.message)+'</div>'; });
+    },function(e){ cargaEm=0; if(!ocupado()){ if(chRedeFalhou(e)&&chOffPainel(true)) return; box.innerHTML='<div class="escvazio">⚠️ '+E(e.message)+'</div>'; } });
   }
   function escFresco(){ var u=window.bdUsuario&&window.bdUsuario(); return !!(dados.length&&cargaEm&&Date.now()-cargaEm<300000&&u&&u.id===cargaDe&&!pendChat&&!pendAviso&&pendMat==null); }
   // 03/12/2026: quem testa sozinho (sem escola) ganha na primeira vez uma escola de exemplo completa, para ver o app funcionando
@@ -7890,6 +7891,7 @@ if ('serviceWorker' in navigator) {
   // ---------- telas ----------
   function desenhar(){
     if(!box) return;
+    if(chOffAtivo&&!chamAb){ chOffPainel(); return; }
     if(!dados.length){ box.innerHTML=telaEntrar(); var c=box.querySelector('#escCod'); if(c&&codPre){ c.value=codPre; codPre=''; } return; }
     var h='';
     if(dados.length>1&&!viaAcesso) h+='<div class="escchips">'+dados.map(function(m,i){ return '<button type="button" class="'+(i===sel?'on':'')+'" data-ea="sel" data-i="'+i+'">'+ICO[m.papel]+' '+E(m.escola.nome)+' · '+PAPEL[m.papel]+'</button>'; }).join('')+'</div>';
@@ -10193,12 +10195,12 @@ if ('serviceWorker' in navigator) {
   function buscarChamada(){
     var a=chamAb; if(!a) return;
     if(!a.materia){ a.d={alunos:[],presencas:[],recentes:[],materias:[]}; desenharChamada(); return; }
-    a.d=null; desenharChamada(); aulaEstado(a); dChCarrega(a);
-    rpc('chamada_abrir',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula}).then(function(d){ if(chamAb!==a) return; a.d=d; a.st={};
+    if(navigator.onLine===false&&chOffUsa(a)) return; a.d=null; desenharChamada(); aulaEstado(a); dChCarrega(a);
+    rpc('chamada_abrir',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula}).then(function(d){ if(chamAb!==a) return; a.d=d; a.st={}; try{ chPackAlunos(atual().escola.id,a.t.id,d.alunos); }catch(_){}
       var ps={}; (d.presencas||[]).forEach(function(p){ ps[p.aluno_id]=p.status; });
       (d.alunos||[]).forEach(function(x){ a.st[x.id]=ps[x.id]||'P'; }); a.mudou=false; a.cont=''; a.obs=''; desenharChamada();
       rpc('diario_um',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula}).then(function(dd){ if(chamAb!==a||!dd) return; a.cont=dd.conteudo||''; a.obs=dd.obs||''; a.subst=dd.substituto||''; var c1=box.querySelector('#chCont'), c2=box.querySelector('#chObs'), c3=box.querySelector('#chSub'); if(c1) c1.value=a.cont; if(c2) c2.value=a.obs; if(c3) c3.value=a.subst; },function(){}); },
-      function(e){ if(chamAb===a){ a.d={erro:e.message}; desenharChamada(); } });
+      function(e){ if(chamAb===a){ if(chRedeFalhou(e)&&chOffUsa(a)) return; a.d={erro:e.message}; desenharChamada(); } });
   }
   // 06/12/2026: horário real da aula (iniciar e encerrar); a coordenação compara com a grade no relatório dos professores
   function aulaEstado(a){ if(!a) return; a.reg=undefined; if(!a.materia||a.data!==hojeISO()){ a.reg=null; return; }
@@ -10209,7 +10211,7 @@ if ('serviceWorker' in navigator) {
     return '<div class="escchst lib">⏱ <b>Aula registrada:</b> '+hhmm(r.inicio)+' às '+hhmm(r.fim)+(r.prev_ini?' <span class="escdim">(previsto '+E(r.prev_ini)+' às '+E(r.prev_fim||'')+')</span>':'')+'.</div>'; }
   function desenharChamada(){
     var a=chamAb, d=a.d, h='<div class="escavw"><div class="escchead"><button type="button" class="escbtn2" data-ea="sair">← Voltar</button><div class="escctit"><b>✅ Chamada · '+E(a.t.nome)+'</b><small>'+E(a.materia||'escolha a matéria')+'</small></div></div>';
-    if(atual().papel==='professor') h+=pendentesHTML(atual());
+    h+=chFilaHTML(); if(atual().papel==='professor'&&!(d&&d.offline)) h+=pendentesHTML(atual());
     var aulas=''; for(var i=1;i<=8;i++) aulas+='<option value="'+i+'"'+(i===a.aula?' selected':'')+'>'+i+'ª aula</option>';
     h+='<div class="escnotf">'+campo('Matéria',campoMateria('chMat',a,d,atual()))
       +campo('Dia','<input id="chDia" type="date" value="'+E(a.data)+'" max="'+hojeISO()+'">')+campo('Aula','<select id="chAula">'+aulas+'</select>')+'</div>'
@@ -10220,7 +10222,7 @@ if ('serviceWorker' in navigator) {
     else if(!d.alunos.length) h+='<div class="escvazio">Nenhum aluno nesta turma.</div>';
     else {
       var c=d.chamada, q={P:0,A:0,F:0}; d.alunos.forEach(function(x){ q[a.st[x.id]||'P']++; });
-      if(!c) h+='<div class="escchst">📝 <b>Chamada nova.</b> Todos começam como presentes: toque em <b>F</b> para quem faltou e em <b>A</b> para quem chegou atrasado.</div>';
+      if(d.offline) h+='<div class="escchst pend">📴 <b>Sem internet.</b> Marque a chamada normalmente e toque em <b>Guardar neste aparelho</b>. Ela fica aqui e você envia tudo de uma vez quando a internet voltar.</div>'; else if(!c) h+='<div class="escchst">📝 <b>Chamada nova.</b> Todos começam como presentes: toque em <b>F</b> para quem faltou e em <b>A</b> para quem chegou atrasado.</div>';
       else if(!c.liberada_em) h+='<div class="escchst pend">🔒 <b>Salva, mas ainda não liberada.</b> Só você e a coordenação veem. Corrija à vontade (aluno que chegou atrasado) e libere quando a frequência do dia estiver certa.</div>';
       else h+='<div class="escchst lib">✅ <b>Liberada em '+dataHora(c.liberada_em)+'.</b> Pais e alunos já veem. Se corrigir agora, quem mudar recebe aviso no celular.</div>';
       h+='<div class="escchc"><span>'+q.P+' presente'+(q.P===1?'':'s')+'</span><span style="color:#b07800">'+q.A+' atrasado'+(q.A===1?'':'s')+'</span><span style="color:#c0392b">'+q.F+' falta'+(q.F===1?'':'s')+'</span><button type="button" class="esclink" data-ea="chtodos">Marcar todos presentes</button></div>';
@@ -10228,7 +10230,7 @@ if ('serviceWorker' in navigator) {
         return '<div class="escch'+(v==='F'?' f':'')+'"><span>'+E(x.nome)+'</span><span class="escchs" role="group" aria-label="'+E(x.nome)+'">'
           +['P','A','F'].map(function(k){ return '<button type="button" data-ea="chst" data-id="'+x.id+'" data-s="'+k+'" title="'+STN[k]+'" aria-pressed="'+(v===k)+'"'+(v===k?' class="on"':'')+'>'+k+'</button>'; }).join('')+'</span></div>'; }).join('')+'</div>';
       h+='<p class="escdim" style="font-size:.8rem;margin:6px 2px">P = presente · A = atrasado (conta como presença) · F = falta</p>';
-      if(!c||!c.liberada_em) h+='<div class="escacts"><button type="button" class="escbtn2" data-ea="chsalvar">💾 Salvar (ainda não avisa ninguém)</button><button type="button" class="escbtn" data-ea="chliberar">📣 Liberar para pais e alunos</button>'+(c?'<button type="button" class="escbtn2" data-ea="chexcluir">🗑 Apagar esta chamada</button>':'')+'</div>'
+      if(d.offline) h+='<div class="escacts"><button type="button" class="escbtn" data-ea="choff">💾 Guardar neste aparelho</button></div><p class="escdim" style="font-size:.8rem">Os pais não recebem aviso agora. Depois de enviar, a chamada fica salva e você libera quando quiser.</p>'; else if(!c||!c.liberada_em) h+='<div class="escacts"><button type="button" class="escbtn2" data-ea="chsalvar">💾 Salvar (ainda não avisa ninguém)</button><button type="button" class="escbtn" data-ea="chliberar">📣 Liberar para pais e alunos</button>'+(c?'<button type="button" class="escbtn2" data-ea="chexcluir">🗑 Apagar esta chamada</button>':'')+'</div>'
         +'<p class="escdim" style="font-size:.8rem">Pode salvar e voltar depois para corrigir. Os pais só recebem o aviso de falta ou atraso quando você tocar em <b>Liberar</b>.</p>';
       else h+='<div class="escacts"><button type="button" class="escbtn" data-ea="chsalvar">💾 Salvar correção</button></div>';
       h+='<div class="esccard escdiar"><h3>📓 Conteúdo do dia: o que foi dado nesta aula</h3><p class="escdim" style="margin:0 0 8px;font-size:.85rem">'+DIAVALOR+'</p><div id="chTops">'+dChTopsHTML(a)+'</div>'+campo('Conteúdo da aula <small>(alunos e pais veem)</small>','<textarea id="chCont" rows="3" maxlength="4000" placeholder="Ex.: Funções do 1º grau: gráfico e coeficientes. Exercícios 1 a 8 da apostila.">'+E(a.cont||'')+'</textarea>')
@@ -10243,17 +10245,85 @@ if ('serviceWorker' in navigator) {
   function salvarChamada(lib){
     var a=chamAb; if(!a||!a.d||!a.d.alunos||!a.d.alunos.length) return;
     var lista=a.d.alunos.map(function(x){ return {aluno_id:x.id,status:a.st[x.id]||'P'}; }), nf=lista.filter(function(x){ return x.status==='F'; }).length, na=lista.filter(function(x){ return x.status==='A'; }).length;
+    if(a.d.offline||navigator.onLine===false){ chFilaAdd(a,lista); return; }
     if(lib&&!confirm('Liberar a chamada de '+dmY(a.data)+' ('+a.aula+'ª aula)?\n\n'+avisoPais(nf,na)+'\nDepois de liberar ainda dá para corrigir.')) return;
     [].forEach.call(box.querySelectorAll('[data-ea="chsalvar"],[data-ea="chliberar"]'),function(b){ b.disabled=true; });
     var jaLib=a.d.chamada&&a.d.chamada.liberada_em;
     rpc('chamada_salvar',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula,p_lista:lista,p_liberar:!!lib}).then(function(r){
       aviso(lib?'Chamada liberada'+(nf+na?' · pais de '+(nf+na)+' aluno'+(nf+na===1?'':'s')+' avisados':''):(jaLib?'Correção salva e avisada':'Chamada salva. Ainda não liberada: ninguém foi avisado.'));
       chamPend=null; relDados={}; var topId=a.topId&&String(a.cont||'').indexOf(a.topTx)>=0?a.topId:null, topDia=a.data; if(a.cont||a.obs||a.subst||a.dmudou) rpc('diario_salvar',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula,p_conteudo:a.cont||'',p_obs:a.obs||'',p_substituto:a.subst||''}).then(function(){ if(topId) return rpc('topico_marcar',{p_id:topId,p_data:topDia}).then(function(){ dChCarrega(a); }); }).catch(function(e2){ aviso('O conteúdo do dia não foi salvo: '+novErro(e2)); }); a.dmudou=false; buscarChamada(); },
-      function(e){ [].forEach.call(box.querySelectorAll('[data-ea="chsalvar"],[data-ea="chliberar"]'),function(b){ b.disabled=false; }); aviso(e.message); });
+      function(e){ [].forEach.call(box.querySelectorAll('[data-ea="chsalvar"],[data-ea="chliberar"]'),function(b){ b.disabled=false; }); if(chRedeFalhou(e)){ chFilaAdd(a,lista); return; } aviso(e.message); });
   }
   function avisoPais(nf,na){ if(!nf&&!na) return 'Ninguém faltou nem chegou atrasado: os pais não recebem aviso.';
     var p=[]; if(nf) p.push(nf+' falta'+(nf===1?'':'s')); if(na) p.push(na+' atraso'+(na===1?'':'s'));
     return 'Os pais recebem aviso no celular ('+p.join(' e ')+').'; }
+  // ---------- 09/12/2026: CHAMADA SEM INTERNET (plano B). A lista de alunos de cada turma fica guardada no aparelho; sem rede o professor marca a chamada, ela fica guardada, e depois ele envia tudo de uma vez. Envia SALVA (não libera): os pais não recebem aviso atrasado sem o professor mandar. ----------
+  var CH_PACK='bd_ch_pack', CH_FILA='bd_ch_fila', chOffAtivo=false, chEnv=false, chPreEm=false;
+  function chLer(k,pad){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return v==null?pad:v; }catch(_){ return pad; } }
+  function chGrava(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(_){ return false; } }
+  function chUid(){ try{ var u=window.bdUsuario&&window.bdUsuario(); return (u&&u.id)||''; }catch(_){ return ''; } }
+  function chRedeFalhou(e){ var s=String((e&&e.message)||e||''); return navigator.onLine===false||/failed to fetch|networkerror|network request|load failed|conex|internet/i.test(s); }
+  function chPackDe(m){ if(!m||m.papel!=='professor'||!m.escola) return; var u=chUid(); if(!u) return;
+    var p=chLer(CH_PACK,null); if(!p||p.u!==u||!p.es) p={u:u,es:{}};
+    var ant=p.es[m.escola.id]||{turmas:[]}, mats=matsDe(m);
+    p.es[m.escola.id]={en:m.escola.nome||'',prof:m.nome||'',materias:mats,turmas:(m.turmas||[]).map(function(t){ var o=(ant.turmas||[]).filter(function(x){ return x.id===t.id; })[0]; return {id:t.id,nome:t.nome,alunos:o?o.alunos:[]}; })};
+    p.t=Date.now(); chGrava(CH_PACK,p); chPrecarrega(m); }
+  function chPackAlunos(eid,tid,alunos){ if(!Array.isArray(alunos)) return; var p=chLer(CH_PACK,null); if(!p||!p.es||!p.es[eid]) return;
+    var t=(p.es[eid].turmas||[]).filter(function(x){ return x.id===tid; })[0]; if(!t) return;
+    t.alunos=alunos.map(function(x){ return {id:x.id,nome:x.nome}; }); p.t=Date.now(); chGrava(CH_PACK,p); }
+  function chPackTurma(tid){ var p=chLer(CH_PACK,null); if(!p||!p.es) return null; var r=null;
+    Object.keys(p.es).forEach(function(k){ (p.es[k].turmas||[]).forEach(function(t){ if(t.id===tid&&t.alunos&&t.alunos.length) r=t; }); }); return r; }
+  // na 1ª vez com internet, guarda a lista de alunos de todas as turmas do professor (um pedido por vez, devagar)
+  function chPrecarrega(m){ if(chPreEm||navigator.onLine===false||!window.bdSb) return; var mats=matsDe(m); if(!mats.length) return;
+    var p=chLer(CH_PACK,null); if(!p||!p.es||!p.es[m.escola.id]) return;
+    var falta=(p.es[m.escola.id].turmas||[]).filter(function(t){ return !t.alunos||!t.alunos.length; }); if(!falta.length) return; chPreEm=true;
+    falta.reduce(function(pr,t){ return pr.then(function(){ var i=0;
+        function tenta(){ if(i>=mats.length) return Promise.resolve(); var mt=mats[i++];
+          return rpc('chamada_abrir',{p_turma:t.id,p_materia:mt,p_data:hojeISO(),p_aula:1}).then(function(d){ chPackAlunos(m.escola.id,t.id,d&&d.alunos); },function(e){ if(chRedeFalhou(e)) return; return tenta(); }); }
+        return tenta().then(function(){ return new Promise(function(ok){ setTimeout(ok,1200); }); }); }); },Promise.resolve()).then(function(){ chPreEm=false; },function(){ chPreEm=false; }); }
+  function chOffUsa(a){ var pk=chPackTurma(a.t.id); if(!pk) return false;
+    a.d={alunos:pk.alunos,presencas:[],recentes:[],materias:[],chamada:null,offline:true}; a.st={}; pk.alunos.forEach(function(x){ a.st[x.id]='P'; }); a.mudou=false; a.cont=''; a.obs=''; a.subst=''; desenharChamada(); return true; }
+  function chFilaHTML(){ var f=chLer(CH_FILA,[]); if(!f.length) return '';
+    return '<div class="escchst pend">📴 <b>'+f.length+' chamada'+(f.length===1?'':'s')+' guardada'+(f.length===1?'':'s')+' neste aparelho, ainda não enviada'+(f.length===1?'':'s')+'.</b><ul style="margin:6px 0 6px 18px">'
+      +f.map(function(x){ return '<li>'+dmY(x.d)+' · '+E(x.tn)+' · '+E(x.m)+' · '+x.au+'ª aula'+(x.erro?' <span style="color:#c0392b">⚠️ '+E(x.erro)+'</span>':'')+' <button type="button" class="esclink" data-ea="chfilaapagar" data-id="'+E(x.id)+'">descartar</button></li>'; }).join('')+'</ul>'
+      +'<div class="escacts"><button type="button" class="escbtn" data-ea="chenviar">📤 Enviar tudo agora</button></div><small class="escdim">Vão salvas, sem avisar os pais. Depois você libera em “Chamadas sem liberar”.</small></div>'; }
+  function chFilaAdd(a,lista){ var f=chLer(CH_FILA,[]), id=a.t.id+'|'+String(a.materia).toLowerCase()+'|'+a.data+'|'+a.aula;
+    f=f.filter(function(x){ return x.id!==id; });
+    f.push({id:id,u:chUid(),t:a.t.id,tn:a.t.nome,m:a.materia,d:a.data,au:a.aula,l:lista,c:a.cont||'',o:a.obs||'',s:a.subst||'',q:Date.now()});
+    if(!chGrava(CH_FILA,f)){ aviso('Não deu para guardar neste aparelho (sem espaço). Anote no papel.'); return; }
+    a.mudou=false; a.dmudou=false; aviso('📴 Chamada guardada neste aparelho ('+f.length+' pendente'+(f.length===1?'':'s')+'). Envie quando a internet voltar.');
+    var y=window.pageYOffset; desenharChamada(); window.scrollTo(0,y); }
+  function chRedesenha(){ if(chamAb) desenharChamada(); else if(chOffAtivo) chOffPainel(); else if(!ocupado()) desenhar(); }
+  function chEnviar(){ if(chEnv) return; var f=chLer(CH_FILA,[]), u=chUid();
+    if(!f.length){ aviso('Nenhuma chamada guardada.'); return; }
+    if(navigator.onLine===false){ aviso('Ainda sem internet. Tente de novo quando voltar.'); return; }
+    chEnv=true; var ok=0, rede=false, falhas=0;
+    f.reduce(function(pr,it){ return pr.then(function(){ if(rede) return; if(u&&it.u&&it.u!==u) return;
+        return rpc('chamada_salvar',{p_turma:it.t,p_materia:it.m,p_data:it.d,p_aula:it.au,p_lista:it.l,p_liberar:false}).then(function(){
+          ok++; chFilaTira(it.id);
+          if(it.c||it.o||it.s) return rpc('diario_salvar',{p_turma:it.t,p_materia:it.m,p_data:it.d,p_aula:it.au,p_conteudo:it.c||'',p_obs:it.o||'',p_substituto:it.s||''}).catch(function(){ aviso('O conteúdo do dia de '+dmY(it.d)+' ('+it.m+') não foi salvo: escreva de novo na chamada.'); });
+        },function(e){ if(chRedeFalhou(e)){ rede=true; } else { falhas++; chFilaMarca(it.id,String((e&&e.message)||'erro')); } }); }); },Promise.resolve())
+    .then(function(){ chEnv=false; chamPend=null; relDados={};
+      var resta=chLer(CH_FILA,[]).length;
+      aviso(rede?('Internet caiu de novo. Enviadas '+ok+'; faltam '+resta+'.'):(ok?(ok+' chamada'+(ok===1?' enviada':'s enviadas')+'. Estão salvas e ainda NÃO liberadas: libere em “Chamadas sem liberar”.'+(falhas?' '+falhas+' com problema (veja a lista).':'')):(falhas?'Nenhuma foi enviada: veja o motivo na lista.':'Nada a enviar.')));
+      chRedesenha(); },function(){ chEnv=false; aviso('Não foi possível enviar agora. As chamadas continuam guardadas.'); chRedesenha(); }); }
+  function chFilaTira(id){ chGrava(CH_FILA,chLer(CH_FILA,[]).filter(function(x){ return x.id!==id; })); }
+  function chFilaMarca(id,msg){ var f=chLer(CH_FILA,[]); f.forEach(function(x){ if(x.id===id) x.erro=msg; }); chGrava(CH_FILA,f); }
+  function chOffPainel(entrando){
+    var p=chLer(CH_PACK,null), u=chUid(); if(!p||!p.es||(u&&p.u&&p.u!==u)) return false;
+    var ids=Object.keys(p.es); if(!ids.length) return false;
+    if(entrando||!dados.length||String((dados[0]||{}).id).indexOf('off:')!==0){
+      dados=ids.map(function(id){ var e=p.es[id]; return {id:'off:'+id,membro_id:'off:'+id,papel:'professor',nome:e.prof||'',materia:(e.materias||[]).join(', '),escola:{id:id,nome:e.en||'Escola'},turmas:(e.turmas||[]).map(function(t){ return {id:t.id,nome:t.nome}; })}; }); sel=0; }
+    chOffAtivo=true; chamPend=[]; if(!box) return true;
+    var h='<div class="escavw"><div class="escchead"><div class="escctit"><b>📴 Chamada sem internet</b><small>Sem conexão com a nuvem</small></div></div>'
+      +'<div class="escchst pend">📴 <b>Sem internet.</b> Escolha a turma, marque a chamada e toque em <b>Guardar neste aparelho</b>. Quando a internet voltar, você envia tudo de uma vez.</div>'+chFilaHTML();
+    dados.forEach(function(m,i){ var e=p.es[m.escola.id]||{};
+      h+='<h2 class="esch2">'+E(m.escola.nome)+'</h2><div class="esccard escpzc">'+((m.turmas||[]).length?(m.turmas||[]).map(function(t){ var n=(((e.turmas||[]).filter(function(x){ return x.id===t.id; })[0])||{}).alunos||[];
+        return '<div class="escpz"><span class="escpzt"><b>'+E(t.nome)+'</b><br><small class="escdim">'+(n.length?n.length+' aluno'+(n.length===1?'':'s'):'lista de alunos ainda não guardada: abra esta turma uma vez com internet')+'</small></span>'+(n.length?'<button type="button" class="escbtn" data-ea="choffabrir" data-i="'+i+'" data-id="'+E(t.id)+'">✅ Fazer chamada</button>':'')+'</div>'; }).join(''):'<p class="escdim">Nenhuma turma guardada.</p>')+'</div>'; });
+    h+='<p class="escdim" style="font-size:.8rem">Lista de alunos guardada neste aparelho em '+new Date(p.t||Date.now()).toLocaleDateString('pt-BR')+'. Se entrou aluno novo depois disso, ele só aparece quando você abrir a chamada com internet.</p>'
+      +'<div class="escacts"><button type="button" class="escbtn2" data-ea="chretomar">↻ Tentar voltar ao app completo</button></div></div>';
+    box.innerHTML=h; return true; }
+  window.addEventListener('online',function(){ try{ if(chLer(CH_FILA,[]).length){ aviso('📶 A internet voltou. Toque em “Enviar tudo agora” para mandar as chamadas guardadas.'); if(chOffAtivo&&!chamAb) chOffPainel(); } }catch(_){} });
   function chamadaMudou(){ return !chamAb||!chamAb.mudou||confirm('Você mudou presenças sem salvar. Sair desta chamada mesmo assim?'); }
   // lista de chamadas salvas que ainda não foram liberadas (professor: no topo; coordenação: em sanfona)
   function pendentesHTML(m,coord){
@@ -14071,7 +14141,7 @@ if ('serviceWorker' in navigator) {
     if(a==='sair'&&b.hasAttribute('data-pais')){ var vp0=paisDe; paisDe=null; foco=null; desenhar(); window.scrollTo(0,vp0?vp0.y:0); return; }
     if(a==='sair'&&b.hasAttribute('data-coord')){ if(rkrDe&&rkAba&&rkAba!=='rel'&&!rkpDe){ var vd=rkrDe; rkrDe=null; rkAba='rel'; rkCri=''; rkxVer=''; desenhar(); window.scrollTo(0,vd.y); return; } if(rkAba==='mais'&&rkxVer){ rkxVer=''; desenhar(); window.scrollTo(0,rkxY); return; } if(rkpDe&&(foco===rkpDe.tela||rkpDe.tela==='k:xavprof'&&foco==='k:xpesq')){ var vr=rkpDe; rkpDe=null; avpFecha(); foco=vr.foco; coordPag=vr.pag; rkAba=vr.aba; rkCri=''; rkp={}; desenhar(); window.scrollTo(0,vr.y); return; } if(rkAba&&b.closest('.escsec,.escfocobar')){ rkAba=''; rkCri=''; desenhar(); window.scrollTo(0,0); return; } coordPag=false; foco=null; if(window.bdEscLocal) window.bdEscLocal(null); desenhar(); window.scrollTo(0,coordY); return; }
     if(a==='sair'&&b.hasAttribute('data-prof')){ if(window.bdDoIndice&&!(profPag!=='tur'&&profDe)&&window.bdInicio){ profPag=''; profDe=''; foco=null; window.bdInicio(); return; } profPag=profPag==='tur'?'':profDe; profDe=''; foco=null; desenhar(); window.scrollTo(0,profY); return; }
-    if(a==='sair'){ if(!chamadaMudou()) return; if(novAb&&novAb.tipo==='trab'&&trabMudancas().length&&!confirm('Há notas não salvas. Voltar mesmo assim?')) return; sairChat(); return; }
+    if(a==='sair'&&chOffAtivo&&chamAb){ if(!chamadaMudou()) return; chamAb=null; chOffPainel(); window.scrollTo(0,0); return; } if(a==='sair'){ if(!chamadaMudou()) return; if(novAb&&novAb.tipo==='trab'&&trabMudancas().length&&!confirm('Há notas não salvas. Voltar mesmo assim?')) return; sairChat(); return; }
     if(a==='chamada'){ abrirChamada(b.getAttribute('data-t')); return; }
     if(a==='cellib'){ formLiberar(b.getAttribute('data-t')); return; }
     if(a==='celenc'){ rpc('uso_encerrar',{p_id:+id}).then(function(){ aviso('Liberação encerrada'); usoCfg={}; return usoCarrega(false); },function(er){ aviso(er.message); }).then(function(){ if(!ocupado()) desenhar(); }); return; }
@@ -14092,6 +14162,11 @@ if ('serviceWorker' in navigator) {
     if(a==='chver'){ if(!chamadaMudou()) return; abrirChamada(b.getAttribute('data-t'),b.getAttribute('data-m'),b.getAttribute('data-dt'),b.getAttribute('data-au')); return; }
     if(a==='chst'&&chamAb){ chamAb.st[id]=b.getAttribute('data-s'); chamAb.mudou=true; var yc=window.pageYOffset; desenharChamada(); window.scrollTo(0,yc); return; }
     if(a==='chtodos'&&chamAb&&chamAb.d){ (chamAb.d.alunos||[]).forEach(function(x){ chamAb.st[x.id]='P'; }); chamAb.mudou=true; var yt=window.pageYOffset; desenharChamada(); window.scrollTo(0,yt); return; }
+    if(a==='choff'&&chamAb&&chamAb.d){ var lo=chamAb.d.alunos.map(function(x){ return {aluno_id:x.id,status:chamAb.st[x.id]||'P'}; }); chFilaAdd(chamAb,lo); return; }
+    if(a==='chenviar'){ chEnviar(); return; }
+    if(a==='chfilaapagar'){ if(confirm('Descartar esta chamada guardada? Ela NÃO será enviada.')){ chFilaTira(id); chRedesenha(); } return; }
+    if(a==='choffabrir'){ sel=+b.getAttribute('data-i')||0; abrirChamada(id); return; }
+    if(a==='chretomar'){ if(navigator.onLine===false){ aviso('Ainda sem internet.'); return; } chOffAtivo=false; dados=[]; sel=0; cargaEm=0; box.innerHTML='<div class="escvazio">Carregando…</div>'; carregar(); return; }
     if(a==='chsalvar'){ salvarChamada(false); return; }
     if(a==='chliberar'){ salvarChamada(true); return; }
     if(a==='aulaini'&&chamAb){ var CA=chamAb; b.disabled=true; rpc('aula_iniciar',{p_turma:CA.t.id,p_materia:CA.materia,p_aula:CA.aula}).then(function(){ aviso('▶ Aula iniciada'); aulaEstado(CA); },function(e){ b.disabled=false; aviso(novErro(e)); }); return; }
