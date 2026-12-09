@@ -6268,7 +6268,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v454', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v455', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -13088,8 +13088,8 @@ if ('serviceWorker' in navigator) {
   function mtErro(m,k){ var cc=X.mat[m.escola.id+'|'+k]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL matriculas.sql).':cc.erro):'Carregando…')+'</div>'; }
   function mtConta(m){ if(m.papel!=='coordenacao'){ var l=mtMeus(m); return l?(l.length?l.length+' pedido'+(l.length===1?'':'s'):'peça aqui'):'carregando…'; }
     var d=mtDados(m); if(!d) return 'carregando…'; var f=(d.pedidos||[]).filter(function(x){ return x.status==='recebido'||x.status==='lista_espera'; }).length; return mtAno+' · '+(f?f+' aguardando decisão':'nada aguardando'); }
-  function mtSecao(m){ return secao('xmat','🎓 Matrículas e vagas',aberto.xmat?mtConta(m):(m.papel==='coordenacao'?'vagas, pré-matrícula e rematrícula':'rematrícula do próximo ano'),aberto.xmat?mtHTML(m):'<div class="escdim">Abra para ver.</div>'); }
-  function mtHTML(m){
+  function mtSecao(m){ return secao('xmat','🎓 Matrículas e vagas',aberto.xmat?mtConta(m):(m.papel==='coordenacao'?'vagas, pré-matrícula e rematrícula':'rematrícula do próximo ano'),aberto.xmat?mtaHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function mtaHTML(m){
     if(m.papel!=='coordenacao'){ var l=mtMeus(m); if(!l) return mtErro(m,'meus');
       var h='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="mtpedir">➕ Pedir rematrícula</button></p>';
       h+=l.length?l.map(function(x){ return '<div class="rkl"><span style="flex:1"><b>Rematrícula '+x.ano+'</b> <span class="escdim">· '+E(x.aluno)+' · '+E(x.serie)+' ('+E(mtTurno(x.turno))+')</span><br><small><b style="color:'+(MT_COR[x.status]||'inherit')+'">'+E(MT_SIT[x.status]||x.status)+'</b>'+(x.decisao_obs?' · '+E(x.decisao_obs):'')+' · pedido em '+hora(x.em)+'</small></span></div>'; }).join(''):'<div class="escdim">Nenhum pedido de rematrícula ainda.</div>';
