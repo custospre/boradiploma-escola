@@ -1759,6 +1759,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🎓 Matrículas e vagas','Quadro de vagas, pré-matrículas, lista de espera e rematrícula.','k:xmat'],
         ['📇 Cadastro da família','Telefone, e-mail e endereço das famílias, com conferência das atualizações.','k:xcad'],
         ['🗂 Conselho de Classe','Pauta com notas e faltas, decisões por aluno e ata em PDF.','k:xcons'],
+        ['🏛 Avaliação da gestão','Pesquisa anônima em 4 eixos: administrativo, financeiro, democrático e pedagógico.','k:xgest'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6255,7 +6256,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v443', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v444', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7905,7 +7906,7 @@ if ('serviceWorker' in navigator) {
     var lg=marcaDe(m.escola.id).logo;
     h+='<div class="eschead">'+(lg?'<img class="esclogo eschlogo" src="'+E(lg)+'" alt="">':'')+'<div class="escnome">'+E(m.escola.nome)+((m.escola.modelo&&/modelo/i.test(m.escola.nome||''))?' <span class="escex">exemplo</span>':'')+'</div>'
       +'<div class="escsub">'+ICO[m.papel]+' Você está como <b>'+PAPEL[m.papel]+'</b>'+(m.papel!=='coordenacao'?' · '+E(m.nome):'')+'</div></div>';
-    if(!m.bloqueado&&!precisaTermo(m)&&!modoRel&&!(m.papel==='professor'&&(profPag||(foco&&profAlvo(foco))))) h+=gincAvisoHTML(m);
+    if(!m.bloqueado&&!precisaTermo(m)&&!modoRel&&!(m.papel==='professor'&&(profPag||(foco&&profAlvo(foco))))) h+=gincAvisoHTML(m)+gsAviso(m);
     if(m.bloqueado) h+='<div class="esccard escden"><h3>⛔ Seu acesso a esta escola está bloqueado</h3><p>A coordenação bloqueou o seu acesso aos grupos e às informações da escola. Fale com a escola para saber mais.</p></div>';
     else if(precisaTermo(m)) h+=termoHTML(m);
     else if(modoRel) h+=telaRelatorios(m);
@@ -11634,7 +11635,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12535,12 +12536,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13171,6 +13172,64 @@ if ('serviceWorker' in navigator) {
   function csClique(a,b,id,m){
     if(a==='csnovo'){ csNovo(m); return true; }
     if(a==='csabrir'){ csPauta(b.getAttribute('data-t'),+b.getAttribute('data-b')); return true; }
+    return false; }
+
+  // ---------- 🏛 Avaliação da gestão em 4 eixos (09/12/2026) ----------
+  // Servidor: servidor\avaliacao_gestao.sql. Anônima; resultado só depois de encerrada e com 5 ou mais respostas (por grupo também).
+  var GS_PUB=[['professor','Professores'],['responsavel','Responsáveis'],['aluno','Alunos']];
+  var GS_EIXOS={a:'Administrativo',f:'Financeiro',d:'Democrático',p:'Pedagógico'};
+  function gsNome(p){ var x=GS_PUB.filter(function(y){ return y[0]===p; })[0]; return x?x[1]:p; }
+  function gsDados(m){ var c=xCarrega('gest',m.escola.id,'gest_dados',{p_escola:m.escola.id}); return xOk(c)?c.d:null; }
+  function gsConta(m){ var d=gsDados(m); if(!d) return 'carregando…'; var a=(d.ciclos||[]).filter(function(c){ return c.aberta_em&&!c.encerrada_em; }).length; return (d.ciclos||[]).length?(d.ciclos.length+' avaliaç'+(d.ciclos.length===1?'ão':'ões')+(a?' · '+a+' aberta':'')):'nenhuma ainda'; }
+  function gsSecao(m){ return secao('xgest','🏛 Avaliação da gestão',aberto.xgest?gsConta(m):'administrativo, financeiro, democrático e pedagógico',aberto.xgest?gsHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function gsBarra(v){ var p=Math.max(0,Math.min(10,+v||0))*10; return '<div style="background:#e8eef7;border-radius:4px;height:8px;min-width:80px"><div style="width:'+p+'%;background:'+(v>=7?'#2e7d32':(v>=5?'#d9a400':'#c0392b'))+';height:8px;border-radius:4px"></div></div>'; }
+  function gsResultado(c,perg){ var r=c.resultado; if(!r) return ''; if(r.geral==null) return '<div class="escdim">Só aparece com pelo menos 5 respostas (houve '+(r.n||0)+').</div>';
+    var h='<p style="margin:6px 0 2px"><b>Nota geral: '+String(r.geral).replace('.',',')+'</b> <span class="escdim">· '+r.n+' respostas</span></p>';
+    var gr=c.grupos||{}, gk=Object.keys(gr).filter(function(k){ return gr[k]&&gr[k].geral!=null; });
+    var cols=['Geral'].concat(gk.map(gsNome));
+    h+=tbHTML('Resultado por eixo',['Eixo'].concat(cols),(perg||[]).map(function(e){ var l=e.itens[0].id.charAt(0);
+      return ['<b>'+E(e.eixo)+'</b>'+gsBarra(r.eixos[l])].concat([String(r.eixos[l]==null?'–':r.eixos[l]).replace('.',',')]).concat(gk.map(function(k){ var v=gr[k].eixos&&gr[k].eixos[l]; return v==null?'–':String(v).replace('.',','); })); }));
+    h+=(perg||[]).map(function(e){ return '<details style="margin:4px 0"><summary><b>'+E(e.eixo)+'</b>, pergunta a pergunta</summary>'+e.itens.map(function(i){ var v=r.itens[i.id]; return '<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span style="flex:1;font-size:.88rem">'+E(i.t)+'</span><span style="width:90px">'+(v==null?'–':gsBarra(v))+'</span><b style="width:34px;text-align:right">'+(v==null?'–':String(v).replace('.',','))+'</b></div>'; }).join('')+'</details>'; }).join('');
+    if((c.publico||[]).some(function(p){ return !gr[p]||gr[p].geral==null; })) h+='<p class="escdim" style="font-size:.78rem;margin:6px 0 0">Grupos com menos de 5 respostas não aparecem separados, para proteger o anonimato.</p>';
+    return h+'<p style="margin:6px 0 0"><button type="button" class="escbtn2" data-ea="gspdf" data-id="'+c.id+'">📄 Resultado em PDF</button></p>'; }
+  function gsHTML(m){ var d=gsDados(m); if(!d){ var cc=X.gest[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL avaliacao_gestao.sql).':cc.erro):'Carregando…')+'</div>'; }
+    var h='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="gsnova">➕ Nova avaliação da gestão</button></p>';
+    h+=(d.ciclos||[]).length?d.ciclos.map(function(c){ var est=!c.aberta_em?'Rascunho':(c.encerrada_em?'Encerrada':'Aberta');
+      return '<div class="esccard"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b style="flex:1">'+E(c.nome)+'</b><span class="escdim">'+est+' · '+c.respostas+' de '+c.publico_total+' responderam · '+(c.publico||[]).map(gsNome).join(', ')+'</span></div>'
+        +'<div class="escacts" style="margin-top:6px">'+(!c.aberta_em?'<button type="button" class="escbtn" data-ea="gssit" data-id="'+c.id+'" data-s="abrir">▶ Abrir para respostas</button><button type="button" class="escbtn2" data-ea="gsedit" data-id="'+c.id+'">Editar</button>':'')+(c.aberta_em&&!c.encerrada_em?'<button type="button" class="escbtn" data-ea="gssit" data-id="'+c.id+'" data-s="encerrar">⏹ Encerrar e ver resultado</button>':'')+'<button type="button" class="escbtn2" data-ea="gssit" data-id="'+c.id+'" data-s="excluir">🗑 Excluir</button></div>'+gsResultado(c,d.perguntas)+'</div>'; }).join(''):'<div class="escdim" style="padding:4px 2px">Nenhuma avaliação ainda.</div>';
+    return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">Anônima: o app guarda quem respondeu separado do que foi respondido. Resultado só depois de encerrar e com 5 ou mais respostas. Complementa a avaliação pelos alunos (professores, estrutura e coordenação).</p>'; }
+  function gsForm(m,c){ var pub=c?c.publico:['professor','responsavel','aluno'];
+    var w=janela(c?'🏛 Editar avaliação da gestão':'🏛 Nova avaliação da gestão',campo('Nome','<input type="text" id="gsN" maxlength="100" value="'+E(c?c.nome:'')+'" placeholder="ex.: Avaliação da gestão 2026">')+'<p style="margin:6px 0 2px"><b>Quem responde</b></p>'+GS_PUB.map(function(p){ return '<label style="display:block;margin:2px 0"><input type="checkbox" class="gsP" value="'+p[0]+'"'+(pub.indexOf(p[0])>=0?' checked':'')+'> '+p[1]+'</label>'; }).join('')
+      +'<p class="escdim" style="font-size:.8rem">16 perguntas em 4 eixos, notas de 1 a 10 (ou “não sei”). Depois de aberta, não dá para editar.</p>','<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ var ps=[].slice.call(w.querySelectorAll('.gsP')).filter(function(x){ return x.checked; }).map(function(x){ return x.value; });
+      return rpc('gest_salvar',{p_escola:m.escola.id,p_id:c?+c.id:null,p_nome:w.querySelector('#gsN').value,p_publico:ps}).then(function(){ X.gest={}; },function(e){ throw new Error(novErro(e)); }); }); }
+  // quem responde
+  function gsMeus(m){ if(m.papel==='coordenacao') return null; var c=xCarrega('gest',m.escola.id+'|meu','gest_meu',{p_escola:m.escola.id}); return xOk(c)?(c.d||[]):null; }
+  function gsAviso(m){ var l=gsMeus(m); if(!l||!l.length) return ''; return l.map(function(c){ return '<div class="esccard escaviso"><h3>🏛 '+E(c.nome)+'</h3><p style="margin:0 0 6px">A escola quer ouvir você sobre a gestão. É <b>anônimo</b>: ninguém vê o que você respondeu.</p><button type="button" class="escbtn" data-ea="gsresp" data-id="'+c.id+'">Responder agora</button></div>'; }).join(''); }
+  function gsResponder(m,id){ rpc('gest_perguntas',{}).then(function(perg){ perg=perg||[];
+    var op='<option value="">não sei</option>'+[1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option value="'+n+'">'+n+'</option>'; }).join('');
+    var corpo='<p class="escdim" style="margin:0 0 6px">Dê uma nota de 1 (muito ruim) a 10 (excelente). Se não souber, deixe “não sei”. Sua resposta é anônima.</p>'+perg.map(function(e){ return '<h4 style="margin:10px 0 3px">'+E(e.eixo)+'</h4>'+e.itens.map(function(i){ return '<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="flex:1;font-size:.9rem">'+E(i.t)+'</span><select class="gsQ" data-q="'+i.id+'">'+op+'</select></div>'; }).join(''); }).join('');
+    var w=janela('🏛 Avaliação da gestão',corpo,'<button type="button" class="escbtn" data-ok>Enviar</button><button type="button" class="escbtn2" data-x>Agora não</button>');
+    ligar(w,function(){ var o={}; [].slice.call(w.querySelectorAll('.gsQ')).forEach(function(s){ if(s.value) o[s.getAttribute('data-q')]=+s.value; });
+      return rpc('gest_responder',{p_ciclo:+id,p_notas:o}).then(function(){ X.gest={}; },function(e){ throw new Error(novErro(e)); }); }); },function(e){ aviso(novErro(e)); }); }
+  function gsPdf(m,id){ var d=gsDados(m)||{}, c=(d.ciclos||[]).filter(function(x){ return String(x.id)===String(id); })[0]; if(!c||!c.resultado||c.resultado.geral==null){ aviso('Sem resultado para mostrar.'); return; }
+    var cab=(window.bdCabecalho&&window.bdCabecalho())||{}, r=c.resultado; function t(s){ return E(s==null?'':s); } function f(v){ return v==null?'–':String(v).replace('.',','); }
+    var gr=c.grupos||{}, gk=Object.keys(gr).filter(function(k){ return gr[k]&&gr[k].geral!=null; });
+    var th='<th style="border:1px solid #999;padding:3px 6px">'; var td='<td style="border:1px solid #999;padding:3px 6px">';
+    var h='<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1f4e8c;padding:0 0 8px;margin:0 0 14px">'+(cab.logo?'<img src="'+t(cab.logo)+'" alt="" style="max-height:52px;width:auto">':'')+'<div style="flex:1"><div style="font-size:16px;font-weight:700;color:#1f4e8c">'+t(cab.escola||'')+'</div></div></div>'
+      +'<h2 style="text-align:center;margin:0 0 4px;font-size:18px">AVALIAÇÃO DA GESTÃO</h2><p style="text-align:center;margin:0 0 12px;font-size:13px">'+t(c.nome)+' · '+r.n+' respostas anônimas · nota geral <b>'+f(r.geral)+'</b></p>'
+      +'<table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr style="background:#e8eef7">'+th+'Eixo</th>'+th+'Geral</th>'+gk.map(function(k){ return th+t(gsNome(k))+'</th>'; }).join('')+'</tr></thead><tbody>'
+      +(d.perguntas||[]).map(function(e){ var l=e.itens[0].id.charAt(0); return '<tr>'+td+'<b>'+t(e.eixo)+'</b></td>'+td+f(r.eixos[l])+'</td>'+gk.map(function(k){ return td+f(gr[k].eixos&&gr[k].eixos[l])+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>'
+      +(d.perguntas||[]).map(function(e){ return '<h3 style="font-size:13px;margin:12px 0 3px">'+t(e.eixo)+'</h3>'+e.itens.map(function(i){ return '<p style="font-size:11.5px;margin:2px 0">'+f(r.itens[i.id])+' · '+t(i.t)+'</p>'; }).join(''); }).join('')
+      +'<p style="font-size:10px;color:#777;margin:16px 0 0">Pesquisa anônima feita pelo BoraDiploma Escola. Médias só são mostradas com 5 ou mais respostas; grupos menores não aparecem separados.</p>';
+    aviso('Montando o PDF…'); window.bdHtmlPdf(h,false).then(function(pdf){ window.bdLerPdf(pdf,'Avaliacao da gestao '+c.nome+'.pdf'); },function(){ aviso('Não consegui montar o PDF.'); }); }
+  function gsClique(a,b,id,m){
+    if(a==='gsnova'){ gsForm(m,null); return true; }
+    if(a==='gsedit'){ var d=gsDados(m)||{}, c=(d.ciclos||[]).filter(function(x){ return String(x.id)===String(id); })[0]; if(c) gsForm(m,c); return true; }
+    if(a==='gssit'){ var s=b.getAttribute('data-s'), q={abrir:'Abrir a avaliação para respostas? Os convidados passam a vê-la no app.',encerrar:'Encerrar e mostrar o resultado? Depois disso ninguém mais responde.',excluir:'Excluir esta avaliação e todas as respostas?'}[s];
+      if(confirm(q)) rpc('gest_situacao',{p_id:+id,p_acao:s}).then(function(){ aviso('Feito'); X.gest={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='gsresp'){ gsResponder(m,id); return true; }
+    if(a==='gspdf'){ gsPdf(m,id); return true; }
     return false; }
 
   // ---------- 📉 queda de rendimento ----------
@@ -14172,6 +14231,7 @@ if ('serviceWorker' in navigator) {
     h+=mtSecao(m);
     h+=cdSecao(m);
     h+=csSecao(m);
+    h+=gsSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14196,6 +14256,7 @@ if ('serviceWorker' in navigator) {
     if(mtClique(a,b,id,m)) return true;
     if(cdClique(a,b,id,m)) return true;
     if(csClique(a,b,id,m)) return true;
+    if(gsClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
