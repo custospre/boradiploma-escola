@@ -116,7 +116,7 @@
 <div class="wrap">
   <div class="topbar">
     <div class="marca"><img class="logo" id="logo" src="icons/logo.png" alt=""><div><h1>Painel da Escola</h1><p class="sub" id="escNome">Liberar, bloquear e remover acessos</p></div></div>
-    <div class="topbts"><button class="sair" id="sair" hidden>Sair</button></div>
+    <div class="topbts"><button class="sair" id="voltarTopo" type="button" title="Voltar ao app (tecla Esc)">← Voltar</button> <button class="sair" id="sair" hidden>Sair</button></div>
   <button id="voltar" type="button">← Página anterior</button>
   </div>
 
@@ -573,6 +573,9 @@
 /* 06/11: página anterior, sanfona nos títulos e números que abrem a lista */
 (function(){
   var vt=document.getElementById('voltar'); if(vt) vt.addEventListener('click',function(){ location.href='app.html'; });
+  var vt2=document.getElementById('voltarTopo'); if(vt2) vt2.addEventListener('click',function(){ location.href='app.html'; });
+  /* 09/12/2026: Esc volta ao app (se houver janela aberta, o Esc só fecha a janela) */
+  document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||e.defaultPrevented) return; var t=e.target&&e.target.tagName; if(/^(INPUT|TEXTAREA|SELECT)$/.test(t)) return; var md=document.getElementById('modal'); if(md&&!md.hidden) return; location.href='app.html'; },true);
   var K='bd_painel_fechados'; function lerF(){ try{ return JSON.parse(localStorage.getItem(K)||'{}')||{}; }catch(_){ return {}; } }
   function chave(h){ return (h.textContent||'').replace(/[^\wÀ-ú ]+/g,'').trim().slice(0,40); }
   function aplica(){ var f=lerF();
