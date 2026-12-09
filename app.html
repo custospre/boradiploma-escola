@@ -1760,6 +1760,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['📇 Cadastro da família','Telefone, e-mail e endereço das famílias, com conferência das atualizações.','k:xcad'],
         ['🗂 Conselho de Classe','Pauta com notas e faltas, decisões por aluno e ata em PDF.','k:xcons'],
         ['🏛 Avaliação da gestão','Pesquisa anônima em 4 eixos: administrativo, financeiro, democrático e pedagógico.','k:xgest'],
+        ['📝 Contratos','Modelos, envio para as famílias e assinatura eletrônica.','k:xcont'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6256,7 +6257,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v445', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v446', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7906,7 +7907,7 @@ if ('serviceWorker' in navigator) {
     var lg=marcaDe(m.escola.id).logo;
     h+='<div class="eschead">'+(lg?'<img class="esclogo eschlogo" src="'+E(lg)+'" alt="">':'')+'<div class="escnome">'+E(m.escola.nome)+((m.escola.modelo&&/modelo/i.test(m.escola.nome||''))?' <span class="escex">exemplo</span>':'')+'</div>'
       +'<div class="escsub">'+ICO[m.papel]+' Você está como <b>'+PAPEL[m.papel]+'</b>'+(m.papel!=='coordenacao'?' · '+E(m.nome):'')+'</div></div>';
-    if(!m.bloqueado&&!precisaTermo(m)&&!modoRel&&!(m.papel==='professor'&&(profPag||(foco&&profAlvo(foco))))) h+=gincAvisoHTML(m)+gsAviso(m);
+    if(!m.bloqueado&&!precisaTermo(m)&&!modoRel&&!(m.papel==='professor'&&(profPag||(foco&&profAlvo(foco))))) h+=gincAvisoHTML(m)+gsAviso(m)+ctAviso(m);
     if(m.bloqueado) h+='<div class="esccard escden"><h3>⛔ Seu acesso a esta escola está bloqueado</h3><p>A coordenação bloqueou o seu acesso aos grupos e às informações da escola. Fale com a escola para saber mais.</p></div>';
     else if(precisaTermo(m)) h+=termoHTML(m);
     else if(modoRel) h+=telaRelatorios(m);
@@ -11670,7 +11671,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12571,12 +12572,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13267,6 +13268,70 @@ if ('serviceWorker' in navigator) {
     if(a==='gspdf'){ gsPdf(m,id); return true; }
     return false; }
 
+  // ---------- 📝 Contratos com assinatura eletrônica (09/12/2026) ----------
+  // Servidor: servidor\contratos.sql. O responsável lê, marca "li e concordo", digita o nome e assina; o servidor guarda data/hora, IP e a impressão digital (SHA-256) do texto.
+  // Base legal conferida no Planalto: Lei 14.063/2020 art. 4º; MP 2.200-2/2001 art. 10 §2º; Código Civil arts. 104 e 107. NÃO é assinatura qualificada (ICP-Brasil).
+  var CT_BASE='CONTRATO DE PRESTAÇÃO DE SERVIÇOS EDUCACIONAIS — {ano}\n\nCONTRATADA: {escola}, [PREENCHER: CNPJ e endereço].\nCONTRATANTE (responsável): [PREENCHER: o responsável confirma o nome completo ao assinar].\nALUNO(A): {aluno}, turma {turma}.\n\nCLÁUSULA 1 — DO OBJETO. A CONTRATADA prestará ao(à) aluno(a) acima serviços educacionais no ano letivo de {ano}, conforme o projeto pedagógico e o regimento da escola. [PREENCHER E REVISAR COM O ADVOGADO DA ESCOLA]\n\nCLÁUSULA 2 — DO VALOR E DO PAGAMENTO. [PREENCHER: valor da anuidade, número de parcelas, vencimentos, desconto e multa por atraso.]\n\nCLÁUSULA 3 — DAS OBRIGAÇÕES DA CONTRATADA. [PREENCHER]\n\nCLÁUSULA 4 — DAS OBRIGAÇÕES DO CONTRATANTE. [PREENCHER]\n\nCLÁUSULA 5 — DA VIGÊNCIA E DA RESCISÃO. [PREENCHER]\n\nCLÁUSULA 6 — DOS DADOS PESSOAIS. O tratamento dos dados do(a) aluno(a) e do responsável segue a Política de Privacidade da escola. [REVISAR]\n\nCLÁUSULA 7 — DA ASSINATURA ELETRÔNICA. As partes admitem como válida a assinatura eletrônica feita neste aplicativo, como meio de comprovação de autoria e integridade deste documento, nos termos do art. 10, §2º, da Medida Provisória nº 2.200-2/2001 e do art. 4º da Lei nº 14.063/2020. O sistema registra a data e a hora, o usuário autenticado, o nome digitado, o endereço de rede (IP) e a impressão digital eletrônica (hash) do texto assinado.\n\nCLÁUSULA 8 — DO FORO. [PREENCHER]';
+  function ctQuando(s){ if(!s) return ''; try{ return new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}); }catch(_){ return String(s).slice(0,16).replace('T',' '); } }
+  function ctPainel(m){ var c=xCarrega('ct',m.escola.id+'|painel','ct_painel',{p_escola:m.escola.id}); return xOk(c)?c.d:null; }
+  function ctMeus(m){ if(m.papel!=='responsavel') return null; var c=xCarrega('ct',m.escola.id+'|meus','ct_meus',{p_escola:m.escola.id}); return xOk(c)?(c.d||[]):null; }
+  function ctErro(m,k){ var cc=X.ct[m.escola.id+'|'+k]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL contratos.sql).':cc.erro):'Carregando…')+'</div>'; }
+  function ctConta(m){ if(m.papel==='coordenacao'){ var d=ctPainel(m); if(!d) return 'carregando…'; var p=(d.contratos||[]).filter(function(x){ return x.status==='pendente'; }).length; return (d.contratos||[]).length?((d.contratos||[]).length+' contrato'+((d.contratos||[]).length===1?'':'s')+(p?' · '+p+' sem assinar':'')):(d.modelos||[]).length?'nenhum enviado ainda':'crie o primeiro modelo'; }
+    var l=ctMeus(m); if(!l) return 'carregando…'; var n=l.filter(function(x){ return x.status==='pendente'; }).length; return n?n+' para assinar':(l.length?'em dia':'nenhum'); }
+  function ctSecao(m){ var vazio=m.papel==='coordenacao'?'modelos, envio e assinatura eletrônica':'contratos da escola para assinar';
+    return secao('xcont','📝 Contratos',aberto.xcont?ctConta(m):vazio,aberto.xcont?ctHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function ctAviso(m){ var l=ctMeus(m); if(!l) return ''; var p=l.filter(function(x){ return x.status==='pendente'; }); if(!p.length) return '';
+    return p.map(function(c){ return '<div class="esccard escaviso"><h3>📝 Contrato para assinar</h3><p style="margin:0 0 6px"><b>'+E(c.titulo)+'</b> · '+E(c.aluno)+'</p><button type="button" class="escbtn" data-ea="ctver" data-id="'+c.id+'">Ler e assinar</button></div>'; }).join(''); }
+  function ctSit(s){ return s==='assinado'?'<span style="color:#2e7d32;font-weight:700">✔ Assinado</span>':s==='cancelado'?'<span class="escdim">Cancelado</span>':'<span style="color:#b26a00;font-weight:700">⏳ Aguardando</span>'; }
+  function ctHTML(m){
+    if(m.papel!=='coordenacao'){ var l=ctMeus(m); if(!l) return ctErro(m,'meus'); if(!l.length) return '<div class="escdim" style="padding:4px 2px">A escola ainda não enviou contrato.</div>';
+      return tbHTML('Meus contratos',['Contrato','Aluno','Situação','Data',''],l.map(function(x){ return [E(x.titulo),E(x.aluno),ctSit(x.status),x.status==='assinado'?ctQuando(x.assinado_em):'enviado '+ctQuando(x.criado_em),'<button type="button" class="esclink" data-ea="ctver" data-id="'+x.id+'">'+(x.status==='pendente'?'Ler e assinar':'Ver')+'</button>']; })); }
+    var d=ctPainel(m); if(!d) return ctErro(m,'painel');
+    var pend=(d.contratos||[]).filter(function(x){ return x.status==='pendente'; }).length, ass=(d.contratos||[]).filter(function(x){ return x.status==='assinado'; }).length;
+    var h='<div class="esccard" style="display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem"><span><b style="font-size:1.3rem">'+(d.modelos||[]).length+'</b><br>modelo'+((d.modelos||[]).length===1?'':'s')+'</span><span><b style="font-size:1.3rem;color:'+(pend?'#b26a00':'inherit')+'">'+pend+'</b><br>sem assinar</span><span><b style="font-size:1.3rem;color:#2e7d32">'+ass+'</b><br>assinados</span></div>';
+    h+='<p style="margin:8px 0"><button type="button" class="escbtn" data-ea="ctmodelo">＋ Novo modelo</button> <button type="button" class="escbtn2" data-ea="ctenviar">📤 Enviar contrato</button></p>';
+    h+=(d.modelos||[]).length?tbHTML('Modelos de contrato',['Modelo','Sem assinar','Assinados',''],d.modelos.map(function(x){ return [E(x.titulo),x.pendentes,x.assinados,'<button type="button" class="esclink" data-ea="ctmodelo" data-id="'+x.id+'">Editar</button> <button type="button" class="esclink" data-ea="ctenviar" data-id="'+x.id+'">Enviar</button> <button type="button" class="esclink" data-ea="ctmodex" data-id="'+x.id+'">Excluir</button>']; }))
+      :'<div class="escdim" style="padding:4px 2px">Nenhum modelo ainda. Toque em “Novo modelo”: há um texto-base para você adaptar.</div>';
+    h+=(d.contratos||[]).length?tbHTML('Contratos enviados',['Aluno','Turma','Contrato','Situação','Assinado por',''],d.contratos.map(function(x){ return {cls:x.status==='pendente'?'perto':'',c:[E(x.aluno),E(x.turma||''),E(x.titulo),ctSit(x.status),x.status==='assinado'?E(x.assinante||'')+'<br><span class="escdim">'+ctQuando(x.assinado_em)+'</span>':'','<button type="button" class="esclink" data-ea="ctver" data-id="'+x.id+'">Ver</button>'+(x.status==='pendente'?' <button type="button" class="esclink" data-ea="ctcanc" data-id="'+x.id+'">Cancelar</button>':'')]}; }),true):'';
+    return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">Assina o responsável vinculado ao aluno. Depois de assinado, o texto não muda mais. A assinatura é eletrônica comum (sem certificado digital ICP-Brasil); mostre o modelo ao advogado da escola.</p>'; }
+  function ctModelo(m,md){ var w=janela('📝 '+(md?'Editar modelo':'Novo modelo de contrato'),campo('Título','<input id="ctT" maxlength="120" value="'+E(md?md.titulo:'Contrato de prestação de serviços educacionais')+'">')
+      +campo('Texto do contrato <small>(use {aluno}, {turma}, {escola} e {ano}: o app preenche para cada aluno)</small>','<textarea id="ctX" rows="14" style="width:100%">'+E(md?md.texto:CT_BASE)+'</textarea>')
+      +'<p class="escdim" style="font-size:.8rem">O texto-base é só um ponto de partida: troque tudo que está em [PREENCHER] e peça ao advogado da escola para revisar. A cláusula da assinatura eletrônica (nº 7) deve ficar.</p>','<button type="button" class="escbtn" data-ok>Salvar modelo</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    w.querySelector('.escmbox').classList.add('escmlarga');
+    ligar(w,function(){ return rpc('ct_modelo_salvar',{p_escola:m.escola.id,p_id:md?+md.id:null,p_titulo:w.querySelector('#ctT').value,p_texto:w.querySelector('#ctX').value}).then(function(){ X.ct={}; },function(e){ throw new Error(novErro(e)); }); }); }
+  function ctEnviar(m,idModelo){ var d=ctPainel(m); if(!d||!(d.modelos||[]).length){ aviso('Crie um modelo primeiro.'); return; } var tur=eqTurmas(m); if(!tur.length){ aviso('Cadastre uma turma primeiro.'); return; }
+    var w=janela('📤 Enviar contrato',campo('Modelo','<select id="ctM">'+opts(d.modelos.map(function(x){ return [String(x.id),x.titulo]; }),String(idModelo||d.modelos[0].id))+'</select>')+campo('Turma','<select id="ctTu">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tur[0].id)+'</select>')
+      +'<div id="ctAl" class="escdim">Carregando alunos…</div>','<button type="button" class="escbtn" data-ok>Enviar para os marcados</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    var carrega=function(){ alunosDaTurma(w.querySelector('#ctTu').value).then(function(l){ l=(l||[]).slice().sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome),'pt',{sensitivity:'base'}); });
+        w.querySelector('#ctAl').innerHTML=l.length?'<label style="display:block;margin:4px 0"><input type="checkbox" id="ctTodos" checked> <b>Marcar todos ('+l.length+')</b></label><div style="max-height:220px;overflow:auto">'+l.map(function(x){ return '<label style="display:block;margin:2px 0"><input type="checkbox" class="ctA" value="'+E(x.id)+'" checked> '+E(x.nome)+'</label>'; }).join('')+'</div>':'Nenhum aluno nesta turma.';
+        var t=w.querySelector('#ctTodos'); if(t) t.addEventListener('change',function(){ [].slice.call(w.querySelectorAll('.ctA')).forEach(function(c){ c.checked=t.checked; }); }); },function(e){ aviso(novErro(e)); }); };
+    w.querySelector('#ctTu').addEventListener('change',carrega); carrega();
+    ligar(w,function(){ var ids=[].slice.call(w.querySelectorAll('.ctA')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; }); if(!ids.length) return Promise.reject(new Error('Marque pelo menos um aluno.'));
+      return rpc('ct_enviar',{p_modelo:+w.querySelector('#ctM').value,p_alunos:ids}).then(function(r){ X.ct={}; r=r||{}; setTimeout(function(){ aviso('✔ '+(r.criados||0)+' enviado'+(r.criados===1?'':'s')+(r.ja_existiam?' · '+r.ja_existiam+' já tinham este contrato':'')+(r.sem_responsavel?' · '+r.sem_responsavel+' sem responsável com acesso (convide o responsável)':'')); },400); },function(e){ throw new Error(novErro(e)); }); }); }
+  function ctPdf(c){ var cab=(window.bdCabecalho&&window.bdCabecalho())||{}; function t(s){ return E(s==null?'':s); }
+    var h='<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1f4e8c;padding:0 0 8px;margin:0 0 14px">'+(cab.logo?'<img src="'+t(cab.logo)+'" alt="" style="max-height:52px;width:auto">':'')+'<div style="flex:1"><div style="font-size:16px;font-weight:700;color:#1f4e8c">'+t(cab.escola||c.escola||'')+'</div></div></div>'
+      +'<h2 style="text-align:center;margin:0 0 10px;font-size:16px">'+t(c.titulo)+'</h2><div style="white-space:pre-wrap;font-size:12px;line-height:1.5;text-align:justify">'+t(c.texto)+'</div>';
+    if(c.status==='assinado') h+='<div style="border:1px solid #1f4e8c;border-radius:6px;padding:8px 10px;margin:18px 0 0;font-size:11px;page-break-inside:avoid"><b style="color:#1f4e8c">COMPROVANTE DE ASSINATURA ELETRÔNICA</b><br>Assinado por: <b>'+t(c.digitado)+'</b> (responsável de '+t(c.aluno)+', cadastro: '+t(c.assinante)+')<br>Data e hora: <b>'+t(ctQuando(c.assinado_em))+'</b><br>Endereço de rede (IP): '+t(c.ip||'não registrado')+'<br>Aparelho: '+t((c.agente||'não registrado').slice(0,140))+'<br>Impressão digital do texto (SHA-256): <span style="font-family:monospace;word-break:break-all">'+t(c.hash_assinado)+'</span><br><span style="color:#555">Assinatura eletrônica admitida pelas partes (MP 2.200-2/2001, art. 10, §2º; Lei 14.063/2020, art. 4º). Qualquer mudança no texto muda a impressão digital.</span></div>';
+    aviso('Montando o PDF…'); window.bdHtmlPdf(h,false).then(function(pdf){ window.bdLerPdf(pdf,'Contrato '+c.aluno+'.pdf'); },function(){ aviso('Não consegui montar o PDF.'); }); }
+  function ctVer(m,id){ rpc('ct_ver',{p_id:+id}).then(function(c){ var pode=m.papel==='responsavel'&&c.status==='pendente';
+      var corpo='<p class="escdim" style="margin:0 0 6px">Aluno(a): <b>'+E(c.aluno)+'</b> · '+ctSit(c.status)+'</p><div style="white-space:pre-wrap;max-height:46vh;overflow:auto;border:1px solid rgba(128,128,128,.35);border-radius:6px;padding:8px 10px;font-size:.9rem;line-height:1.45">'+E(c.texto)+'</div>';
+      if(c.status==='assinado') corpo+='<div class="esccard" style="margin-top:8px;font-size:.85rem"><b>Comprovante</b><br>Assinado por <b>'+E(c.digitado)+'</b> em '+E(ctQuando(c.assinado_em))+'<br>IP: '+E(c.ip||'não registrado')+'<br>Impressão digital (SHA-256): <span style="font-family:monospace;word-break:break-all;font-size:.75rem">'+E(c.hash_assinado)+'</span></div>';
+      if(c.status==='cancelado') corpo+='<div class="esccard escaviso" style="margin-top:8px">Cancelado'+(c.cancelado_motivo?': '+E(c.cancelado_motivo):'')+'</div>';
+      if(pode) corpo+='<label style="display:block;margin:10px 0 4px"><input type="checkbox" id="ctOk"> <b>Li e concordo com este contrato</b></label>'+campo('Digite seu nome completo para assinar','<input id="ctNome" maxlength="150" autocomplete="name">')
+        +'<p class="escdim" style="font-size:.78rem;margin:4px 0 0">É uma assinatura eletrônica: o app registra a data, a hora, o seu acesso e o seu aparelho, e guarda uma cópia igual do texto que você leu.</p>';
+      var bt=(pode?'<button type="button" class="escbtn" data-ok>✍️ Assinar</button>':'')+(c.status!=='cancelado'?'<button type="button" class="escbtn2" data-pdf>📄 PDF</button>':'')+'<button type="button" class="escbtn2" data-x>Fechar</button>';
+      var w=janela('📝 '+E(c.titulo),corpo,bt); w.querySelector('.escmbox').classList.add('escmlarga');
+      var pb=w.querySelector('[data-pdf]'); if(pb) pb.addEventListener('click',function(){ ctPdf(c); });
+      if(pode) ligar(w,function(){ if(!w.querySelector('#ctOk').checked) return Promise.reject(new Error('Marque que leu e concorda com o contrato.')); var nm=w.querySelector('#ctNome').value.trim(); if(nm.length<6||nm.indexOf(' ')<0) return Promise.reject(new Error('Digite seu nome completo para assinar.')); return rpc('ct_assinar',{p_id:+id,p_nome:w.querySelector('#ctNome').value,p_concordo:w.querySelector('#ctOk').checked}).then(function(){ X.ct={}; },function(e){ throw new Error(novErro(e)); }); });
+      else { var x=w.querySelector('[data-x]'); if(x) x.addEventListener('click',fechar); } },function(e){ aviso(novErro(e)); }); }
+  function ctClique(a,b,id,m){
+    if(a==='ctmodelo'){ var d=ctPainel(m)||{}, md=id?(d.modelos||[]).filter(function(x){ return String(x.id)===String(id); })[0]:null; ctModelo(m,md||null); return true; }
+    if(a==='ctenviar'){ ctEnviar(m,id||null); return true; }
+    if(a==='ctver'){ ctVer(m,id); return true; }
+    if(a==='ctmodex'){ if(!confirm('Excluir este modelo? Os contratos já enviados continuam valendo.')) return true; rpc('ct_modelo_excluir',{p_id:+id}).then(function(){ aviso('Modelo excluído'); X.ct={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='ctcanc'){ var mo=prompt('Motivo do cancelamento (opcional):',''); if(mo===null) return true; rpc('ct_cancelar',{p_id:+id,p_motivo:mo}).then(function(){ aviso('Contrato cancelado'); X.ct={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false; }
+
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
     var c=xCarrega('queda',m.escola.id,'rendimento_quedas',{p_escola:m.escola.id}); if(!xOk(c)) return '';
@@ -13449,7 +13514,7 @@ if ('serviceWorker' in navigator) {
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -14267,6 +14332,7 @@ if ('serviceWorker' in navigator) {
     h+=cdSecao(m);
     h+=csSecao(m);
     h+=gsSecao(m);
+    h+=ctSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14292,6 +14358,7 @@ if ('serviceWorker' in navigator) {
     if(cdClique(a,b,id,m)) return true;
     if(csClique(a,b,id,m)) return true;
     if(gsClique(a,b,id,m)) return true;
+    if(ctClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
