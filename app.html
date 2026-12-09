@@ -6244,7 +6244,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v423', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v424', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -12828,7 +12828,7 @@ if ('serviceWorker' in navigator) {
   function abrirAgendaT(tid){ var t=turma(tid)||(atual().turmas||[]).filter(function(x){ return x.id===tid; })[0]; pararTudo(); novAb={tipo:'agenda',t:tid,volta:tid,nome:t?t.nome:''}; desenharAgendaT(); window.scrollTo({top:0}); }
   function desenharAgendaT(){ var a=novAb; box.innerHTML=telaNova('📅 Agenda da turma',E(a.nome),agendaHTML(atual(),true,a.t)); }
   function agendaRefaz(){ if(novAb&&novAb.tipo==='agenda') desenharAgendaT(); else if(!ocupado()) desenhar(); }
-  function agendaConta(m){ var c=X.agenda[m.escola.id]; if(!xOk(c)) return 'provas, trabalhos e aulas'; var h=hojeISO(), n=(c.d||[]).filter(function(x){ return x.data>=h&&diasAte(x.data)<=7; }).length; return n?'<b class="escnovas">'+n+' nos próximos 7 dias</b>':'provas, trabalhos e aulas'; }
+  function agendaConta(m){ return ''; }   // 09/12/2026: pedido do dono: o botão da Agenda das turmas fica só com o título
   function agendaEditar(id){ var m=atual(), c=X.agenda[m.escola.id], x=xOk(c)&&(c.d||[]).filter(function(i){ return i.id===id; })[0]; if(!x) return;
     var d=janela('✏️ Editar item da agenda',
       campo('Turma','<input value="'+E(x.turma)+'" readonly>')
