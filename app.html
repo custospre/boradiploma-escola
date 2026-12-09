@@ -6247,7 +6247,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v429', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v430', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9863,6 +9863,8 @@ if ('serviceWorker' in navigator) {
   function abrePendente(){ var m=atual(); if(irQuadro&&m&&m.membro_id===irQuadro){ irQuadro=null; eqAbrir(false,m); } if(!irCham||!m||m.membro_id!==irCham||ocupado()) return; pendentesHTML(m); if(!Array.isArray(chamPend)) return;
     var c=chamPend.filter(function(x){ return x.escola_id===m.escola.id; })[0]; irCham=null; if(c) abrirChamada(c.turma_id,c.materia,c.data,c.aula); }
   function posDesenho(){
+    /* 09/12/2026: voltando do Painel da Escola, abre de novo a página de onde saiu (e não o índice inicial) */
+    try{ var vpg=JSON.parse(sessionStorage.getItem('bd_volta_pg')||'null'); if(vpg&&vpg.me&&dados.length&&window.bdEscolaIr){ sessionStorage.removeItem('bd_volta_pg'); if(dados.some(function(x){ return x.membro_id===vpg.me; })){ window.bdDoIndice=true; window.bdEscolaIr(vpg.me,vpg.alvo); return; } } }catch(_){}
     if(pendSel&&dados.length){ var ix=-1; dados.forEach(function(m,i){ if(m.membro_id===pendSel) ix=i; }); pendSel=null; if(ix>=0&&ix!==sel){ sel=ix; desenhar(); return; } }
     ordenaSecoes(); var el=box&&box.querySelector('#escRelBox'), m=atual(); var rk=m&&(m.membro_id||m.escola.id); if(el&&m&&relDados[rk]&&relDados[rk].d&&window.BDRelatorios){ if(relEl&&relEl._rl) el._rl=relEl._rl; if(relAba){ el._rl=el._rl||{aba:'geral',esc:'*',disc:'',mes:0,modo:'graf',ord:'',per:'',med:'',evd:30}; el._rl.aba=relAba; el._rl.med=''; if(relAba==='evasao') el._rl.modo='tab'; relAba=''; } window.BDRelatorios.desenhar(el,relDados[rk].d,m.papel==='professor'?'Minhas turmas'+(m.materia?' · '+m.materia:''):m.escola.nome); relEl=el; } }
   var relEl=null, relAba='';
@@ -13051,10 +13053,22 @@ if ('serviceWorker' in navigator) {
     if(!pl.length){ aviso('Nenhum professor cadastrado.'); return; }
     var d=janela('＋ Ocorrência do professor',campo('Professor','<select id="opP">'+opts(pl.map(function(p){ return [p.id,p.nome+(p.materia?' · '+p.materia:'')]; }),'')+'</select>')
       +campo('Tipo','<select id="opT">'+opts(Object.keys(OCPT).map(function(k){ return [k,OCPT[k]]; }),'observacao')+'</select>')
+      +'<div id="opPonto" hidden>'+campo('Cartão ponto · atrasos registrados <small>(opcional)</small>','<select id="opPt"><option value="">Carregando…</option></select>')+'<p class="escdim" style="font-size:.8rem;margin:-4px 0 8px">Mostra os atrasos de mais de 5 minutos que o professor teve ao tocar em ▶ Iniciar aula, comparados com o horário da grade. Escolher um preenche a data e o texto.</p></div>'
       +campo('Data','<input id="opD" type="date" value="'+hj+'" max="'+hj+'">')
       +campo('O que aconteceu','<textarea id="opX" rows="4" maxlength="2000" placeholder="Escreva só fatos, sem diagnóstico nem acusação."></textarea>')
       +'<label class="escf" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="opV"> <span>Liberar para o professor ver esta ocorrência</span></label>',
       '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    var hor=null, lsPt=[], textoAuto='';
+    function pontoAtualiza(){ var bx=d.querySelector('#opPonto'), sel=d.querySelector('#opPt'); bx.hidden=d.querySelector('#opT').value!=='atraso'; if(bx.hidden) return;
+      if(hor===null){ hor=[]; rpc('professores_horarios',{p_escola:id,p_dias:120}).then(function(l){ hor=l||[]; pontoAtualiza(); },function(){ hor=[]; pontoAtualiza(); }); return; }
+      var pr=pl.filter(function(p){ return p.id===d.querySelector('#opP').value; })[0], nome=pr?pr.nome:'';
+      lsPt=hor.filter(function(x){ return x.professor===nome&&x.atraso!=null&&+x.atraso>5; }).slice(0,40);
+      sel.innerHTML='<option value="">'+(lsPt.length?'Não ligar ao cartão ponto':'Nenhum atraso registrado no cartão ponto')+'</option>'+lsPt.map(function(x,i){ return '<option value="'+i+'">'+dataBR(x.data)+' · '+x.aula+'ª aula · '+E(x.turma)+' · '+E(x.materia)+' · '+x.atraso+' min depois</option>'; }).join(''); }
+    d.querySelector('#opT').addEventListener('change',pontoAtualiza); d.querySelector('#opP').addEventListener('change',pontoAtualiza);
+    d.querySelector('#opPt').addEventListener('change',function(){ var x=lsPt[+this.value]; if(this.value===''||!x) return; var tx=d.querySelector('#opX'), dt=d.querySelector('#opD');
+      dt.value=String(x.data).slice(0,10); var novo='Atraso de '+x.atraso+' min na '+x.aula+'ª aula ('+x.turma+' · '+x.materia+'): previsto '+(x.prev_ini||'—')+', iniciada às '+(x.inicio||'—')+' (cartão ponto).';
+      if(!tx.value.trim()||tx.value===textoAuto){ tx.value=novo; textoAuto=novo; } });
+    pontoAtualiza();
     ligar(d,function(){ var tx=d.querySelector('#opX').value.trim(); if(!tx) return Promise.reject(new Error('Escreva o que aconteceu.'));
       return rpc('ocorrencia_prof_criar',{p_professor:d.querySelector('#opP').value,p_tipo:d.querySelector('#opT').value,p_data:d.querySelector('#opD').value||hj,p_texto:tx,p_visivel:d.querySelector('#opV').checked}).then(function(){ RC.opr={}; aberto.xrprof=true; },function(e){ throw new Error(novErro(e)); }); }); }
   // o professor vê só as ocorrências dele que a coordenação liberou
@@ -14016,7 +14030,7 @@ if ('serviceWorker' in navigator) {
     if(a==='rkcri'){ var vc=b.getAttribute('data-v'), yc2=window.pageYOffset; rkCri=rkCri===vc?'':vc; desenhar(); window.scrollTo(0,yc2); return; }
     if(a==='rkpaval'){ rkpDe={tela:'k:xavprof',aba:'prof',nome:'Professores',foco:foco,pag:coordPag,y:window.pageYOffset}; avpFecha(); coordPag=true; aberto.xavprof=true; foco='k:xavprof'; desenhar(); window.scrollTo(0,0); return; }
     if(a==='rkevas'){ rkpDe={tela:'k:relat2',aba:'class',nome:'Alunos',foco:foco,pag:coordPag,y:window.pageYOffset}; avpFecha(); relAba='evasao'; coordPag=true; aberto.relat2=true; foco='k:relat2'; desenhar(); window.scrollTo(0,0); return; }
-    if(a==='coordpag'){ if(!(foco==='k:xavprof'&&b.getAttribute('data-a')==='k:xpesq')) rkpDe=null; rkrDe=null; rkAba=''; rkCri=''; var al=b.getAttribute('data-a'); if(al==='@painel'){ location.href='app-painel.html'; return; }
+    if(a==='coordpag'){ if(!(foco==='k:xavprof'&&b.getAttribute('data-a')==='k:xpesq')) rkpDe=null; rkrDe=null; rkAba=''; rkCri=''; var al=b.getAttribute('data-a'); if(al==='@painel'){ try{ var mpv=atual(); sessionStorage.setItem('bd_volta_pg',JSON.stringify({me:mpv&&mpv.membro_id,alvo:window.bdCoordSo?'q:'+window.bdCoordSo:(foco||null)})); }catch(_){} location.href='app-painel.html'; return; }
       if(al==='@estudo'){ estudoAbrir(); return; }
       if(al==='k:evasao'){ relAba='evasao'; al='k:relat2'; } avpFecha(); coordY=window.pageYOffset; coordPag=true; aberto[al.slice(2)]=true; foco=al; desenhar(); window.scrollTo(0,0); return; }
     if(a==='hubabre'){ var mm=atual(); if(!mm) return; avPag=mm.membro_id; window.bdDoIndice=false; foco=null; profPag=''; profDe=''; desenhar(); window.scrollTo(0,0); return; }
