@@ -6247,7 +6247,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v425', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v426', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7903,7 +7903,7 @@ if ('serviceWorker' in navigator) {
     else if(m.papel==='aluno') h+=telaAluno(m);
     else if(m.papel==='responsavel') h+=telaResp(m);
     else h+=telaProf(m);
-    if(!modoRel) h+='<div class="escrodape"><button type="button" class="escbtn2" data-ea="outro">🔑 Tenho outro código de convite</button></div>';
+    if(!modoRel) h+='<div class="escrodape"><button type="button" class="escbtn2" data-ea="outro">🔑 Tenho outro código de convite</button><p class="escdim" style="font-size:.8rem;margin:6px 2px 0">Use este botão se a escola te mandou um <b>convite</b> (um código no link ou na mensagem). Toque, digite o código e você entra naquela escola, com o papel que ela definiu (aluno, responsável, professor ou coordenação).</p></div>';
     box.innerHTML=h; posDesenho();
   }
   function telaEntrar(){
@@ -8047,7 +8047,7 @@ if ('serviceWorker' in navigator) {
     var verProf=foco==='g:prof'||aberto.profs; h+=secao('profs','🧑‍🏫 Cadastro e turmas dos professores',pr.length+' professor'+(pr.length===1?'':'es'),tbHTML('Professores',['Nome','Matéria','Turmas','Situação',''],pr.map(function(p){ return ['<b>'+E(p.nome)+'</b>',E(p.materia||''),tur.filter(function(t){ return (p.turmas||[]).indexOf(t.id)>=0; }).map(function(t){ return E(t.nome); }).join(', '),pesSit(p),pesBts(p)]; }))+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="professor">＋ Professor</button>'+(verProf?'<details class="esccard escturma" data-tk="prof_hor"'+(aberto.prof_hor?' open':'')+'><summary><span class="escturcar">▶</span><b>⏱ Horários das aulas</b></summary>'+rcPerChips()+rcHorHTML(m)+'</details>':''));
     h+=secao('coord','🏫 Coordenação',co.length+' pessoa'+(co.length===1?'':'s'),tbHTML('Coordenação',['Nome','Situação',''],co.map(function(p){ return ['<b>'+E(p.nome)+'</b>',pesSit(p),pesBts(p)]; }))+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="coordenacao">＋ Coordenação</button>');
     h+=segAparelhoHTML();
-    if(m.escola.modelo) h+='<div class="esccard escaviso"><h3>🧪 Esta é a escola de exemplo</h3><p>Os nomes são inventados. Para ver o app como um aluno ou um responsável vê, toque em 📨 ao lado da pessoa, copie o convite e abra com <b>outra conta</b> (outro celular ou janela anônima).</p><div class="escacts"><button type="button" class="escbtn" data-ea="completar">🧪 Refazer a demonstração completa</button><button type="button" class="escbtn2" data-ea="caderno">📚 Preencher o caderno de exemplo</button><button type="button" class="escbtn2" data-ea="apagar">🗑 Apagar a escola de exemplo</button></div><p class="escdim" style="font-size:.8rem;margin:6px 0 0">Completar cria notas, chamadas, simulados, avisos, Disque-denúncia, acessos, horários e liberações de exemplo, para todos os relatórios aparecerem cheios. Pode tocar de novo: refaz tudo.</p></div>';
+    if(m.escola.modelo) h+='<div class="esccard escaviso"><h3>🧪 Esta é a escola de exemplo</h3><p>Os nomes são inventados. Para ver o app como um aluno ou um responsável vê: <b>1)</b> abra <b>PESSOAS E ACESSOS</b> e, na lista de alunos ou responsáveis, toque no botão <b>📨</b> (um envelope) que fica à direita do nome; <b>2)</b> na janela que abrir, toque em <b>🔗 Copiar só o link</b>; <b>3)</b> cole o link em <b>outra conta</b>: outro celular ou uma janela anônima do navegador. Assim você continua como coordenação aqui e vê a tela do aluno lá.</p><div class="escacts"><button type="button" class="escbtn" data-ea="completar">🧪 Refazer a demonstração completa</button><button type="button" class="escbtn2" data-ea="caderno">📚 Preencher o caderno de exemplo</button><button type="button" class="escbtn2" data-ea="apagar">🗑 Apagar a escola de exemplo</button></div><p class="escdim" style="font-size:.8rem;margin:6px 0 0">Completar cria notas, chamadas, simulados, avisos, Disque-denúncia, acessos, horários e liberações de exemplo, para todos os relatórios aparecerem cheios. Pode tocar de novo: refaz tudo.</p></div>';
     return h;
   }
   function embreve(itens){ return '<div class="escbreve">'+itens.map(function(a){ return '<div class="esccard"><span class="escpill">em breve</span><h3>'+a[0]+'</h3><p>'+a[1]+'</p></div>'; }).join('')+'</div>'; }
@@ -14102,7 +14102,7 @@ if ('serviceWorker' in navigator) {
     if(a==='denapagar'||a==='denmanter'){ rpc('chat_resolver',{p_denuncia:+id,p_apagar:a==='denapagar'}).then(function(){ aviso(a==='denapagar'?'Mensagem apagada':'Denúncia encerrada'); return carregar(); },function(er){ aviso(er.message); }); return; }
     if(a==='gp'){ var on=b.checked; rpc('escola_config',{p_escola:m.escola.id,p_grupo_pais:on}).then(function(){ aviso(on?'Grupo dos pais liberado':'Grupo dos pais desligado'); return carregar(); },function(er){ b.checked=!on; aviso(er.message); }); return; }
     if(a==='entrar'){ entrar((box.querySelector('#escCod')||{}).value); return; }
-    if(a==='outro'){ var cd=prompt('Digite o código de convite:'); if(cd) entrar(cd); return; }
+    if(a==='outro'){ var cd=prompt('Digite o código do convite que a escola te enviou:'); if(cd) entrar(cd); return; }
     if(a==='modelo'){ b.disabled=true; b.textContent='Criando…'; var nm=''; try{ nm=(window.bdUsuario().user_metadata||{}).full_name||''; }catch(_){}
       rpc('escola_criar_modelo',{p_nome:nm||null}).then(function(){ aviso('Escola de exemplo criada'); return carregar(); },function(er){ b.disabled=false; b.textContent='Criar escola de exemplo'; aviso(er.message); }); return; }
     if(a==='avmais'){ avMais=!avMais; desenhar(); return; }
