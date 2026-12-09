@@ -1757,6 +1757,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['📄 Declarações','Matrícula, frequência e comparecimento: pedidos da família e livro de emissões.','k:xdecl'],
         ['🎓 Situação dos alunos','Ativos, transferidos, evadidos e concluintes, com histórico de mudanças.','k:xstat'],
         ['🎓 Matrículas e vagas','Quadro de vagas, pré-matrículas, lista de espera e rematrícula.','k:xmat'],
+        ['📇 Cadastro da família','Telefone, e-mail e endereço das famílias, com conferência das atualizações.','k:xcad'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6253,7 +6254,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v441', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v442', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11632,7 +11633,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12533,12 +12534,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13078,6 +13079,48 @@ if ('serviceWorker' in navigator) {
       rpc('mat_decidir',{p_id:+id,p_status:s,p_obs:ob}).then(function(){ aviso('Atualizado: '+(MT_SIT[s]||s)); mtLimpa(); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     return false; }
 
+  // ---------- 📇 Cadastro da família: atualização pelos pais, conferida pela secretaria (09/12/2026) ----------
+  // Servidor: servidor\cadastro_familia.sql. Sem CPF, documentos nem saúde: só contato.
+  var CD_CAMPOS=[['telefone','Telefone (WhatsApp)','tel'],['telefone2','Outro telefone','tel'],['email','E-mail','email'],['endereco','Endereço completo','text'],['emerg_nome','Contato de emergência (nome)','text'],['emerg_tel','Contato de emergência (telefone)','tel']];
+  function cdRot(k){ var x=CD_CAMPOS.filter(function(y){ return y[0]===k; })[0]; return x?x[1]:k; }
+  function cdVer(m,al){ var c=xCarrega('cad',m.escola.id+'|'+al,'cad_ver',{p_aluno:al}); return xOk(c)?c.d:null; }
+  function cdPainel(m){ var c=xCarrega('cad',m.escola.id+'|painel','cad_painel',{p_escola:m.escola.id}); return xOk(c)?c.d:null; }
+  function cdErro(m,k){ var cc=X.cad[m.escola.id+'|'+k]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL cadastro_familia.sql).':cc.erro):'Carregando…')+'</div>'; }
+  function cdLista(dd){ var k=Object.keys(dd||{}); return k.length?k.map(function(x){ return '<b>'+E(cdRot(x))+':</b> '+E(dd[x]); }).join('<br>'):'<span class="escdim">nada preenchido</span>'; }
+  function cdConta(m){ if(m.papel==='coordenacao'){ var d=cdPainel(m); if(!d) return 'carregando…'; var n=(d.pendentes||[]).length; return n?n+' para conferir':(d.sem_cadastro?d.sem_cadastro+' sem cadastro':'em dia'); }
+    var v=cdVer(m,dcAlvo(m)); return v?(v.pendente?'aguardando a escola':(v.atualizado_em?'atualizado':'preencha')):'carregando…'; }
+  function cdSecao(m){ var vazio=m.papel==='coordenacao'?'dados de contato das famílias':'telefone, e-mail e endereço';
+    return secao('xcad','📇 Cadastro da família',aberto.xcad?cdConta(m):vazio,aberto.xcad?cdHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function cdHTML(m){
+    if(m.papel!=='coordenacao'){ var al=dcAlvo(m); if(!al) return '<div class="escdim">Não encontrei o aluno desta conta.</div>'; var v=cdVer(m,al); if(!v) return cdErro(m,al);
+      var h='<div class="esccard"><b>Dados que a escola tem de '+E(primeiro(v.aluno))+'</b><div style="margin-top:4px">'+cdLista(v.atual)+'</div>'+(v.atualizado_em?'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Conferido em '+dmY(String(v.atualizado_em).slice(0,10))+'/'+String(v.atualizado_em).slice(0,4)+'.</p>':'')+'</div>';
+      if(v.pendente) h+='<div class="esccard escaviso"><b>⏳ Aguardando a escola conferir</b><div style="margin-top:4px">'+cdLista(v.pendente.dados)+'</div></div>';
+      if(v.recusado) h+='<div class="esccard escaviso"><b>A escola não pôde atualizar:</b> '+E(v.recusado.motivo||'')+'</div>';
+      return h+'<p style="margin:8px 0 0"><button type="button" class="escbtn" data-ea="cdedit" data-id="'+E(al)+'">✏️ '+(v.pendente?'Alterar o que enviei':'Atualizar os dados')+'</button></p><p class="escdim" style="font-size:.78rem;margin:6px 0 0">A escola confere antes de valer. Não peça nem envie CPF ou documentos por aqui.</p>'; }
+    var d=cdPainel(m); if(!d) return cdErro(m,'painel');
+    var h='<div class="esccard" style="display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem"><span><b style="font-size:1.3rem">'+(d.pendentes||[]).length+'</b><br>para conferir</span><span><b style="font-size:1.3rem;color:'+(d.sem_cadastro?'#c0392b':'inherit')+'">'+(d.sem_cadastro||0)+'</b><br>sem cadastro</span><span><b style="font-size:1.3rem">'+(d.antigos||0)+'</b><br>com mais de 1 ano</span><span><b style="font-size:1.3rem">'+(d.total||0)+'</b><br>alunos ativos</span></div>';
+    h+='<p style="margin:8px 0"><button type="button" class="escbtn2" data-ea="cdcoord">✏️ Digitar o cadastro de um aluno</button></p>';
+    h+='<h4 style="margin:8px 0 4px">⏳ Aguardando conferência</h4>';
+    h+=(d.pendentes||[]).length?tbHTML('Cadastros para conferir',['Aluno','Turma','Dados enviados','Hoje na escola','Enviado por',''],d.pendentes.map(function(x){
+      return {cls:'perto',c:[E(x.aluno),E(x.turma||''),cdLista(x.dados),cdLista(x.atual),E(x.por||'')+'<br><span class="escdim">'+hora(x.em)+'</span>','<button type="button" class="esclink" data-ea="cddec" data-id="'+x.id+'" data-s="1">Aprovar</button> <button type="button" class="esclink" data-ea="cddec" data-id="'+x.id+'" data-s="0">Recusar</button>']}; }),true)
+      :'<div class="escdim" style="padding:4px 2px">Nenhuma atualização aguardando.</div>';
+    return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">As famílias atualizam pelo app; nada vale antes de você conferir. O cadastro guarda só contato (sem CPF, documentos ou saúde).</p>'; }
+  function cdForm(m,al,v,coord){ var base=Object.assign({},v.atual||{},(v.pendente&&v.pendente.dados)||{}); if(coord) base=Object.assign({},v.atual||{});
+    var w=janela('📇 '+(coord?'Cadastro de ':'Atualizar os dados de ')+primeiro(v.aluno),CD_CAMPOS.map(function(c){ return campo(c[1],'<input type="'+c[2]+'" id="cd_'+c[0]+'" maxlength="'+(c[0]==='endereco'?250:120)+'" value="'+E(base[c[0]]||'')+'">'); }).join('')
+      +'<p class="escdim" style="font-size:.8rem">'+(coord?'Salva direto, sem conferência.':'A escola vai conferir antes de atualizar.')+' Não digite CPF, documentos nem dados de saúde.</p>','<button type="button" class="escbtn" data-ok>'+(coord?'Salvar':'Enviar para a escola')+'</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ var o={}; CD_CAMPOS.forEach(function(c){ o[c[0]]=w.querySelector('#cd_'+c[0]).value; });
+      return rpc(coord?'cad_salvar':'cad_enviar',{p_aluno:al,p_dados:o}).then(function(){ X.cad={}; },function(e){ throw new Error(novErro(e)); }); }); }
+  function cdClique(a,b,id,m){
+    if(a==='cdedit'){ var v=cdVer(m,id); if(v) cdForm(m,id,v,false); return true; }
+    if(a==='cdcoord'){ var tur=eqTurmas(m); if(!tur.length){ aviso('Cadastre uma turma primeiro.'); return true; }
+      var w=janela('📇 Digitar o cadastro',campo('Turma','<select id="cdTu">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tur[0].id)+'</select>')+campo('Aluno','<select id="cdAl"><option>Carregando…</option></select>'),'<button type="button" class="escbtn" data-ok>Continuar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      var al=function(){ alunosDaTurma(w.querySelector('#cdTu').value).then(function(l){ w.querySelector('#cdAl').innerHTML=opts(l.map(function(x){ return [x.id,x.nome]; }),''); },function(e){ aviso(novErro(e)); }); };
+      w.querySelector('#cdTu').addEventListener('change',al); al();
+      ligar(w,function(){ var aid=w.querySelector('#cdAl').value; return rpc('cad_ver',{p_aluno:aid}).then(function(v){ setTimeout(function(){ cdForm(m,aid,v,true); },300); },function(e){ throw new Error(novErro(e)); }); }); return true; }
+    if(a==='cddec'){ var ok=b.getAttribute('data-s')==='1', mo=null; if(!ok){ mo=prompt('Motivo da recusa (a família vai ver):',''); if(mo===null||!mo.trim()) return true; }
+      rpc('cad_decidir',{p_id:+id,p_aprovar:ok,p_motivo:mo}).then(function(){ aviso(ok?'✔ Cadastro atualizado':'Recusado'); X.cad={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false; }
+
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
     var c=xCarrega('queda',m.escola.id,'rendimento_quedas',{p_escola:m.escola.id}); if(!xOk(c)) return '';
@@ -13256,11 +13299,11 @@ if ('serviceWorker' in navigator) {
 
 
   // ---------- encaixe nas telas ----------
-  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+mtSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
+  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+mtSecao(m)+cdSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+dcSecao(m)+mtSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -14075,6 +14118,7 @@ if ('serviceWorker' in navigator) {
     h+=dcSecao(m);
     h+=stSecao(m);
     h+=mtSecao(m);
+    h+=cdSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14097,6 +14141,7 @@ if ('serviceWorker' in navigator) {
     if(dcClique(a,b,id,m)) return true;
     if(stClique(a,b,id,m)) return true;
     if(mtClique(a,b,id,m)) return true;
+    if(cdClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
