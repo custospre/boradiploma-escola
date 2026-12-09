@@ -6242,7 +6242,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v415', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v416', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -14797,7 +14797,7 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
 /* 09/12/2026: botão "← Voltar" no alto de TODAS as telas (igual ao das subtelas da Minha escola) */
 (function(){
   var back=document.getElementById('backBtn'); if(!back) return;
-  var css=document.createElement('style'); css.textContent='.vtIn{float:left;margin:6px 14px 0 0}.vtH{display:flow-root}.vtTop{margin:0 0 10px}.vtTop[hidden]{display:none}@media print{.vtTop{display:none!important}}'; document.head.appendChild(css);
+  var css=document.createElement('style'); css.textContent='.eschead .vtTop,.eschead .escfocobar{display:inline-block;vertical-align:middle;margin:4px 10px 4px 0}.eschead .escsub{display:inline-block;vertical-align:middle}.vtIn{float:left;margin:6px 14px 0 0}.vtH{display:flow-root}.vtTop{margin:0 0 10px}.vtTop[hidden]{display:none}@media print{.vtTop{display:none!important}}'; document.head.appendChild(css);
   var secs=[].slice.call(document.querySelectorAll('section[id^="view-"]')).filter(function(x){ return x.id!=='view-index'; });
   secs.forEach(function(sc){ var b=document.createElement('button'); b.type='button'; b.className='escbtn2 vtTop'; b.hidden=true; b.textContent='← Voltar'; b.title='Voltar (tecla Esc)';
     b.addEventListener('click',function(){ back.click(); }); sc._vt=b; sc.insertBefore(b,sc.firstChild); });
@@ -14809,7 +14809,7 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
       if(ok&&sc.id==='view-escola'){ var eb=document.getElementById('escBox'); if(eb&&[].some.call(eb.querySelectorAll('[data-ea="sair"],.escchead'),vis)) ok=false; }
       if(b.hidden===ok) b.hidden=!ok;
       var cab=sc.id==='view-escola'?document.querySelector('#escBox > .eschead .escsub'):null;
-      if(cab){ if(cab.previousSibling!==b) cab.parentNode.insertBefore(b,cab); }
+      if(cab){ b.classList.remove('vtIn'); if(cab.previousSibling!==b) cab.parentNode.insertBefore(b,cab); }
       else { var hd=sc.querySelector(':scope > h1,:scope > h2');
         if(hd){ b.classList.add('vtIn'); hd.classList.add('vtH'); if(hd.previousSibling!==b) sc.insertBefore(b,hd); }
         else if(b.parentNode!==sc||sc.firstChild!==b) sc.insertBefore(b,sc.firstChild); } }); }
