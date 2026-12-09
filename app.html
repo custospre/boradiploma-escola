@@ -6249,7 +6249,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v435', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v436', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8005,6 +8005,7 @@ if ('serviceWorker' in navigator) {
     var al=de('aluno'), rs=de('responsavel'), pr=de('professor'), co=de('coordenacao');
     var h='<div class="escnums"><div><b>'+tur.length+'</b>turmas</div><div><b>'+al.length+'</b>alunos</div><div><b>'+rs.length+'</b>responsáveis</div><div><b>'+pr.length+'</b>professores</div></div>';
     h+='<p class="escdim" style="margin:-4px 2px 10px;font-size:.85rem">💰 <b>Alunos para cobrança: '+al.filter(function(a){ return !a.bloqueado; }).length+'</b> (cadastrados e não bloqueados; vale o número do último dia útil do mês).</p>';
+    h+=rdHTML(m);
     h+=secao('xficha','👤 Ficha do aluno','notas, frequência, simulados…',fichaBuscaHTML(m));
     h+=avHub();
     h+=denunciasHTML();
@@ -10347,6 +10348,14 @@ if ('serviceWorker' in navigator) {
   // a coordenação liga a regra e informa o horário de cada turma; no horário de aula o app do aluno fica bloqueado,
   // a não ser que o professor libere o uso pedagógico (ou o aluno tenha exceção de saúde/acessibilidade)
   var usoEst=null, usoCfg={};
+  /* 09/12/2026: Resumo do dia da coordenação (aviso no celular às 8h): cada pessoa da coordenação liga/desliga */
+  var rdPref={};
+  function rdHTML(m){ var k=m&&m.escola&&m.escola.id; if(!k) return '';
+    if(rdPref[k]===undefined){ rdPref[k]=null; rpc('resumo_dia_get',{p_escola:k}).then(function(v){ rdPref[k]=!!v; desenhar(); },function(){ rdPref[k]='x'; }); }
+    if(rdPref[k]==='x') return '';
+    return '<label class="escchk" style="display:block;margin:0 2px 10px"><input type="checkbox" data-rdpref="'+k+'"'+(rdPref[k]?' checked':'')+(rdPref[k]===null?' disabled':'')+'> ☀️ Receber no celular o <b>resumo do dia</b>, às 8h (dias úteis)</label>'; }
+  document.addEventListener('change',function(e){ var c=e.target; if(!c||!c.getAttribute||!c.getAttribute('data-rdpref')) return; var k=c.getAttribute('data-rdpref'), lig=c.checked;
+    rpc('resumo_dia_set',{p_escola:k,p_ativo:lig}).then(function(){ rdPref[k]=lig; aviso(lig?'Você vai receber o resumo do dia às 8h':'Resumo do dia desligado'); },function(er){ c.checked=!lig; aviso(novErro(er)); }); });
   /* 09/12/2026: sinal de atenção especial ao lado do nome do aluno (só a coordenação marca; coordenação e professores veem; não guarda motivo) */
   var atnLista={}, atnCar={}, atnObs=null, atnTmr=null;
   function atnNorm(x){ return String(x||'').replace(/\s+/g,' ').trim().toLowerCase(); }
