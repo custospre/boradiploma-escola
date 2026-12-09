@@ -1728,6 +1728,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['💬 Avisos e recados','Avisos e conversa com a coordenação, recados dos alunos e a Linha direta com os pais.','k:recados'],
       ['📋 Quadro de Avisos e Prazos','Avisos, pendências, agenda e as suas tarefas num lugar só.','@quadroeq'],
       ['🗓 Minhas tarefas','O calendário do ano: o que fazer, até quando e o que está atrasado.','k:xtarefas'],
+      ['✨ Assistente de IA','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.','k:xiae'],
       ['🔄 Substituições','Aulas em que você substitui um colega: registra o conteúdo do dia só no dia marcado.','k:subst'],
       ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]]]},
     {p:'coordenacao', t:'🏫 Acesso Coordenação', g:[
@@ -1752,6 +1753,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🧮 Correção de provas (gabarito)','Provas corrigidas pela foto da folha.','k:gabs'],
         ['📋 Planos de ensino','Planejamentos dos professores, com visto.','k:planos'],
         ['🏆 Gincana Rumo ao Diploma','Gincana ao vivo na escola.','k:ginc'],
+        ['✨ Assistente de IA','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.','k:xiae'],
         ['🏆 Ranking','Classificação pelos critérios da escola e destaques.','k:quadro']]],
       ['📈 Acompanhamento',[
         ['📄 Declarações','Matrícula, frequência e comparecimento: pedidos da família e livro de emissões.','k:xdecl'],
@@ -6257,7 +6259,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v446', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v447', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8203,7 +8205,7 @@ if ('serviceWorker' in navigator) {
   },true);
   // ---------- páginas abertas pelo quadro (07/12/2026) ----------
   var profPag='', profPagT='*', profY=0, profDe='';
-  var PROFPAG={tur:'📚 Minhas turmas',tar:'🗓 Minhas tarefas',autz:'✍️ Autorizações',ctrl:'🧾 Controladoria: o que eu lancei',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'📢 Avisos e recados',sim:'📊 Simulados das suas turmas'};
+  var PROFPAG={iae:'✨ Assistente de IA',tur:'📚 Minhas turmas',tar:'🗓 Minhas tarefas',autz:'✍️ Autorizações',ctrl:'🧾 Controladoria: o que eu lancei',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'📢 Avisos e recados',sim:'📊 Simulados das suas turmas'};
   function profPagHTML(m){
     var p=profPag, c='', id=m.escola.id;
     var novo=function(ea,txt){ return '<button type="button" class="escbtn escadd" data-ea="'+ea+'" data-t="'+profPagT+'">'+txt+'</button>'; };
@@ -8212,6 +8214,7 @@ if ('serviceWorker' in navigator) {
     var vazio=function(t){ return '<div class="escdim" style="padding:6px 2px">'+t+'</div>'; };
     var lista=function(h,k,t){ return h||vazio(xOk(X[k][id])?t:(X[k][id]&&X[k][id].erro?'⚠️ '+E(X[k][id].erro):'Carregando…')); };
     if(p==='tur') c=turmasProfHTML(m);
+    else if(p==='iae') c=iaeHTML(m);
     else if(p==='autz') c=novo('autnova','＋ Nova autorização')+lista(autzHTML(m),'autz','Nenhuma autorização enviada ainda.');
     else if(p==='avp') c=avpProfHTML(m)+avpPqSan(pqProfHTML(m));
     else if(p==='tar') c=tpProfHTML(m);
@@ -8230,7 +8233,7 @@ if ('serviceWorker' in navigator) {
     return '<div class="escchead"><button type="button" class="escbtn2" data-ea="sair" data-prof="1">← Voltar</button><div class="escctit"><b>'+PROFPAG[p]+'</b></div></div>'+c;
   }
   // o índice (menu) aponta para as antigas faixas: abre a página certa
-  function profAlvo(a){ var M={'p:📚 Minhas':'tur','p:📚 1':'tur','p:📚 2':'tur','p:📚 3':'tur','k:subst':'tur','k:recados':'rec','k:avisos':'rec','p:📢 Avisos':'rec','k:planos':'planos','k:relat2':'ind','k:tarefas':'mat','k:reds':'mat','p:📊':'sim','k:ginc':'ginc','k:quadro':'quadro','k:xrecon':'quadro','k:xocorr':'ocorr','k:xautz':'autz','k:dest':'dest','k:aulason':'aulas','k:xavprof':'avp','k:xtarefas':'tar','k:xctrl':'ctrl'};
+  function profAlvo(a){ var M={'p:📚 Minhas':'tur','p:📚 1':'tur','p:📚 2':'tur','p:📚 3':'tur','k:subst':'tur','k:xiae':'iae','k:recados':'rec','k:avisos':'rec','p:📢 Avisos':'rec','k:planos':'planos','k:relat2':'ind','k:tarefas':'mat','k:reds':'mat','p:📊':'sim','k:ginc':'ginc','k:quadro':'quadro','k:xrecon':'quadro','k:xocorr':'ocorr','k:xautz':'autz','k:dest':'dest','k:aulason':'aulas','k:xavprof':'avp','k:xtarefas':'tar','k:xctrl':'ctrl'};
     var r=''; String(a||'').split('|').some(function(x){ r=M[x]||''; return !!r; }); return r; }
   function telaProf(m){
     if(foco&&(!pendSel||pendSel===m.membro_id)){ var pa=profAlvo(foco); if(pa){ if(pa==='tar') tpFechaTudo(); if(foco.indexOf('k:subst')>=0) aberto.subst=true; profDe=''; profPag=pa; profPagT='*'; foco=null; pendAlvo=null; } }
@@ -11671,7 +11674,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont|iae)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12572,12 +12575,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13331,6 +13334,68 @@ if ('serviceWorker' in navigator) {
     if(a==='ctmodex'){ if(!confirm('Excluir este modelo? Os contratos já enviados continuam valendo.')) return true; rpc('ct_modelo_excluir',{p_id:+id}).then(function(){ aviso('Modelo excluído'); X.ct={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     if(a==='ctcanc'){ var mo=prompt('Motivo do cancelamento (opcional):',''); if(mo===null) return true; rpc('ct_cancelar',{p_id:+id,p_motivo:mo}).then(function(){ aviso('Contrato cancelado'); X.ct={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     return false; }
+
+  // ---------- ✨ Assistente de IA da equipe (09/12/2026): comunicado, plano de aula, prova, parecer e adaptação de atividade ----------
+  // Servidor: Edge Function ia-equipe (_montagem\ia-equipe.ts) + servidor\ia_equipe.sql (limite de 30 pedidos por pessoa por dia). O texto é rascunho: quem usa revisa.
+  // O nome do aluno NUNCA vai para a IA: o parecer usa o marcador {aluno}, trocado aqui no aparelho.
+  function iaeResumo(m){ var c=xCarrega('iae',m.escola.id,'ia_equipe_resumo',{p_escola:m.escola.id}); return xOk(c)?c.d:null; }
+  function iaeSecao(m){ return secao('xiae','✨ Assistente de IA',aberto.xiae?iaeConta(m):'comunicados, planos de aula, provas, pareceres e adaptações',aberto.xiae?iaeHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function iaeConta(m){ var r=iaeResumo(m); return r?(r.hoje+' de '+r.limite+' pedidos hoje'):'carregando…'; }
+  var IAE_TIPOS=[['comunicado','📣 Comunicado','Recado para famílias, alunos ou equipe.'],['plano','📋 Plano de aula','Objetivos, etapas com tempo, recursos e avaliação.'],['prova','📝 Prova ou lista','Questões com gabarito.'],['parecer','🧾 Parecer descritivo','A partir das suas observações sobre o aluno.'],['adaptar','🧩 Adaptar atividade','Mais apoio de leitura, foco e organização.']];
+  function iaeHTML(m){ var r=iaeResumo(m), erro=X.iae[m.escola.id]&&X.iae[m.escola.id].erro;
+    var h='<p class="escdim" style="margin:0 0 8px">A IA escreve um <b>rascunho</b>; você revisa antes de usar. Não digite CPF, laudos nem dados que identifiquem o aluno: o nome do aluno nunca é enviado à IA.</p>';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">'+IAE_TIPOS.map(function(t){ return '<button type="button" class="esccard" style="text-align:left;cursor:pointer" data-ea="iae" data-id="'+t[0]+'"><b>'+t[1]+'</b><br><span class="escdim" style="font-size:.85rem">'+t[2]+'</span></button>'; }).join('')+'</div>';
+    if(r) h+='<p class="escdim" style="font-size:.8rem;margin:8px 0 0">Hoje você fez '+r.hoje+' de '+r.limite+' pedidos.'+(m.papel==='coordenacao'?' Neste mês a equipe fez '+(r.mes_escola||0)+' pedidos'+((r.por_tipo||[]).length?' ('+r.por_tipo.map(function(x){ var t=IAE_TIPOS.filter(function(y){ return y[0]===x.tipo; })[0]; return (t?t[1].replace(/^\S+\s/,''):x.tipo)+': '+x.n; }).join(', ')+')':'')+'.':'')+'</p>';
+    else if(erro) h+='<p class="escdim" style="font-size:.8rem;margin:8px 0 0">'+E(/Could not find|schema cache|ativada/.test(erro)?'Falta rodar o SQL ia_equipe.sql no servidor.':erro)+'</p>';
+    return h; }
+  function iaeCopia(t){ try{ navigator.clipboard.writeText(t).then(function(){ aviso('✔ Copiado'); },function(){ iaeCopia2(t); }); }catch(_){ iaeCopia2(t); } }
+  function iaeCopia2(t){ var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); aviso('✔ Copiado'); }catch(_){ aviso('Selecione o texto e copie.'); } a.remove(); }
+  function iaeRodar(m,tipo,corpo,depois,rotulo){ corpo.tipo=tipo; corpo.escola=m.escola.id; aviso('✨ Escrevendo… pode levar até 30 segundos');
+    invocar('ia-equipe',corpo).then(function(r){ X.iae={}; var txt=depois?depois(r.texto):r.texto;
+      var w=janela('✨ '+E(r.titulo||rotulo),'<p class="escdim" style="margin:0 0 6px">Rascunho da IA: <b>leia e ajuste</b> antes de usar. Você pode editar aqui mesmo.</p><textarea id="iaeT" rows="16" style="width:100%">'+E(txt)+'</textarea>'+(r.restantes!=null?'<p class="escdim" style="font-size:.78rem;margin:4px 0 0">Ainda restam '+r.restantes+' pedidos hoje.</p>':''),
+        '<button type="button" class="escbtn" data-ok>📋 Copiar</button><button type="button" class="escbtn2" data-novo>↻ Mudar o pedido</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+      w.querySelector('.escmbox').classList.add('escmlarga');
+      w.querySelector('[data-ok]').addEventListener('click',function(){ iaeCopia(w.querySelector('#iaeT').value); });
+      w.querySelector('[data-novo]').addEventListener('click',function(){ iaeForm(m,tipo); });
+      w.querySelector('[data-x]').addEventListener('click',fechar); },function(e){ aviso(e.message); }); }
+  function iaeForm(m,tipo){ var tur=eqTurmas(m), t0=tur[0]?tur[0].nome:'', mat=m.materia||'';
+    function V(w,id){ return w.querySelector('#'+id).value; }
+    function janelaForm(tit,corpo,rot,fn){ var w=janela('✨ '+tit,corpo,'<button type="button" class="escbtn" data-ok>✨ '+rot+'</button><button type="button" class="escbtn2" data-x>Cancelar</button>'); w.querySelector('.escmbox').classList.add('escmlarga');
+      w.querySelector('[data-x]').addEventListener('click',fechar);
+      w.querySelector('[data-ok]').addEventListener('click',function(){ var c=fn(w); if(c) iaeRodar(m,tipo,c.corpo,c.depois,tit); }); return w; }
+    var sel=function(id,lista,v){ return '<select id="'+id+'">'+lista.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'; };
+    if(tipo==='comunicado') return janelaForm('Comunicado',
+      campo('Para quem','<select id="iaP"><option>famílias</option><option>alunos</option><option>professores e equipe</option></select>')+campo('Tom','<select id="iaTom"><option>acolhedor</option><option>formal</option><option>objetivo e direto</option></select>')
+      +campo('O que precisa constar <small>(assunto, data, horário, local, o que fazer…)</small>','<textarea id="iaA" rows="5" placeholder="Ex.: reunião de pais do 6º ano, sábado dia 14, 9h, no auditório; confirmar presença até sexta."></textarea>'),'Escrever comunicado',
+      function(w){ if(!V(w,'iaA').trim()){ aviso('Escreva o que precisa constar.'); return null; } return {corpo:{publico:V(w,'iaP'),tom:V(w,'iaTom'),assunto:V(w,'iaA')}}; });
+    if(tipo==='plano') return janelaForm('Plano de aula',
+      '<div class="escnotf">'+campo('Matéria','<input id="iaM" maxlength="80" value="'+E(mat)+'">')+campo('Turma ou série','<input id="iaS" maxlength="80" value="'+E(t0)+'">')+'</div>'
+      +campo('Tema da aula','<input id="iaT1" maxlength="300" placeholder="Ex.: frações equivalentes">')
+      +'<div class="escnotf">'+campo('Nº de aulas','<input id="iaN" type="number" min="1" max="20" value="1">')+campo('Minutos por aula','<input id="iaMin" type="number" min="20" max="120" value="50">')+'</div>'
+      +campo('Habilidades da BNCC <small>(opcional: cole os códigos do seu plano de ensino, ex.: EF06MA09)</small>','<input id="iaH" maxlength="300">')
+      +campo('Observações <small>(opcional: turma, recursos que a escola tem…)</small>','<textarea id="iaX" rows="2"></textarea>'),'Montar plano',
+      function(w){ if(!V(w,'iaM').trim()||!V(w,'iaT1').trim()){ aviso('Informe a matéria e o tema.'); return null; } return {corpo:{materia:V(w,'iaM'),serie:V(w,'iaS'),tema:V(w,'iaT1'),aulas:+V(w,'iaN'),minutos:+V(w,'iaMin'),habilidades:V(w,'iaH'),extra:V(w,'iaX')}}; });
+    if(tipo==='prova') return janelaForm('Prova ou lista de exercícios',
+      '<div class="escnotf">'+campo('Matéria','<input id="iaM" maxlength="80" value="'+E(mat)+'">')+campo('Turma ou série','<input id="iaS" maxlength="80" value="'+E(t0)+'">')+'</div>'
+      +campo('Conteúdo que vai cair','<textarea id="iaT1" rows="3" placeholder="Ex.: frações: comparação, soma e subtração com denominadores iguais e diferentes"></textarea>')
+      +'<div class="escnotf">'+campo('Nº de questões','<input id="iaN" type="number" min="3" max="20" value="8">')+campo('Formato',sel('iaF',[['multipla','Múltipla escolha'],['discursiva','Discursivas'],['mista','Mista']],'multipla'))+campo('Dificuldade',sel('iaD',[['facil','Fácil'],['medio','Média'],['dificil','Difícil']],'medio'))+'</div>','Montar prova',
+      function(w){ if(!V(w,'iaM').trim()||!V(w,'iaT1').trim()){ aviso('Informe a matéria e o conteúdo.'); return null; } return {corpo:{materia:V(w,'iaM'),serie:V(w,'iaS'),tema:V(w,'iaT1'),quantidade:+V(w,'iaN'),formato:V(w,'iaF'),nivel:V(w,'iaD')}}; });
+    if(tipo==='parecer') return janelaForm('Parecer descritivo',
+      campo('Primeiro nome do aluno <small>(fica só neste aparelho: não é enviado à IA)</small>','<input id="iaNome" maxlength="60" autocomplete="off">')
+      +'<div class="escnotf">'+campo('Turma ou série','<input id="iaS" maxlength="80" value="'+E(t0)+'">')+campo('Período','<select id="iaPer"><option value="">—</option><option>1º bimestre</option><option>2º bimestre</option><option>3º bimestre</option><option>4º bimestre</option><option>1º trimestre</option><option>2º trimestre</option><option>3º trimestre</option><option>semestre</option><option>ano letivo</option></select>')+campo('Tratamento','<select id="iaTr"><option value="neutro">neutro</option><option value="ele">ele</option><option value="ela">ela</option></select>')+'</div>'
+      +campo('Suas observações <small>(o que faz bem, o que precisa melhorar, como se relaciona…)</small>','<textarea id="iaO" rows="6" placeholder="Ex.: participa bem das aulas de leitura; tem dificuldade em manter o foco nas tarefas longas; ajuda os colegas."></textarea>')
+      +'<p class="escdim" style="font-size:.8rem;margin:0">Não digite sobrenome, CPF nem laudos. A IA não diagnostica; só organiza o que você observou.</p>','Escrever parecer',
+      function(w){ var nome=V(w,'iaNome').trim(); if(V(w,'iaO').trim().length<15){ aviso('Escreva algumas observações sobre o aluno.'); return null; }
+        return {corpo:{serie:V(w,'iaS'),periodo:V(w,'iaPer'),tratamento:V(w,'iaTr'),observacoes:V(w,'iaO')},depois:function(t){ return nome?t.split('{aluno}').join(nome):t; }}; });
+    if(tipo==='adaptar') return janelaForm('Adaptar atividade',
+      campo('Turma ou série','<input id="iaS" maxlength="80" value="'+E(t0)+'">')
+      +campo('Cole aqui a atividade ou prova','<textarea id="iaAt" rows="8" placeholder="Cole o texto das questões."></textarea>')
+      +'<div class="escf"><span>Que apoio você quer dar?</span>'+['Instruções passo a passo','Frases mais curtas e vocabulário simples','Dividir questões longas em partes menores','Mais espaço e menos itens por página','Destacar as palavras-chave do enunciado','Exemplo resolvido antes das questões'].map(function(a){ return '<label style="display:block;margin:3px 0"><input type="checkbox" class="iaAp" value="'+E(a)+'"> '+E(a)+'</label>'; }).join('')+'</div>'
+      +'<p class="escdim" style="font-size:.8rem;margin:0">A IA muda só a forma de apresentar, sem diagnosticar ninguém. Se o aluno tem plano individual (PEI/AEE), siga o plano e mostre o resultado ao profissional de apoio.</p>','Adaptar',
+      function(w){ var ap=[].slice.call(w.querySelectorAll('.iaAp')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+        if(V(w,'iaAt').trim().length<20){ aviso('Cole o texto da atividade.'); return null; } if(!ap.length){ aviso('Marque pelo menos um apoio.'); return null; } return {corpo:{serie:V(w,'iaS'),atividade:V(w,'iaAt'),apoios:ap}}; });
+  }
+  function iaeClique(a,b,id,m){ if(a==='iae'){ iaeForm(m,id); return true; } return false; }
 
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
@@ -14333,6 +14398,7 @@ if ('serviceWorker' in navigator) {
     h+=csSecao(m);
     h+=gsSecao(m);
     h+=ctSecao(m);
+    h+=iaeSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14359,6 +14425,7 @@ if ('serviceWorker' in navigator) {
     if(csClique(a,b,id,m)) return true;
     if(gsClique(a,b,id,m)) return true;
     if(ctClique(a,b,id,m)) return true;
+    if(iaeClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
