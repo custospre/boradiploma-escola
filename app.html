@@ -1777,7 +1777,10 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     return ACESSOS.map(function(a,ai){
       var QUEM={aluno:'Aluno',responsavel:'Pais',professor:'Professor',coordenacao:'Coordenação'}[a.p]||'';
       // 07/12/2026 (09/12: os cinco quadros): cada quadro abre direto pelo índice, só com o quadro escolhido
-      if(a.p==='coordenacao'){ var cq=[]; a.g.forEach(function(g,gi){ cq.push({label:g[0]+' · '+QUEM, act:'acesso:'+ai+':q:'+gi, vz:'', extra:'<small class="tdesc">Abre o quadro com os botões de '+esc(g[0].replace(/^\S+\s/,''))+'.</small>'}); });
+      if(a.p==='coordenacao'){ var cq=[], filhosPed=[], iPed=-1; a.g.forEach(function(g,gi){ var no={label:g[0]+' · '+QUEM, act:'acesso:'+ai+':q:'+gi, vz:'', extra:'<small class="tdesc">Abre o quadro com os botões de '+esc(g[0].replace(/^\S+\s/,''))+'.</small>'}, nm=g[0].replace(/^\S+\s/,'');
+          /* 09/12/2026: pedido do dono: Acompanhamento e Comunicação abrem dentro do Pedagógico */
+          if(nm==='Acompanhamento'||nm==='Comunicação') filhosPed.push(no); else { if(nm==='Pedagógico') iPed=cq.length; cq.push(no); } });
+        if(iPed>=0){ var pq=cq[iPed]; pq.label='📚 Quadro Pedagógico · '+QUEM; cq[iPed]={label:'📚 Pedagógico · '+QUEM, children:alfaNos(filhosPed.concat([pq])), vz:''}; } else filhosPed.forEach(function(n){ cq.push(n); });
         cq.push({label:'📢 Avisos e recados · '+QUEM, act:'acesso:'+ai+':av:0', vz:'', extra:'<small class="tdesc">Avisos, recados, prazos e avisos no celular num lugar só.</small>'});
         cq.push({label:'🏫 Todos os quadros · '+QUEM, act:'acesso:'+ai+':*:0', vz:'', extra:'<small class="tdesc">Abre os cinco quadros: Acompanhamento, Comunicação, Configurações, Pedagógico e Pessoas e acessos.</small>'});
         return {label:a.t+(meu[a.p]?'':' 👁'), children:alfaNos(cq), vz:''}; }
@@ -6242,7 +6245,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v421', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v422', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
