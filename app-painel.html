@@ -576,7 +576,9 @@
   var vt=document.getElementById('voltar'); if(vt) vt.addEventListener('click',function(){ location.href='app.html'; });
   var vt2=document.getElementById('voltarTopo'); if(vt2) vt2.addEventListener('click',function(){ location.href='app.html'; });
   /* 09/12/2026: Esc volta ao app (se houver janela aberta, o Esc só fecha a janela) */
-  document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||e.defaultPrevented) return; var t=e.target&&e.target.tagName; if(/^(INPUT|TEXTAREA|SELECT)$/.test(t)) return; var md=document.getElementById('modal'); if(md&&!md.hidden) return; location.href='app.html'; },true);
+  document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||e.defaultPrevented) return; var t=e.target&&e.target.tagName; if(/^(INPUT|TEXTAREA|SELECT)$/.test(t)) return; var md=document.getElementById('modal'); if(md&&!md.hidden) return;
+    var ab=[].filter.call(document.querySelectorAll('.card>h2.acc'),function(h){ var c=h.parentNode; return !c.classList.contains('fechado')&&c.getClientRects().length; }); if(ab.length){ ab[ab.length-1].click(); return; }   /* o Esc fecha a sanfona aberta antes de voltar */
+    location.href='app.html'; },true);
   var K='bd_painel_fechados'; function lerF(){ try{ return JSON.parse(localStorage.getItem(K)||'{}')||{}; }catch(_){ return {}; } }
   function chave(h){ return (h.textContent||'').replace(/[^\wÀ-ú ]+/g,'').trim().slice(0,40); }
   function aplica(){ var f=lerF();
