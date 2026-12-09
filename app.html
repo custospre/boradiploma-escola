@@ -1754,6 +1754,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🏆 Gincana Rumo ao Diploma','Gincana ao vivo na escola.','k:ginc'],
         ['🏆 Ranking','Classificação pelos critérios da escola e destaques.','k:quadro']]],
       ['📈 Acompanhamento',[
+        ['📄 Declarações','Matrícula, frequência e comparecimento: pedidos da família e livro de emissões.','k:xdecl'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6250,7 +6251,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v438', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v439', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7821,7 +7822,7 @@ if ('serviceWorker' in navigator) {
   // quem grava passa na frente e avisa que a tela precisa recarregar na próxima abertura
   var cargaEm=0, cargaDe='', rpcVoo=0, rpcFila=[];
   function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso|salvar_lembretes|ia_regras_ler)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
-  var RPCFOCO={quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/};
+  var RPCFOCO={quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
   function rpcPrimeiro(fn){ var r=RPCFOCO[String(foco||'').slice(2)]; return !!(r&&r.test(fn)); }
   function rpcProx(){ while(rpcVoo<6&&rpcFila.length){ rpcVoo++; rpcFila.shift()(); } }
   function rpc(fn,args){
@@ -11629,7 +11630,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12530,12 +12531,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -12914,6 +12915,84 @@ if ('serviceWorker' in navigator) {
     return false;
   }
 
+  // ---------- 📄 Declarações: matrícula, frequência e comparecimento (09/12/2026) ----------
+  // Servidor: servidor\declaracoes.sql. Família pede; a coordenação confere e emite; vale com assinatura e carimbo da escola.
+  var DC_TIPOS=[['comparecimento','Comparecimento'],['frequencia','Frequência'],['matricula','Matrícula']];
+  function dcNome(t){ var x=DC_TIPOS.filter(function(y){ return y[0]===t; })[0]; return x?x[1]:t; }
+  function dcLista(m){ var c=xCarrega('decl',m.escola.id,'declaracao_lista',{p_escola:m.escola.id}); return xOk(c)?(c.d||[]):null; }
+  function dcAlvo(m){ return m.papel==='aluno'?m.membro_id:((minhaTurma(m)||{}).aluno_id||''); }
+  function dcConta(m){ var l=dcLista(m); if(!l) return 'carregando…'; var p=l.filter(function(x){ return x.status==='pedido'; }).length;
+    return m.papel==='coordenacao'?(p?p+' pedido'+(p===1?'':'s')+' aguardando':'nenhum pedido'):(l.length?l.length+' no total':'peça aqui'); }
+  function dcSecao(m){ return secao('xdecl','📄 Declarações',aberto.xdecl?dcConta(m):'matrícula, frequência e comparecimento',aberto.xdecl?dcHTML(m):'<div class="escdim">Abra para ver ou pedir declarações.</div>'); }
+  function dcHTML(m){ var l=dcLista(m); if(!l){ var cc=X.decl[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/ativada no servidor|ainda não foi ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL declaracoes.sql).':cc.erro):'Carregando…')+'</div>'; }
+    var coord=m.papel==='coordenacao', h='';
+    function pdfBt(x){ return x.status==='emitida'?'<button type="button" class="esclink" data-ea="dcpdf" data-id="'+x.id+'">📄 Abrir PDF</button>':''; }
+    if(coord){
+      h+='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="dcnova">➕ Emitir declaração</button></p>';
+      var pe=l.filter(function(x){ return x.status==='pedido'; });
+      h+='<h4 style="margin:8px 0 4px">⏳ Pedidos aguardando</h4>';
+      h+=pe.length?tbHTML('Pedidos de declaração',['Aluno','Turma','Declaração','Pedido por','Quando',''],pe.map(function(x){
+        return {cls:'perto',c:[E(x.aluno),E(x.turma||''),E(dcNome(x.tipo))+(x.pedido_obs?'<br><span class="escdim">'+E(x.pedido_obs)+'</span>':''),E(x.pedido_por||''),hora(x.pedido_em),
+          '<button type="button" class="esclink" data-ea="dcemitir" data-id="'+x.id+'">Emitir</button> <button type="button" class="esclink" data-ea="dcrecusar" data-id="'+x.id+'">Recusar</button>']}; }),true)
+        :'<div class="escdim" style="padding:4px 2px">Nenhum pedido aguardando.</div>';
+      var em=l.filter(function(x){ return x.status!=='pedido'; });
+      h+='<h4 style="margin:12px 0 4px">📚 Livro de emissões</h4>';
+      h+=em.length?tbHTML('Declarações emitidas',['Nº','Aluno','Turma','Declaração','Situação','Data',''],em.map(function(x){
+        return [x.status==='emitida'?x.numero+'/'+x.ano:'–',E(x.aluno),E(x.turma||''),E(dcNome(x.tipo)),x.status==='emitida'?'Emitida':'Recusada'+(x.recusa_motivo?' <span class="escdim">· '+E(x.recusa_motivo)+'</span>':''),hora(x.emitida_em),pdfBt(x)]; }))
+        :'<div class="escdim" style="padding:4px 2px">Nenhuma declaração emitida ainda.</div>';
+    } else {
+      h+='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="dcpedir">➕ Pedir declaração</button></p>';
+      h+=l.length?l.map(function(x){ return '<div class="rkl"><span style="flex:1"><b>'+E(dcNome(x.tipo))+'</b> <span class="escdim">· '+E(x.aluno)+'</span><br><small>'
+        +(x.status==='pedido'?'⏳ Aguardando a escola · pedido em '+hora(x.pedido_em):(x.status==='emitida'?'✅ Emitida em '+hora(x.emitida_em)+' · nº '+x.numero+'/'+x.ano:'✖ A escola não pôde emitir: '+E(x.recusa_motivo||'')))+'</small></span>'+pdfBt(x)+'</div>'; }).join('')
+        :'<div class="escdim">Você ainda não pediu nenhuma declaração.</div>';
+      h+='<p class="escdim" style="font-size:.78rem;margin:8px 0 0">A escola confere o pedido e emite. Você recebe um aviso no celular quando ficar pronta.</p>';
+    }
+    return h; }
+  function dcPedir(m){ var alvo=dcAlvo(m); if(!alvo){ aviso('Não encontrei o aluno desta conta.'); return; }
+    var w=janela('📄 Pedir declaração',campo('Declaração','<select id="dcT">'+opts(DC_TIPOS,'matricula')+'</select>')+campo('Observação (opcional)','<input type="text" id="dcO" maxlength="300" placeholder="ex.: para apresentar no trabalho">')
+      +'<p class="escdim" style="font-size:.8rem">Comparecimento: diga a data e o horário na observação. A escola confere e emite.</p>','<button type="button" class="escbtn" data-ok>Pedir</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ return rpc('declaracao_pedir',{p_aluno:alvo,p_tipo:w.querySelector('#dcT').value,p_obs:w.querySelector('#dcO').value||null}).then(function(){ X.decl={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  // emitir: sem pedido (escolhe turma e aluno) ou respondendo a um pedido (aluno e tipo já definidos)
+  function dcEmitir(m,ped){ var tur=eqTurmas(m); if(!ped&&!tur.length){ aviso('Cadastre uma turma primeiro.'); return; }
+    var campos=campo('Data','<input type="date" id="dcD">')+campo('Quem compareceu','<input type="text" id="dcQ" maxlength="120">')+campo('Início','<input type="time" id="dcI">')+campo('Fim','<input type="time" id="dcF">')+campo('Motivo (opcional)','<input type="text" id="dcM" maxlength="200">');
+    var topo=ped?'<p style="margin:0 0 6px"><b>'+E(ped.aluno)+'</b> · '+E(dcNome(ped.tipo))+'</p>':campo('Turma','<select id="dcTu">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tur[0].id)+'</select>')+campo('Aluno','<select id="dcA"><option>Carregando…</option></select>')+campo('Declaração','<select id="dcT">'+opts(DC_TIPOS,'matricula')+'</select>');
+    var w=janela(ped?'📄 Emitir declaração':'📄 Emitir declaração',topo+'<div id="dcC" style="display:none">'+campos+'</div><p class="escdim" style="font-size:.8rem">Matrícula e frequência são calculadas pelo app com os dados da escola. A declaração recebe número e código; imprima, assine e carimbe.</p>','<button type="button" class="escbtn" data-ok>Emitir</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    function tipo(){ return ped?ped.tipo:w.querySelector('#dcT').value; }
+    function mostra(){ w.querySelector('#dcC').style.display=tipo()==='comparecimento'?'block':'none'; }
+    if(!ped){ var al=function(){ alunosDaTurma(w.querySelector('#dcTu').value).then(function(l){ w.querySelector('#dcA').innerHTML=opts(l.map(function(a){ return [a.id,a.nome]; }),''); },function(e){ aviso(novErro(e)); }); };
+      w.querySelector('#dcTu').addEventListener('change',al); w.querySelector('#dcT').addEventListener('change',mostra); al(); }
+    mostra();
+    ligar(w,function(){ var t=tipo(), d=null;
+      if(t==='comparecimento') d={data:w.querySelector('#dcD').value,quem:w.querySelector('#dcQ').value,inicio:w.querySelector('#dcI').value,fim:w.querySelector('#dcF').value,motivo:w.querySelector('#dcM').value};
+      return rpc('declaracao_emitir',{p_aluno:ped?ped.aluno_id:w.querySelector('#dcA').value,p_tipo:t,p_dados:d||{},p_pedido:ped?+ped.id:null}).then(function(id){ X.decl={}; setTimeout(function(){ dcPdf(id); },700); },function(e){ throw new Error(novErro(e)); }); });
+  }
+  function dcPdf(id){ rpc('declaracao_dados',{p_id:+id}).then(function(d){ dcMontaPdf(d); },function(e){ aviso(novErro(e)); }); }
+  function dcMontaPdf(d){ var cab=(window.bdCabecalho&&window.bdCabecalho())||{}, x=d.dados||{};
+    function t(s){ return E(s==null?'':s); }
+    var al='<b>'+t(d.aluno)+'</b>', tu=d.turma?', na turma <b>'+t(d.turma)+'</b>'+(d.turno?' ('+t(d.turno)+')':''):'', tx;
+    if(d.tipo==='matricula') tx='Declaramos, para os devidos fins, que '+al+' está regularmente matriculado(a) nesta instituição de ensino'+tu+', no ano letivo de <b>'+t(x.ano_letivo)+'</b>.';
+    else if(d.tipo==='frequencia') tx='Declaramos, para os devidos fins, que '+al+' é aluno(a) desta instituição de ensino'+tu+', e que, no período de <b>'+ifD(x.de)+'</b> a <b>'+ifD(x.ate)+'</b>, apresentou frequência de <b>'+String(x.pct).replace('.',',')+'%</b> ('+x.faltas+' falta'+(x.faltas===1?'':'s')+' em '+x.aulas+' aulas registradas).';
+    else tx='Declaramos, para os devidos fins, que <b>'+t(x.quem)+'</b> compareceu a esta instituição de ensino em <b>'+ifD(x.data)+'</b>'+(x.inicio?', das <b>'+t(x.inicio)+'</b>'+(x.fim?' às <b>'+t(x.fim)+'</b>':''):'')+', referente ao(à) aluno(a) '+al+(d.turma?' ('+t(d.turma)+')':'')+(x.motivo?', para '+t(x.motivo):'')+'.';
+    var h='<div style="display:flex;align-items:center;gap:12px;border-bottom:3px solid #1f4e8c;padding:0 0 8px;margin:0 0 18px">'+(cab.logo?'<img src="'+t(cab.logo)+'" alt="" style="max-height:56px;width:auto">':'')
+      +'<div style="flex:1"><div style="font-size:16px;font-weight:700;color:#1f4e8c">'+t(d.escola||cab.escola||'')+'</div></div><div style="font-size:11px;color:#555;text-align:right">Declaração nº <b>'+d.numero+'/'+d.ano+'</b></div></div>'
+      +'<h2 style="text-align:center;margin:0 0 22px;font-size:20px;letter-spacing:1px">DECLARAÇÃO DE '+t(dcNome(d.tipo)).toUpperCase()+'</h2>'
+      +'<p style="font-size:15px;line-height:1.7;text-align:justify;margin:0 0 30px">'+tx+'</p>'
+      +'<p style="font-size:14px;margin:0 0 50px">Emitida em '+ifD(d.emitida_em)+'.</p>'
+      +'<p style="text-align:center;font-size:13px;margin:0">______________________________________________<br>'+t(d.emitida_nome||'Direção/Coordenação')+'<br>Direção / Coordenação</p>'
+      +'<p style="font-size:10px;color:#777;margin:40px 0 0">Código de conferência: <b>'+t(d.codigo)+'</b>. Documento gerado pelo BoraDiploma Escola a partir dos registros da escola; tem validade com assinatura e carimbo da instituição.</p>';
+    aviso('Montando o PDF…');
+    window.bdHtmlPdf(h,false).then(function(pdf){ window.bdLerPdf(pdf,'Declaracao '+dcNome(d.tipo)+' '+d.aluno+'.pdf'); },function(){ aviso('Não consegui montar o PDF. Confira a internet e tente de novo.'); });
+  }
+  function dcClique(a,b,id,m){
+    if(a==='dcnova'){ dcEmitir(m,null); return true; }
+    if(a==='dcpedir'){ dcPedir(m); return true; }
+    if(a==='dcpdf'){ dcPdf(id); return true; }
+    if(a==='dcemitir'){ var l=dcLista(m)||[], p=l.filter(function(x){ return String(x.id)===String(id); })[0]; if(p) dcEmitir(m,p); return true; }
+    if(a==='dcrecusar'){ var mo=prompt('Por que a escola não pode emitir agora?',''); if(mo===null) return true; rpc('declaracao_recusar',{p_id:+id,p_motivo:mo}).then(function(){ aviso('Pedido respondido'); X.decl={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false;
+  }
+
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
     var c=xCarrega('queda',m.escola.id,'rendimento_quedas',{p_escola:m.escola.id}); if(!xOk(c)) return '';
@@ -13092,11 +13171,11 @@ if ('serviceWorker' in navigator) {
 
 
   // ---------- encaixe nas telas ----------
-  function extAluno(m){ return agendaHTML(m,false)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
+  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+dcSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -13908,6 +13987,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xautz','✍️ Autorizações','passeios e saídas',autzHTML(m));
     h+=secao('xocorr','📋 Ocorrências',ocSub(m),ocorrHTML(m,''));
     h+=secao('xqueda','📉 Queda de rendimento','últimos 30 dias',quedaHTML(m,false));
+    h+=dcSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -13927,6 +14007,7 @@ if ('serviceWorker' in navigator) {
     if(tpClique(a,b,id,m)) return true;
     if(ginClique(a,b,id,m)) return true;
     if(ifClique(a,b,id,m)) return true;
+    if(dcClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
