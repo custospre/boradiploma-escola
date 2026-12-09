@@ -1768,6 +1768,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🧩 Plano de apoio individual','Apoios e adaptações para estudantes que precisam, com ciente da família.','k:xpei'],
         ['🧸 Diário da Educação Infantil','Rotina, atividades e recado do dia, publicados para a família.','k:xdinf'],
         ['💳 Mensalidades e taxas','Controle de cobranças e link de pagamento da escola.','k:xfin'],
+        ['📲 WhatsApp com as famílias','Botão que abre a conversa com mensagem pronta, só para quem autorizou.','k:xwa'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6264,7 +6265,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v450', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v451', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11681,7 +11682,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont|iae|pei|dinf|fin)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont|iae|pei|dinf|fin|wa)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12582,12 +12583,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13608,6 +13609,49 @@ if ('serviceWorker' in navigator) {
         return rpc('fin_gerar',{p_escola:m.escola.id,p_turma:q('#fgT'),p_aluno:al1||null,p_tipo:q('#fgP'),p_descricao:q('#fgD'),p_valor_centavos:cent,p_vencimento:q('#fgE'),p_meses:ms,p_link:q('#fgL')}).then(function(n){ X.fin={}; aviso('💳 '+n+' cobrança'+(n===1?'':'s')+' gerada'+(n===1?'':'s')); },function(e){ throw new Error(novErro(e)); }); }); return true; }
     return false; }
 
+  // ---------- 📲 WhatsApp: botão que abre a conversa, só com autorização da família (09/12/2026) ----------
+  // Servidor: servidor\whatsapp.sql. Sem API oficial: a pessoa da escola toca em "Enviar" no próprio WhatsApp. A mensagem não é guardada.
+  var WA={tid:'',tipo:'comunicado',msg:''};
+  var WA_MODELOS=[['comunicado','Comunicado','Olá! Aqui é da {escola}. Passando para avisar: '],
+    ['falta','Falta do aluno','Olá! Aqui é da {escola}. Notamos que {aluno} não veio hoje. Está tudo bem? Quando puder, nos dê um retorno.'],
+    ['reuniao','Chamar para conversa','Olá! Aqui é da {escola}. Gostaríamos de conversar sobre {aluno}. Qual dia e horário ficam bons para você?'],
+    ['financeiro','Assunto pendente no app','Olá! Aqui é da {escola}. Há um assunto pendente no app sobre {aluno}. Por favor, confira na área do responsável.'],
+    ['lembrete','Lembrete','Olá! Aqui é da {escola}. Lembrete sobre {aluno}: ']];
+  function waNum(t){ var d=String(t||'').replace(/\D/g,''); if(d.indexOf('55')===0&&d.length>=12&&d.length<=13) return d; if(d.length===10||d.length===11) return '55'+d; return ''; }
+  function waErro(k){ var cc=X.wa[k]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL whatsapp.sql).':cc.erro):'Carregando…')+'</div>'; }
+  function waMeu(m){ if(m.papel!=='responsavel') return null; var al=dcAlvo(m); if(!al) return null; var c=xCarrega('wa','f'+al,'wa_meu',{p_aluno:al}); return xOk(c)?c.d:null; }
+  function waSecao(m){
+    if(m.papel==='responsavel'){ var v=waMeu(m); if(!v) return ''; return secao('xwa','📲 Avisos por WhatsApp',v.autoriza?'autorizado':'não autorizado',aberto.xwa?waFamHTML(m,v):'<div class="escdim">Abra para ver.</div>'); }
+    return secao('xwa','📲 WhatsApp com as famílias','só quem autorizou',aberto.xwa?waHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function waFamHTML(m,v){ return '<p style="margin:0 0 6px">'+(v.autoriza?'✔ A escola <b>pode</b> falar com você pelo WhatsApp'+(v.telefone?' no número <b>'+E(v.telefone)+'</b>':'')+'.':'A escola <b>não</b> usa o seu WhatsApp para avisos.')+'</p>'
+      +(v.autoriza&&!v.telefone?'<p class="escdim" style="margin:0 0 6px">Não há telefone no cadastro. Atualize em “Cadastro da família”.</p>':'')
+      +'<p class="escdim" style="font-size:.82rem;margin:0 0 8px">Se você autorizar, uma pessoa da escola poderá abrir uma conversa com você no WhatsApp sobre o seu filho. Você pode retirar a autorização quando quiser.'+(v.definida&&v.origem==='escola'?' (Registrada pela escola em '+finDt(v.em)+'.)':'')+'</p>'
+      +'<button type="button" class="'+(v.autoriza?'escbtn2':'escbtn')+'" data-ea="waauth" data-id="'+(v.autoriza?'0':'1')+'">'+(v.autoriza?'Retirar autorização':'Autorizo o contato por WhatsApp')+'</button>'; }
+  function waHTML(m){
+    var tur=eqTurmas(m); if(WA.tid&&!tur.some(function(t){ return t.id===WA.tid; })) WA.tid='';
+    var ch=m.escola.id+'|'+WA.tid, c=xCarrega('wa',ch,'wa_lista',{p_escola:m.escola.id,p_turma:WA.tid||null}); if(!xOk(c)) return waErro(ch);
+    var l=c.d||[], mod=WA_MODELOS.filter(function(x){ return x[0]===WA.tipo; })[0]||WA_MODELOS[0]; if(!WA.msg) WA.msg=mod[2].replace('{escola}',m.escola.nome||'escola');
+    var aut=l.filter(function(x){ return x.autoriza; }).length;
+    var h='<p class="escdim" style="margin:0 0 8px">O botão <b>abre o seu WhatsApp</b> com a mensagem pronta; você só toca em Enviar. Só aparece quem a família autorizou. <b>Não envie diagnóstico, notas, valores devidos nem dados de outros alunos por WhatsApp.</b></p>';
+    h+='<div class="escnotf">'+campo('Turma','<select id="waTu"><option value="">Todas</option>'+opts(tur.map(function(t){ return [t.id,t.nome]; }),WA.tid)+'</select>')+campo('Modelo','<select id="waMo">'+opts(WA_MODELOS.map(function(x){ return [x[0],x[1]]; }),WA.tipo)+'</select>')+'</div>';
+    h+=campo('Mensagem <small>({aluno} vira o primeiro nome da criança; pode editar)</small>','<textarea id="waMsg" rows="4" style="width:100%">'+E(WA.msg)+'</textarea>');
+    h+='<p style="margin:4px 0 8px"><button type="button" class="escbtn2" data-ea="waaplicar">Atualizar lista e modelo</button></p>';
+    h+='<p class="escdim" style="margin:0 0 4px">'+aut+' de '+l.length+' famílias autorizaram.</p>';
+    h+=l.length?tbHTML('Famílias',['Aluno','Turma','WhatsApp','Último contato',''],l.map(function(x){ var n=waNum(x.telefone);
+      return [E(x.aluno),E(x.turma||''),x.autoriza?(n?'✔ autorizado'+(x.origem==='escola'?' <small class="escdim">(reg. pela escola)</small>':''):'<span style="color:#b26a00">autorizou, mas o telefone não é válido</span>'):'<span class="escdim">'+(x.tem_telefone?'não autorizou':'sem autorização')+'</span>',x.ultimo?finDt(x.ultimo):'',
+        (x.autoriza&&n?'<button type="button" class="escbtn" data-ea="wasend" data-id="'+x.id+'" style="padding:3px 10px">Abrir WhatsApp</button>':'<button type="button" class="esclink" data-ea="waregistra" data-id="'+x.id+'">Registrar autorização</button>')+(x.autoriza?' <button type="button" class="esclink" data-ea="waretira" data-id="'+x.id+'" style="color:#c0392b">Retirar</button>':'')]; })):'<div class="escdim">Nenhum aluno ativo.</div>';
+    return h; }
+  function waClique(a,b,id,m){
+    var q=function(s){ return document.querySelector(s); }, rec=function(p,msg){ p.then(function(){ X.wa={}; if(msg) aviso(msg); desenhar(); },function(e){ aviso(novErro(e)); }); };
+    if(a==='waauth'){ var ok=id==='1'; if(!confirm(ok?'Autorizar a escola a falar com você pelo WhatsApp sobre o seu filho?':'Retirar a autorização de contato por WhatsApp?')) return true; rec(rpc('wa_autorizar',{p_aluno:dcAlvo(m),p_autoriza:ok}),ok?'✔ Autorização registrada':'Autorização retirada'); return true; }
+    if(a==='waaplicar'){ WA.tid=q('#waTu').value; var novo=q('#waMo').value; if(novo!==WA.tipo){ WA.tipo=novo; WA.msg=''; } else WA.msg=q('#waMsg').value; X.wa={}; desenhar(); return true; }
+    if(a==='waregistra'){ if(!confirm('Registrar que esta família AUTORIZOU o contato por WhatsApp (por outro meio, como na matrícula ou em conversa com a secretaria)? Fica registrado com o seu nome.')) return true; rec(rpc('wa_registrar_escola',{p_aluno:id,p_autoriza:true}),'Autorização registrada pela escola'); return true; }
+    if(a==='waretira'){ if(!confirm('Retirar a autorização desta família?')) return true; rec(rpc('wa_registrar_escola',{p_aluno:id,p_autoriza:false}),'Autorização retirada'); return true; }
+    if(a==='wasend'){ var c=X.wa[m.escola.id+'|'+WA.tid], al=null; ((c&&c.d)||[]).forEach(function(x){ if(x.id===id) al=x; }); if(!al) return true; var n=waNum(al.telefone); if(!n){ aviso('Telefone inválido no cadastro.'); return true; }
+      WA.msg=q('#waMsg').value; var txt=WA.msg.replace(/\{aluno\}/g,primeiro(al.aluno)).replace(/\{escola\}/g,m.escola.nome||'escola');
+      window.open('https://wa.me/'+n+'?text='+encodeURIComponent(txt),'_blank','noopener'); rpc('wa_registrar',{p_aluno:id,p_tipo:WA.tipo}).then(function(){ X.wa={}; desenhar(); },function(){}); return true; }
+    return false; }
+
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
     var c=xCarrega('queda',m.escola.id,'rendimento_quedas',{p_escola:m.escola.id}); if(!xOk(c)) return '';
@@ -13790,7 +13834,7 @@ if ('serviceWorker' in navigator) {
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+waSecao(m)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -14613,6 +14657,7 @@ if ('serviceWorker' in navigator) {
     h+=peiSecao(m);
     h+=dinfSecao(m);
     h+=finSecao(m);
+    h+=waSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14643,6 +14688,7 @@ if ('serviceWorker' in navigator) {
     if(peiClique(a,b,id,m)) return true;
     if(dinfClique(a,b,id,m)) return true;
     if(finClique(a,b,id,m)) return true;
+    if(waClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
