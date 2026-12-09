@@ -6247,7 +6247,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v430', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v431', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -13053,24 +13053,25 @@ if ('serviceWorker' in navigator) {
     if(!pl.length){ aviso('Nenhum professor cadastrado.'); return; }
     var d=janela('＋ Ocorrência do professor',campo('Professor','<select id="opP">'+opts(pl.map(function(p){ return [p.id,p.nome+(p.materia?' · '+p.materia:'')]; }),'')+'</select>')
       +campo('Tipo','<select id="opT">'+opts(Object.keys(OCPT).map(function(k){ return [k,OCPT[k]]; }),'observacao')+'</select>')
-      +'<div id="opPonto" hidden>'+campo('Cartão ponto · atrasos registrados <small>(opcional)</small>','<select id="opPt"><option value="">Carregando…</option></select>')+'<p class="escdim" style="font-size:.8rem;margin:-4px 0 8px">Mostra os atrasos de mais de 5 minutos que o professor teve ao tocar em ▶ Iniciar aula, comparados com o horário da grade. Escolher um preenche a data e o texto.</p></div>'
+      +'<div id="opPonto" hidden>'+campo('Atraso registrado pelo app (cartão ponto)','<select id="opPt"><option value="">Carregando…</option></select>')+'<p class="escdim" style="font-size:.8rem;margin:-4px 0 8px">O app anota a hora real em que o professor começou cada aula (▶ Iniciar aula) e compara com o horário da grade. Aqui aparecem os atrasos de mais de 5 minutos. <b>Escolha um e a data e o texto são preenchidos sozinhos</b>, sem digitar. Se quiser, acrescente uma observação.</p></div>'
       +campo('Data','<input id="opD" type="date" value="'+hj+'" max="'+hj+'">')
       +campo('O que aconteceu','<textarea id="opX" rows="4" maxlength="2000" placeholder="Escreva só fatos, sem diagnóstico nem acusação."></textarea>')
       +'<label class="escf" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="opV"> <span>Liberar para o professor ver esta ocorrência</span></label>',
       '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     var hor=null, lsPt=[], textoAuto='';
-    function pontoAtualiza(){ var bx=d.querySelector('#opPonto'), sel=d.querySelector('#opPt'); bx.hidden=d.querySelector('#opT').value!=='atraso'; if(bx.hidden) return;
+    function pontoAtualiza(){ var bx=d.querySelector('#opPonto'), sel=d.querySelector('#opPt'), at=d.querySelector('#opT').value==='atraso'; bx.hidden=!at;
+      d.querySelector('#opD').closest('label').hidden=at; d.querySelector('#opX').closest('label').querySelector('span').textContent=at?'Observação (opcional)':'O que aconteceu'; if(!at) return;
       if(hor===null){ hor=[]; rpc('professores_horarios',{p_escola:id,p_dias:120}).then(function(l){ hor=l||[]; pontoAtualiza(); },function(){ hor=[]; pontoAtualiza(); }); return; }
       var pr=pl.filter(function(p){ return p.id===d.querySelector('#opP').value; })[0], nome=pr?pr.nome:'';
       lsPt=hor.filter(function(x){ return x.professor===nome&&x.atraso!=null&&+x.atraso>5; }).slice(0,40);
-      sel.innerHTML='<option value="">'+(lsPt.length?'Não ligar ao cartão ponto':'Nenhum atraso registrado no cartão ponto')+'</option>'+lsPt.map(function(x,i){ return '<option value="'+i+'">'+dataBR(x.data)+' · '+x.aula+'ª aula · '+E(x.turma)+' · '+E(x.materia)+' · '+x.atraso+' min depois</option>'; }).join(''); }
+      sel.innerHTML='<option value="">'+(lsPt.length?'Escolha o atraso':'Nenhum atraso registrado pelo app para este professor')+'</option>'+lsPt.map(function(x,i){ return '<option value="'+i+'">'+dataBR(x.data)+' · '+x.aula+'ª aula · '+E(x.turma)+' · '+E(x.materia)+' · '+x.atraso+' min depois</option>'; }).join(''); }
     d.querySelector('#opT').addEventListener('change',pontoAtualiza); d.querySelector('#opP').addEventListener('change',pontoAtualiza);
-    d.querySelector('#opPt').addEventListener('change',function(){ var x=lsPt[+this.value]; if(this.value===''||!x) return; var tx=d.querySelector('#opX'), dt=d.querySelector('#opD');
-      dt.value=String(x.data).slice(0,10); var novo='Atraso de '+x.atraso+' min na '+x.aula+'ª aula ('+x.turma+' · '+x.materia+'): previsto '+(x.prev_ini||'—')+', iniciada às '+(x.inicio||'—')+' (cartão ponto).';
-      if(!tx.value.trim()||tx.value===textoAuto){ tx.value=novo; textoAuto=novo; } });
     pontoAtualiza();
-    ligar(d,function(){ var tx=d.querySelector('#opX').value.trim(); if(!tx) return Promise.reject(new Error('Escreva o que aconteceu.'));
-      return rpc('ocorrencia_prof_criar',{p_professor:d.querySelector('#opP').value,p_tipo:d.querySelector('#opT').value,p_data:d.querySelector('#opD').value||hj,p_texto:tx,p_visivel:d.querySelector('#opV').checked}).then(function(){ RC.opr={}; aberto.xrprof=true; },function(e){ throw new Error(novErro(e)); }); }); }
+    ligar(d,function(){ var tx=d.querySelector('#opX').value.trim(), dtv=d.querySelector('#opD').value||hj;
+      if(d.querySelector('#opT').value==='atraso'){ var xa=lsPt[+d.querySelector('#opPt').value]; if(d.querySelector('#opPt').value===''||!xa) return Promise.reject(new Error('Escolha o atraso registrado pelo app.'));
+        dtv=String(xa.data).slice(0,10); tx='Atraso de '+xa.atraso+' min na '+xa.aula+'ª aula ('+xa.turma+' · '+xa.materia+'): previsto '+(xa.prev_ini||'—')+', iniciada às '+(xa.inicio||'—')+' (registro do app).'+(tx?' Observação: '+tx:''); }
+      else if(!tx) return Promise.reject(new Error('Escreva o que aconteceu.'));
+      return rpc('ocorrencia_prof_criar',{p_professor:d.querySelector('#opP').value,p_tipo:d.querySelector('#opT').value,p_data:dtv,p_texto:tx,p_visivel:d.querySelector('#opV').checked}).then(function(){ RC.opr={}; aberto.xrprof=true; },function(e){ throw new Error(novErro(e)); }); }); }
   // o professor vê só as ocorrências dele que a coordenação liberou
   function rcOcMinhasHTML(m){ var id=m.escola.id, c=rcCarrega('opr',id,'ocorrencia_prof_lista',{p_escola:id}); if(!c||c.carregando||c.erro) return ''; var l=c.d||[]; if(!l.length) return '';
     return secao('xmoc','📝 Minhas ocorrências',l.length+(l.length===1?' registrada':' registradas'),'<p class="escdim" style="margin:0 0 6px">Registros que a coordenação liberou para você ver. Em caso de dúvida, converse pessoalmente com a coordenação.</p>'
