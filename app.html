@@ -1730,6 +1730,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['🗓 Minhas tarefas','O calendário do ano: o que fazer, até quando e o que está atrasado.','k:xtarefas'],
       ['✨ Assistente de IA','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.','k:xiae'],
       ['🧩 Alunos com plano de apoio','Adaptações combinadas para alunos das suas turmas.','k:xpei'],
+      ['🧸 Diário da Educação Infantil','Rotina, atividades e recado do dia, publicados para a família.','k:xdinf'],
       ['🔄 Substituições','Aulas em que você substitui um colega: registra o conteúdo do dia só no dia marcado.','k:subst'],
       ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]]]},
     {p:'coordenacao', t:'🏫 Acesso Coordenação', g:[
@@ -1765,6 +1766,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🏛 Avaliação da gestão','Pesquisa anônima em 4 eixos: administrativo, financeiro, democrático e pedagógico.','k:xgest'],
         ['📝 Contratos','Modelos, envio para as famílias e assinatura eletrônica.','k:xcont'],
         ['🧩 Plano de apoio individual','Apoios e adaptações para estudantes que precisam, com ciente da família.','k:xpei'],
+        ['🧸 Diário da Educação Infantil','Rotina, atividades e recado do dia, publicados para a família.','k:xdinf'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
         ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
@@ -6261,7 +6263,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v448', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v449', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8207,7 +8209,7 @@ if ('serviceWorker' in navigator) {
   },true);
   // ---------- páginas abertas pelo quadro (07/12/2026) ----------
   var profPag='', profPagT='*', profY=0, profDe='';
-  var PROFPAG={pei:'🧩 Alunos com plano de apoio',iae:'✨ Assistente de IA',tur:'📚 Minhas turmas',tar:'🗓 Minhas tarefas',autz:'✍️ Autorizações',ctrl:'🧾 Controladoria: o que eu lancei',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'📢 Avisos e recados',sim:'📊 Simulados das suas turmas'};
+  var PROFPAG={dinf:'🧸 Diário da Educação Infantil',pei:'🧩 Alunos com plano de apoio',iae:'✨ Assistente de IA',tur:'📚 Minhas turmas',tar:'🗓 Minhas tarefas',autz:'✍️ Autorizações',ctrl:'🧾 Controladoria: o que eu lancei',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'📢 Avisos e recados',sim:'📊 Simulados das suas turmas'};
   function profPagHTML(m){
     var p=profPag, c='', id=m.escola.id;
     var novo=function(ea,txt){ return '<button type="button" class="escbtn escadd" data-ea="'+ea+'" data-t="'+profPagT+'">'+txt+'</button>'; };
@@ -8218,6 +8220,7 @@ if ('serviceWorker' in navigator) {
     if(p==='tur') c=turmasProfHTML(m);
     else if(p==='iae') c=iaeHTML(m);
     else if(p==='pei') c=peiEquipeHTML(m);
+    else if(p==='dinf') c=dinfHTML(m);
     else if(p==='autz') c=novo('autnova','＋ Nova autorização')+lista(autzHTML(m),'autz','Nenhuma autorização enviada ainda.');
     else if(p==='avp') c=avpProfHTML(m)+avpPqSan(pqProfHTML(m));
     else if(p==='tar') c=tpProfHTML(m);
@@ -8236,7 +8239,7 @@ if ('serviceWorker' in navigator) {
     return '<div class="escchead"><button type="button" class="escbtn2" data-ea="sair" data-prof="1">← Voltar</button><div class="escctit"><b>'+PROFPAG[p]+'</b></div></div>'+c;
   }
   // o índice (menu) aponta para as antigas faixas: abre a página certa
-  function profAlvo(a){ var M={'p:📚 Minhas':'tur','p:📚 1':'tur','p:📚 2':'tur','p:📚 3':'tur','k:subst':'tur','k:xiae':'iae','k:xpei':'pei','k:recados':'rec','k:avisos':'rec','p:📢 Avisos':'rec','k:planos':'planos','k:relat2':'ind','k:tarefas':'mat','k:reds':'mat','p:📊':'sim','k:ginc':'ginc','k:quadro':'quadro','k:xrecon':'quadro','k:xocorr':'ocorr','k:xautz':'autz','k:dest':'dest','k:aulason':'aulas','k:xavprof':'avp','k:xtarefas':'tar','k:xctrl':'ctrl'};
+  function profAlvo(a){ var M={'p:📚 Minhas':'tur','p:📚 1':'tur','p:📚 2':'tur','p:📚 3':'tur','k:subst':'tur','k:xiae':'iae','k:xpei':'pei','k:xdinf':'dinf','k:recados':'rec','k:avisos':'rec','p:📢 Avisos':'rec','k:planos':'planos','k:relat2':'ind','k:tarefas':'mat','k:reds':'mat','p:📊':'sim','k:ginc':'ginc','k:quadro':'quadro','k:xrecon':'quadro','k:xocorr':'ocorr','k:xautz':'autz','k:dest':'dest','k:aulason':'aulas','k:xavprof':'avp','k:xtarefas':'tar','k:xctrl':'ctrl'};
     var r=''; String(a||'').split('|').some(function(x){ r=M[x]||''; return !!r; }); return r; }
   function telaProf(m){
     if(foco&&(!pendSel||pendSel===m.membro_id)){ var pa=profAlvo(foco); if(pa){ if(pa==='tar') tpFechaTudo(); if(foco.indexOf('k:subst')>=0) aberto.subst=true; profDe=''; profPag=pa; profPagT='*'; foco=null; pendAlvo=null; } }
@@ -11677,7 +11680,7 @@ if ('serviceWorker' in navigator) {
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
       if(!confirm('Excluir a prova "'+gx.titulo+'"?'+(nc?'\n\nAs '+nc+' correções dela serão apagadas junto.':'')+'\n\nNão dá para desfazer. Fica registrado quem excluiu.')) return true;
       rpc('gabarito_apagar',{p_id:gx.id}).then(function(){ gabEsc={}; aviso('Prova excluída'); if(novAb&&novAb.tipo==='gab') sairChat(); else if(novAb&&novAb.tipo==='aval') desenharAval(); else desenhar(); },function(e){ alert(novErro(e)); }); return true; }
-    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont|iae|pei)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
+    if(a==='tog'&&(b.getAttribute('data-k')==='planos'||b.getAttribute('data-k')==='gabs'||/^x(avprof|tarefas|pesq|ctrl|plano|infreq|decl|stat|mat|cad|cons|gest|cont|iae|pei|dinf)$|^profs$/.test(b.getAttribute('data-k')))){ var k=b.getAttribute('data-k'); aberto[k]=!aberto[k]; desenhar(); return true; }
     return false;
   }
   // depois de carregar/voltar: redesenha a tela de novidade aberta
@@ -12578,12 +12581,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{}}, ldTimer=null, faleTimer=null;
+  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13486,6 +13489,70 @@ if ('serviceWorker' in navigator) {
       ligar(w,function(){ var aid=w.querySelector('#peAl').value; return rpc('pei_ver',{p_aluno:aid}).then(function(v){ setTimeout(function(){ peiForm(m,aid,v&&v.existe?v:null); },300); },function(e){ throw new Error(novErro(e)); }); }); return true; }
     return false; }
 
+  // ---------- 🧸 Diário da Educação Infantil (09/12/2026) ----------
+  // Servidor: servidor\diario_infantil.sql. A equipe registra o dia de cada criança e da turma; só vai para a família quando clicar em PUBLICAR.
+  var DI={tid:'',dia:''};
+  var DI_CAMPOS=['O eu, o outro e o nós','Corpo, gestos e movimentos','Traços, sons, cores e formas','Escuta, fala, pensamento e imaginação','Espaços, tempos, quantidades, relações e transformações'];
+  var DI_OPC={humor:[['alegre','😊 Alegre'],['tranquilo','😌 Tranquilo'],['choroso','😢 Choroso'],['agitado','😣 Agitado']],
+    sono:[['nao_dormiu','Não dormiu'],['dormiu_pouco','Dormiu pouco'],['dormiu_bem','Dormiu bem']],
+    ref:[['nada','Não comeu'],['pouco','Comeu pouco'],['metade','Comeu metade'],['tudo','Comeu tudo']]};
+  var DI_ROT={humor:'Humor',sono:'Sono',lanche_manha:'Lanche da manhã',almoco:'Almoço',lanche_tarde:'Lanche da tarde'};
+  function diTipo(k){ return k==='humor'?'humor':(k==='sono'?'sono':'ref'); }
+  function diRot(k,v){ var l=DI_OPC[diTipo(k)]; for(var i=0;i<l.length;i++) if(l[i][0]===v) return l[i][1]; return ''; }
+  function diData(s){ return s?String(s).slice(8,10)+'/'+String(s).slice(5,7)+'/'+String(s).slice(0,4):''; }
+  function diErro(m,ch){ var cc=X.dinf[ch]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL diario_infantil.sql).':cc.erro):'Carregando…')+'</div>'; }
+  function diLinhas(d){ var o=[]; ['humor','sono','lanche_manha','almoco','lanche_tarde'].forEach(function(k){ if(d[k]) o.push('<b>'+DI_ROT[k]+':</b> '+E(diRot(k,d[k]))); });
+    if(d.trocas!=null) o.push('<b>Trocas/banheiro:</b> '+E(d.trocas)); if(d.obs) o.push('<b>Recado:</b> '+E(d.obs)); if(d.trazer) o.push('<b>Traga amanhã:</b> '+E(d.trazer)); return o; }
+  function diMeu(m){ if(m.papel!=='responsavel') return null; var al=dcAlvo(m); if(!al) return null; var c=xCarrega('dinf','f'+al,'dinf_familia',{p_aluno:al,p_dias:14}); return xOk(c)?c.d:null; }
+  function dinfSecao(m){
+    if(m.papel==='responsavel'){ var v=diMeu(m); if(!v||!(v.dias||[]).length) return ''; return secao('xdinf','🧸 Diário de '+E(primeiro(v.aluno)),diData(v.dias[0].dia),aberto.xdinf?diFamHTML(v):'<div class="escdim">Abra para ver.</div>'); }
+    return secao('xdinf','🧸 Diário da Educação Infantil','registro diário para as famílias',aberto.xdinf?dinfHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  function diFamHTML(v){ return (v.dias||[]).map(function(x){ var t=x.turma||{}, l=diLinhas(x.dados||{});
+      return '<div class="esccard"><b>'+diData(x.dia)+'</b>'+(t.recado?'<p style="margin:6px 0 0">📣 '+E(t.recado)+'</p>':'')+(t.atividades?'<p style="margin:6px 0 0"><b>Atividades:</b> '+E(t.atividades)+'</p>':'')
+        +((t.campos||[]).length?'<p class="escdim" style="margin:4px 0 0;font-size:.8rem">Campos de experiência: '+t.campos.map(E).join(' · ')+'</p>':'')
+        +(l.length?'<p style="margin:8px 0 0;line-height:1.6">'+l.join('<br>')+'</p>':'')+'</div>'; }).join(''); }
+  function dinfHTML(m){
+    var tur=eqTurmas(m); if(!tur.length) return '<div class="escdim">Nenhuma turma disponível.</div>';
+    if(!DI.tid||!tur.some(function(t){ return t.id===DI.tid; })) DI.tid=tur[0].id; if(!DI.dia) DI.dia=hojeISO();
+    var h='<p class="escdim" style="margin:0 0 8px">Registre o dia de cada criança. <b>A família só vê depois que você clicar em Publicar.</b> Evite dados de saúde no campo de recado.</p>'
+      +'<div class="escnotf">'+campo('Turma','<select id="diTu">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),DI.tid)+'</select>')+campo('Dia','<input id="diDia" type="date" max="'+hojeISO()+'" value="'+E(DI.dia)+'">')+'</div><p style="margin:6px 0"><button type="button" class="escbtn2" data-ea="dinfabrir">Abrir este dia</button></p>';
+    var c=xCarrega('dinf',m.escola.id+'|'+DI.tid+'|'+DI.dia,'dinf_turma_dia',{p_turma:DI.tid,p_dia:DI.dia}); if(!xOk(c)) return h+diErro(m,m.escola.id+'|'+DI.tid+'|'+DI.dia);
+    var d=c.d||{}, t=d.turma||{}, al=d.alunos||[], cp=t.campos||[];
+    h+='<div class="esccard"><h3 style="margin:0 0 6px">Turma no dia '+diData(DI.dia)+(t.publicado_em?' <small style="color:#2e7d32">· publicado</small>':'')+'</h3>'
+      +campo('Atividades do dia','<textarea id="diAt" rows="3" style="width:100%">'+E(t.atividades||'')+'</textarea>')
+      +'<div style="margin:4px 0"><small class="escdim">Campos de experiência trabalhados</small><br>'+DI_CAMPOS.map(function(k,i){ return '<label style="display:block;font-size:.88rem"><input type="checkbox" class="diCp" value="'+i+'"'+(cp.indexOf(k)>=0?' checked':'')+'> '+E(k)+'</label>'; }).join('')+'</div>'
+      +campo('Recado para todas as famílias','<textarea id="diRe" rows="2" style="width:100%">'+E(t.recado||'')+'</textarea>')
+      +'<button type="button" class="escbtn" data-ea="dinfturma">Salvar turma</button></div>';
+    var cont=al.filter(function(a){ return a.dados&&Object.keys(a.dados).length; }).length, pub=al.filter(function(a){ return a.publicado_em; }).length;
+    h+='<p style="margin:8px 0"><button type="button" class="escbtn2" data-ea="dinftodos">⚡ Preencher um item para todos</button> <button type="button" class="escbtn" data-ea="dinfpub">📤 Publicar para as famílias</button></p>'
+      +'<p class="escdim" style="margin:0 0 4px">'+cont+' de '+al.length+' crianças com registro · '+pub+' publicad'+(pub===1?'o':'os')+'.</p>';
+    h+=al.length?tbHTML('Crianças',['Criança','Registro','Situação',''],al.map(function(a){ var l=diLinhas(a.dados||{}), vazio=!l.length;
+      return [E(a.nome),vazio?'<span class="escdim">sem registro</span>':E((a.dados.humor?diRot('humor',a.dados.humor)+' · ':'')+(a.dados.almoco?'almoço: '+diRot('almoco',a.dados.almoco).toLowerCase():'')),vazio?'':(a.publicado_em?'✔ publicado':'<span style="color:#b26a00">rascunho</span>'),'<button type="button" class="esclink" data-ea="dinfcrianca" data-id="'+a.id+'">'+(vazio?'Registrar':'Editar')+'</button>']; })):'<div class="escdim">Nenhuma criança ativa nesta turma.</div>';
+    return h; }
+  function diSel(id,tipo,val){ return '<select id="'+id+'"><option value="">—</option>'+DI_OPC[tipo].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+E(o[1])+'</option>'; }).join('')+'</select>'; }
+  function dinfCrianca(m,id){ var c=X.dinf[m.escola.id+'|'+DI.tid+'|'+DI.dia]; var a=null; ((c&&c.d&&c.d.alunos)||[]).forEach(function(x){ if(x.id===id) a=x; }); if(!a) return; var d=a.dados||{};
+    var w=janela('🧸 '+E(a.nome)+' · '+diData(DI.dia),
+      campo('Humor',diSel('dcH','humor',d.humor))+campo('Sono',diSel('dcS','sono',d.sono))+campo('Lanche da manhã',diSel('dcLM','ref',d.lanche_manha))+campo('Almoço',diSel('dcA','ref',d.almoco))+campo('Lanche da tarde',diSel('dcLT','ref',d.lanche_tarde))
+      +campo('Trocas de fralda / idas ao banheiro','<input id="dcT" type="number" min="0" max="20" value="'+E(d.trocas==null?'':d.trocas)+'">')
+      +campo('Recado para a família <small>(sem dados de saúde)</small>','<textarea id="dcO" rows="3" maxlength="500" style="width:100%">'+E(d.obs||'')+'</textarea>')
+      +campo('Traga amanhã','<input id="dcZ" maxlength="200" value="'+E(d.trazer||'')+'">'),
+      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    var v=function(s){ return w.querySelector(s).value; };
+    ligar(w,function(){ return rpc('dinf_aluno_salvar',{p_aluno:id,p_dia:DI.dia,p_dados:{humor:v('#dcH'),sono:v('#dcS'),lanche_manha:v('#dcLM'),almoco:v('#dcA'),lanche_tarde:v('#dcLT'),trocas:v('#dcT'),obs:v('#dcO'),trazer:v('#dcZ')}}).then(function(){ X.dinf={}; },function(e){ throw new Error(novErro(e)); }); }); }
+  function dinfClique(a,b,id,m){
+    var q=function(s){ return document.querySelector(s); };
+    if(a==='dinfabrir'){ DI.tid=q('#diTu').value; DI.dia=q('#diDia').value||hojeISO(); X.dinf={}; desenhar(); return true; }
+    if(a==='dinfturma'){ var cp=[]; [].forEach.call(document.querySelectorAll('.diCp:checked'),function(c){ cp.push(DI_CAMPOS[+c.value]); });
+      rpc('dinf_turma_salvar',{p_turma:DI.tid,p_dia:DI.dia,p_atividades:q('#diAt').value,p_campos:cp,p_recado:q('#diRe').value}).then(function(){ X.dinf={}; aviso('✔ Turma salva'); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='dinfcrianca'){ dinfCrianca(m,id); return true; }
+    if(a==='dinftodos'){ var w=janela('⚡ Preencher para todos','<p class="escdim" style="margin:0 0 6px">Só preenche as crianças que ainda estão em branco neste item.</p>'+campo('Item','<select id="dtK">'+Object.keys(DI_ROT).map(function(k){ return '<option value="'+k+'">'+DI_ROT[k]+'</option>'; }).join('')+'</select>')+campo('Valor','<select id="dtV"></select>'),'<button type="button" class="escbtn" data-ok>Aplicar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      var vl=function(){ var t=diTipo(w.querySelector('#dtK').value); w.querySelector('#dtV').innerHTML=DI_OPC[t].map(function(o){ return '<option value="'+o[0]+'">'+E(o[1])+'</option>'; }).join(''); };
+      w.querySelector('#dtK').addEventListener('change',vl); vl();
+      ligar(w,function(){ return rpc('dinf_todos',{p_turma:DI.tid,p_dia:DI.dia,p_chave:w.querySelector('#dtK').value,p_valor:w.querySelector('#dtV').value}).then(function(){ X.dinf={}; },function(e){ throw new Error(novErro(e)); }); }); return true; }
+    if(a==='dinfpub'){ if(!confirm('Publicar o diário de '+diData(DI.dia)+' para as famílias? Crianças sem registro não recebem aviso.')) return true;
+      rpc('dinf_publicar',{p_turma:DI.tid,p_dia:DI.dia}).then(function(n){ X.dinf={}; aviso('📤 Publicado para '+n+' criança'+(n===1?'':'s')); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false; }
+
   // ---------- 📉 queda de rendimento ----------
   function quedaHTML(m,pais){ var o=opc(m); if(pais&&!o.queda_pais) return ''; if(m.papel==='professor'&&!o.queda_prof) return '';
     var c=xCarrega('queda',m.escola.id,'rendimento_quedas',{p_escola:m.escola.id}); if(!xOk(c)) return '';
@@ -13668,7 +13735,7 @@ if ('serviceWorker' in navigator) {
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -14489,6 +14556,7 @@ if ('serviceWorker' in navigator) {
     h+=ctSecao(m);
     h+=iaeSecao(m);
     h+=peiSecao(m);
+    h+=dinfSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
@@ -14517,6 +14585,7 @@ if ('serviceWorker' in navigator) {
     if(ctClique(a,b,id,m)) return true;
     if(iaeClique(a,b,id,m)) return true;
     if(peiClique(a,b,id,m)) return true;
+    if(dinfClique(a,b,id,m)) return true;
     if(rcClique(a,b,id,m)) return true;
     if(a==='atalhomat'){ atalhoM=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_m',atalhoM); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
     if(a==='atalhoturma'){ atalhoT=b.getAttribute('data-t')||''; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} desenhar(); setTimeout(function(){ var q=[].slice.call(document.querySelectorAll('.escquadro')).filter(function(x){ return x.offsetParent; })[0]; if(q) q.scrollIntoView({behavior:'smooth',block:'start'}); },60); return true; }
