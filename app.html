@@ -1776,13 +1776,11 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🧮 Correção de provas (gabarito)','Provas corrigidas pela foto da folha.','k:gabs'],
         ['📋 Planos de ensino','Planejamentos dos professores, com visto.','k:planos'],
         ['🏆 Gincana Rumo ao Diploma','Gincana ao vivo na escola.','k:ginc'],
-        ['✨ Assistente de IA','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.','k:xiae'],
-        ['🏆 Ranking','Classificação pelos critérios da escola e destaques.','k:quadro']]],
+        ['✨ Assistente de IA','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.','k:xiae']]],
       ['📈 Acompanhamento',[
         ['📄 Declarações','Matrícula, frequência e comparecimento: pedidos da família e livro de emissões.','k:xdecl'],
         ['🗂 Conselho de Classe','Pauta com notas e faltas, decisões por aluno e ata em PDF.','k:xcons'],
         ['🏛 Avaliação da gestão','Pesquisa anônima em 4 eixos: administrativo, financeiro, democrático e pedagógico.','k:xgest'],
-        ['📝 Contratos','Modelos, envio para as famílias e assinatura eletrônica.','k:xcont'],
         ['🧩 Plano de apoio individual','Apoios e adaptações para estudantes que precisam, com ciente da família.','k:xpei'],
         ['🧸 Diário da Educação Infantil','Rotina, atividades e recado do dia, publicados para a família.','k:xdinf'],
         ['🎯 Captação de novos alunos','Funil de interessados até a pré-matrícula, com retornos e histórico.','k:xcrm'],
@@ -1790,21 +1788,25 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🏫 Apoio ao Educacenso','Lista por turma, o que falta e PDF de consulta para a secretaria.','k:xedu'],
         ['👤 Ficha do aluno','Notas, frequência, simulados, ocorrências e alertas de um aluno.','k:xficha'],
         ['🚸 Infrequência e busca ativa','Alunos faltando muito: alertas, casos, justificativas e relatório ao Conselho Tutelar.','k:xinfreq'],
-        ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
         ['📊 Simulados da escola','Médias dos simulados por turma e matéria.','k:relat'],
         ['📉 Queda de rendimento','Alunos cuja média caiu nos últimos 30 dias.','k:xqueda'],
-        ['📋 Ocorrências','Elogios, observações e advertências.','k:xocorr'],
         ['✍️ Autorizações','Passeios e saídas autorizados pelos pais.','k:xautz'],
         ['⏳ Chamadas sem liberar','Chamadas que os professores ainda não liberaram.','k:chpend'],
-        ['⏱ Tempo de estudo','Quanto cada aluno estudou no app, do que mais ao que menos.','@estudo'],
-        ['🧾 Controladoria','Conferência do que foi lançado: período, item, quem e datas.','k:xctrl']]],
+        ['⏱ Tempo de estudo','Quanto cada aluno estudou no app, do que mais ao que menos.','@estudo']]],
+      ['🏛 Gestão administrativa',[   // 10/12/2026: pedido do dono
+        ['📝 Contratos','Modelos, envio para as famílias e assinatura eletrônica.','k:xcont'],
+        ['🧾 Controladoria','Conferência do que foi lançado: período, item, quem e datas.','k:xctrl'],
+        ['📈 Indicadores da escola','Média de notas, frequência, possível evasão, famílias, aniversariantes e uso do app.','k:relat2'],
+        ['📋 Ocorrências','Elogios, observações e advertências.','k:xocorr'],
+        ['🎨 Logomarca','Nome, cor e logo do colégio.','k:seg'],
+        ['🔒 Segurança','Exigir PIN de todos, sair sozinho, últimos acessos e o PIN deste aparelho.','g:seg'],
+        ['🏆 Ranking','Classificação pelos critérios da escola e destaques.','k:quadro'],
+        ['⭐ Avaliações','Avaliação dos professores e avaliação pelos alunos.','g:aval']]],
       ['⚙️ Configurações',[
         ['⚙️ Opções da escola','Grupo dos pais, Linha direta, Estou chegando e avisos de queda.','k:xopc'],
         ['🤖 Regras da IA','O que a IA pode fazer com os alunos.','k:iaregras'],
         ['📵 Celular na escola','Regra do celular (Lei 15.100).','k:celular'],
-        ['📅 Períodos do ano','Como a escola divide o ano e as datas.','k:periodos'],
-        ['🎨 Marca e segurança','Logo, cores e PIN opcional.','k:seg'],
-        ['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]]]}
+        ['📅 Períodos do ano','Como a escola divide o ano e as datas.','k:periodos']]]]}
   ];
   window.bdAcessoCoord=ACESSOS.filter(function(a){ return a.p==='coordenacao'; })[0].g;
   function escolaArvore(){
@@ -1817,7 +1819,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       function T2(nome){ var m=String(nome).match(/^([^A-Za-zÀ-ÿ0-9]+\s)?([\s\S]*)$/); return (m[1]||'')+m[2].toLocaleUpperCase('pt-BR')+' - '+QUEM; }
       // 07/12/2026 (09/12: os cinco quadros): cada quadro abre direto pelo índice, só com o quadro escolhido
       if(a.p==='coordenacao'){   // 10/12/2026: pedido do dono: um item só, que abre o painel com as sanfonas
-        return {label:a.t+(meu[a.p]?'':' 👁'), children:[{label:T2('📋 Painel da Coordenação'), act:'acesso:'+ai+':*:0', vz:'Abrir painel da coordenação', extra:'<small class="tdesc">Abre os quadros em sanfonas: Acessos e cadastros, Acompanhamento, Comunicação, Configurações e Pedagógico.</small>'}], vz:''}; }
+        return {label:a.t+(meu[a.p]?'':' 👁'), children:[{label:T2('📋 Painel da Coordenação'), act:'acesso:'+ai+':*:0', vz:'Abrir painel da coordenação', extra:'<small class="tdesc">Abre os quadros em sanfonas: Acessos e cadastros, Acompanhamento, Comunicação, Configurações, Gestão administrativa e Pedagógico.</small>'}], vz:''}; }
       if(a.p==='aluno'||a.p==='responsavel') return {label:a.t+(meu[a.p]?'':' 👁'), act:'acesso:'+ai+':*:0', vz:'Abrir '+a.t.replace(/^\S+\s/,'')};   // 08/12/2026: pedido do dono: abre direto a tela de botões
       function folha(x,gi,ii){ return {label:T2(x[0]), act:'acesso:'+ai+':'+gi+':'+ii, vz:'', extra:'<small class="tdesc">'+esc(x[1])+'</small>'}; }
       var NOMEAV={'k:avcel':'🔔 Avisos no celular','k:recados':'💬 Mensagens e recados','@quadroeq':'📋 Quadro de prazos'};
@@ -1831,7 +1833,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     function nome(x){ return x.replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); }
     a.g[0][1].forEach(function(x){ var tit=x[0], onde=(al?/[Nn]otas|[Ff]requência|[Tt]empo de estudo|Ocorrênc|Ranking/:/Frequência|Notas|[Ss]imulado|Tempo de estudo|Ocorrênc|Ranking/).test(tit)?'Acompanhamento':/Linha direta|Fale|Grupo|Disque|Pais|Avaliar|Segurança/.test(tit)?'Comunicação':terc; col[onde].push(x); });
     return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0">'+Object.keys(col).map(function(k){ return '<div style="display:flex;flex-direction:column;gap:6px;border:1px solid var(--line,#ddd);border-radius:12px;padding:10px"><b>'+k+'</b>'+col[k].sort(function(p,q){ return nome(p[0]).localeCompare(nome(q[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return '<span role="button" tabindex="0" data-prev="'+esc(x[1])+'" title="'+esc(x[1])+'" style="display:block;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:var(--accent,#1a1aff);font-weight:700;font-size:.88rem;cursor:pointer">'+esc(x[0])+'</span>'; }).join('')+'</div>'; }).join('')+'</div><p class="vcdesc" style="min-height:2.4em;font-weight:600"></p>'; }
-  function acessoAbre(ai,gi,ii){ var a=ACESSOS[+ai]; if(!a) return; var gq=gi==='q'?a.g[+ii]:null; var x=gi==='av'?['📢 Avisos e recados','Avisos, recados, prazos e avisos no celular num lugar só.','avhub']:gi==='qa'?['📋 Quadro de Avisos e Prazos','Avisos, pendências e prazos num lugar só.','@quadroeq']:gq?(function(){ var ns=/Pedagógico/.test(gq[0])?a.g.filter(function(g){ return /Pedagógico|Acompanhamento|Comunicação/.test(g[0]); }):[gq]; return [gq[0],'Botões: '+[].concat.apply([],ns.map(function(g){ return g[1]; })).map(function(y){ return y[0].replace(/^\S+\s/,''); }).join(', ')+'.','q:'+ns.map(function(g){ return g[0]; }).join('|')]; })():gi==='*'?[a.t,a.p==='coordenacao'?'Gestão da escola em cinco sanfonas: Acessos e cadastros, Acompanhamento, Comunicação, Configurações e Pedagógico.':'Os botões desta tela. Toque num deles para ver o que ele faz.',null]:((a.g[+gi]||[])[1]||[])[+ii]; if(!x) return;
+  function acessoAbre(ai,gi,ii){ var a=ACESSOS[+ai]; if(!a) return; var gq=gi==='q'?a.g[+ii]:null; var x=gi==='av'?['📢 Avisos e recados','Avisos, recados, prazos e avisos no celular num lugar só.','avhub']:gi==='qa'?['📋 Quadro de Avisos e Prazos','Avisos, pendências e prazos num lugar só.','@quadroeq']:gq?(function(){ var ns=/Pedagógico/.test(gq[0])?a.g.filter(function(g){ return /Pedagógico|Acompanhamento|Comunicação/.test(g[0]); }):[gq]; return [gq[0],'Botões: '+[].concat.apply([],ns.map(function(g){ return g[1]; })).map(function(y){ return y[0].replace(/^\S+\s/,''); }).join(', ')+'.','q:'+ns.map(function(g){ return g[0]; }).join('|')]; })():gi==='*'?[a.t,a.p==='coordenacao'?'Gestão da escola em seis sanfonas: Acessos e cadastros, Acompanhamento, Comunicação, Configurações, Gestão administrativa e Pedagógico.':'Os botões desta tela. Toque num deles para ver o que ele faz.',null]:((a.g[+gi]||[])[1]||[])[+ii]; if(!x) return;
     var mp=null; try{ mp=JSON.parse(localStorage.getItem('bd_esc_mapa')||'null'); }catch(_){}
     var me=null; ((mp&&mp.papeis)||[]).some(function(p){ if(p.papel===a.p){ me=p.id; return true; } });
     if(me){ try{ sessionStorage.setItem('bd_tree_volta',JSON.stringify(treeOpenKeys())); }catch(_){}
@@ -6300,7 +6302,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v472', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v473', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8084,7 +8086,8 @@ if ('serviceWorker' in navigator) {
     h+=secao('iaregras','🤖 Regras da IA',iaResumo(m),iaRegrasHTML(m));
     var uc=usoCfg[m.escola.id]; h+=secao('celular','📵 Celular na escola',uc&&!uc.carregando&&!uc.erro?(uc.regra?'regra ligada':'regra desligada'):'horário de aula',celCoordHTML(m));
     h+=secao('periodos','📅 Períodos do ano',(function(){ var p=window.bdPerMonta(perCfg[m.escola.id]&&perCfg[m.escola.id].periodos); return '<span data-per-livre>'+p.n+' '+p.pal+'s</span>'; })(),perCoordHTML(m));
-    h+=secao('seg','🎨 Marca e 🔒 segurança',marcaDe(m.escola.id).exigir_pin?'PIN exigido':'PIN opcional',segCoordHTML(m));
+    h+=secao('seg','🎨 Logomarca','nome, cor e logo',segCoordHTML(m));
+    h+=secao('xsegesc','🔒 Segurança da escola',marcaDe(m.escola.id).exigir_pin?'PIN exigido':'PIN opcional',segEscolaHTML(m));
     var h0=h; h='';
     tur.forEach(function(t){
       var as=al.filter(function(a){ return a.turma_id===t.id; });
@@ -9612,7 +9615,10 @@ if ('serviceWorker' in navigator) {
       +'<div class="escf"><span>🎨 Cor do colégio</span><div class="escrow"><input type="color" id="mkCor" value="'+E(mk.cor||'#1f4e8c')+'"><button type="button" class="escbtn2" data-ea="mkcor">Salvar cor</button>'+(mk.cor?'<button type="button" class="esclink" data-ea="mkcor0">voltar à cor padrão</button>':'')+'</div></div>'
       +'<div class="escf"><span>🖼 Logo do colégio</span><div class="escrow">'+(mk.logo?'<img src="'+E(mk.logo)+'" alt="Logo" class="esclogo">':'')+'<button type="button" class="escbtn2" data-ea="mklogo">'+(mk.logo?'Trocar logo':'Enviar logo')+'</button>'+(mk.logo?'<button type="button" class="esclink" data-ea="mklogo0">tirar logo</button>':'')+'</div>'
       +(mk.logo?'<label class="escchk" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="mkLogoNome"'+(mk.logo_nome===false?'':' checked')+'> Mostrar o nome do colégio embaixo da logo na abertura <span class="escdim">(desmarque se a logo já tem o nome escrito)</span></label>':'')
-      +'<small class="escdim">A cor e o logo aparecem no app de todos os alunos, responsáveis e professores da escola.</small></div>'
+      +'<small class="escdim">A cor e o logo aparecem no app de todos os alunos, responsáveis e professores da escola.</small></div>';
+    return h; }
+  // 10/12/2026: segurança da escola separada da logomarca (Gestão administrativa → 🔒 Segurança)
+  function segEscolaHTML(m){ var mk=marcaDe(m.escola.id), h=''
       +'<div class="escf escflin"><label class="escsw"><input type="checkbox" data-ea="mkpin"'+(mk.exigir_pin?' checked':'')+'><span></span></label><span><b>🔒 Exigir PIN ao abrir o app</b><small class="escdim">Todo mundo da escola cria um PIN de 4 números no aparelho. Protege as conversas se alguém pegar o celular.</small></span></div>'
       +campo('⏱ Sair sozinho depois de parado','<select id="mkSair">'+opts([['0','Nunca'],['15','15 minutos'],['30','30 minutos'],['60','1 hora'],['240','4 horas'],['1440','1 dia']],String(mk.sair_min||0))+'</select><small class="escdim">Se ninguém mexer no app por esse tempo, a conta sai e é preciso entrar de novo. Bom para computador compartilhado.</small>');
     h+=acessosHTML(m);
@@ -9839,7 +9845,7 @@ if ('serviceWorker' in navigator) {
     clearTimeout(pendTimer); pendTimer=setTimeout(function(){ if(!el.isConnected) return; var y=el.getBoundingClientRect().top+window.pageYOffset-(window.bdFolgaTopo?window.bdFolgaTopo():70); window.scrollTo(0,Math.max(0,y));
       el.classList.add('escfoco'); setTimeout(function(){ el.classList.remove('escfoco'); },1800); },350); return true; }
   var foco=null, focoNovo=false, viaAcesso=false;   // 03/12/2026: viaAcesso = aberta por um Acesso (Aluno, Pais...): sem trocar de papel por ali
-  var GRUPOS={'g:prof':['🧑‍🏫 Professores',['xavprof','xpesq','xrprof','xplano','xtarefas']],'g:avrec':['💬 Avisos e recados',['avisos','rels','xcom','xfale','xld']]};
+  var GRUPOS={'g:seg':['🔒 Segurança',['xsegesc','pin']],'g:aval':['⭐ Avaliações',['xavprof','xpesq']],'g:prof':['🧑‍🏫 Professores',['xavprof','xpesq','xrprof','xplano','xtarefas']],'g:avrec':['💬 Avisos e recados',['avisos','rels','xcom','xfale','xld']]};
   function achaFoco(a){ var el=null, keep=[], tx;
     if(GRUPOS[a]){ GRUPOS[a][1].forEach(function(k){ var g=box.querySelector(':scope>.escsec>.escgh[data-k="'+k+'"]'); if(g) keep.push(g.parentNode); }); return keep.length?{el:keep[0],keep:keep,grupo:GRUPOS[a][0]}:null; }
     function bloco(h){ var k=[h], n=h.nextElementSibling; while(n&&!(n.tagName==='H2'||n.classList.contains('escsec')||n.classList.contains('esccomo')||n.classList.contains('escseg')||n.classList.contains('escrodape'))){ k.push(n); n=n.nextElementSibling; } return k; }
@@ -13122,12 +13128,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={mc:{},mn:{},opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{}}, ldTimer=null, faleTimer=null;
+  var X={octd:{},mc:{},mn:{},opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={mc:{},mn:{},opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{},card:{},mural:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={octd:{},mc:{},mn:{},opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{},card:{},mural:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13281,7 +13287,28 @@ if ('serviceWorker' in navigator) {
   var OTIPO={elogio:'⭐ Elogio',advertencia:'⚠️ Advertência',observacao:'📝 Observação'};
   // 08/12/2026: aluno vê só as próprias ocorrências e o responsável só as do filho (conta com vários papéis recebia todas)
   function ocMeu(m,x){ if(m.papel==='aluno') return x.aluno_id===m.membro_id; if(m.papel==='responsavel') return x.sou_resp!==false&&x.aluno===(m.filho||{}).nome; return true; }
-  function ocorrHTML(m,titulo){ var c=xCarrega('ocorr',m.escola.id,'ocorrencias_lista',{p_escola:m.escola.id}); if(!xOk(c)) return '';
+  // 10/12/2026: na coordenação, 📋 Ocorrências mostra TODAS as ocorrências da escola (alunos, professores e aulas),
+  // com origem, destino, data e hora · servidor\ocorrencias_todas.sql
+  var ocFil='', OCFONTE={aluno:'🎒 Aluno',professor:'🧑‍🏫 Professor',aula:'📖 Aula'}, OCPTIPO={atraso:'⏰ Atraso',outro:'📌 Outro',aula:'📖 Anotação da aula'};
+  function ocDH(iso,dia){ var d=new Date(iso); var h=d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    if(dia){ var p=String(dia).slice(0,10).split('-'), dd=p[2]+'/'+p[1]+'/'+p[0]; if(h.indexOf(dd)!==0) h+='<br><small class="escdim">do dia '+dd+'</small>'; } return h; }
+  function ocPapel(p){ return p==='coordenacao'?'coordenação':p==='professor'?'professor':p==='responsavel'?'responsável':p==='aluno'?'aluno':''; }
+  function ocTodasHTML(m,cab){ var c=xCarrega('octd',m.escola.id,'ocorrencias_escola',{p_escola:m.escola.id});
+    if(c&&c.erro) return null;   // servidor ainda sem a parte nova: volta à lista antiga
+    if(!xOk(c)) return cab+'<div class="escdim">Carregando…</div>';
+    var tudo=c.d||[], cont={}; tudo.forEach(function(x){ cont[x.fonte]=(cont[x.fonte]||0)+1; });
+    var l=tudo.filter(function(x){ return !ocFil||x.fonte===ocFil; });
+    var ch='<div class="escacts" style="margin:8px 0">'+[['','Todas',tudo.length],['aluno','🎒 Alunos',cont.aluno||0],['aula','📖 Aulas',cont.aula||0],['professor','🧑‍🏫 Professores',cont.professor||0]].map(function(f){
+      return '<button type="button" class="'+(ocFil===f[0]?'escbtn':'escbtn2')+'" data-ea="ocfil" data-v="'+f[0]+'">'+f[1]+' ('+f[2]+')</button>'; }).join('')+'</div>';
+    var h=cab+'<p class="escdim" style="margin:6px 0 0">Todas as ocorrências registradas na escola nos últimos 13 meses: dos alunos (por professores e coordenação), dos professores (pela coordenação) e as anotações das aulas no diário de classe. A mais nova primeiro.</p>'+ch;
+    if(!l.length) return h+'<div class="escvazio">Nenhuma ocorrência registrada.</div>';
+    return h+tbHTML('Todas as ocorrências da escola',['Data e hora','De onde','Tipo','Origem (quem registrou)','Destino','O que aconteceu','Ciência'],l.map(function(x){
+      var tp=OTIPO[x.tipo]||OCPTIPO[x.tipo]||E(x.tipo), pa=ocPapel(x.origem_papel);
+      var de=x.fonte==='aluno'?'<b>'+E(x.destino)+'</b>'+(x.turma?'<br><small class="escdim">'+E(x.turma)+'</small>':''):'<b>'+E(x.destino)+'</b>';
+      var ci=x.fonte==='aluno'?(x.ciente_em?'✔ '+E(x.ciente_nome||'')+'<br><small class="escdim">'+ocDH(x.ciente_em)+'</small>':'<b style="color:#b3261e">⏳ sem confirmação</b>'):(x.ciente_nome?E(x.ciente_nome):'<span class="escdim">—</span>');
+      return {cls:x.fonte==='aluno'&&!x.ciente_em?'falta':'',c:[ocDH(x.quando,x.dia),OCFONTE[x.fonte]||'',tp,E(x.origem)+(pa?'<br><small class="escdim">'+pa+'</small>':''),de,linkify(x.texto||''),ci]}; })); }
+  function ocorrHTML(m,titulo){ if(m&&m.papel==='coordenacao'){ var cb=(titulo?'<h2 class="esch2">'+titulo+'</h2>':'')+'<button type="button" class="escbtn escadd" data-ea="ocnova">＋ Registrar ocorrência</button> <button type="button" class="escbtn2" data-ea="ocrel">📑 Confirmações</button>', t=ocTodasHTML(m,cb); if(t!==null) return t; }
+    var c=xCarrega('ocorr',m.escola.id,'ocorrencias_lista',{p_escola:m.escola.id}); if(!xOk(c)) return '';
     var l=(c.d||[]).filter(function(x){ return ocMeu(m,x); }), eq=m.papel==='coordenacao'||m.papel==='professor';
     if(!eq&&!l.length) return '';
     var h=(titulo?'<h2 class="esch2">'+titulo+'</h2>':'')+(eq?'<button type="button" class="escbtn escadd" data-ea="ocnova">＋ Registrar ocorrência</button> <button type="button" class="escbtn2" data-ea="ocrel">📑 Confirmações</button>':'');
@@ -13304,7 +13331,7 @@ if ('serviceWorker' in navigator) {
   function confCache(m){ X.conf=X.conf||{}; var k=m.escola.id, c=X.conf[k];
     if(!c){ c=X.conf[k]={carregando:true}; confDados(m).then(function(d){ X.conf[k]={d:d}; },function(){ X.conf[k]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
     return xOk(c)?c.d.itens:[]; }
-  function ocSub(m){ if(m.papel==='coordenacao') return 'elogios, observações e advertências'; var n=confCache(m).filter(function(x){ return x.tipo==='ocorrencia'&&!x.feito_em&&(m.papel!=='professor'||x.meu)&&ocMeu(m,x); }).length;
+  function ocSub(m){ if(m.papel==='coordenacao') return 'alunos, professores e aulas'; var n=confCache(m).filter(function(x){ return x.tipo==='ocorrencia'&&!x.feito_em&&(m.papel!=='professor'||x.meu)&&ocMeu(m,x); }).length;
     return n?'<b class="escnovas">⏳ '+n+' sem confirmação dos pais</b>':'elogios, observações e advertências'; }
   // professor: tudo o que ELE enviou e falta confirmar; coordenação: só o que passou de 24 h
   function ocAlertaHTML(m){ if(m.papel!=='professor'&&m.papel!=='coordenacao') return '';
@@ -13394,7 +13421,7 @@ if ('serviceWorker' in navigator) {
       '<button type="button" class="escbtn" data-ok>Registrar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     function al(){ alunosDaTurma(d.querySelector('#ocT').value).then(function(l){ d.querySelector('#ocA').innerHTML=opts(l.map(function(a){ return [a.id,a.nome]; }),''); },function(e){ aviso(novErro(e)); }); }
     d.querySelector('#ocT').addEventListener('change',al); al();
-    ligar(d,function(){ return rpc('ocorrencia_criar',{p_aluno:d.querySelector('#ocA').value,p_tipo:d.querySelector('#ocTipo').value,p_texto:d.querySelector('#ocTx').value}).then(function(){ X.ocorr={}; },function(e){ throw new Error(novErro(e)); }); });
+    ligar(d,function(){ return rpc('ocorrencia_criar',{p_aluno:d.querySelector('#ocA').value,p_tipo:d.querySelector('#ocTipo').value,p_texto:d.querySelector('#ocTx').value}).then(function(){ X.ocorr={}; X.octd={}; },function(e){ throw new Error(novErro(e)); }); });
   }
 
   // ---------- 🚸 Infrequência: prevenção, busca ativa e relatório (09/12/2026) ----------
@@ -15466,7 +15493,8 @@ if ('serviceWorker' in navigator) {
     if(a==='grade'){ abrirGrade(b.getAttribute('data-t')); return true; }
     if(a==='grsalvar'){ gradeSalvar(); return true; }
     if(a==='ocnova'){ ocNova(null,b.getAttribute('data-t')); return true; }
-    if(a==='occiente'){ rpc('ocorrencia_ciente',{p_id:+id}).then(function(){ aviso('✔ Ciência registrada'); X.ocorr={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='ocfil'){ ocFil=b.getAttribute('data-v')||''; desenhar(); return true; }
+    if(a==='occiente'){ rpc('ocorrencia_ciente',{p_id:+id}).then(function(){ aviso('✔ Ciência registrada'); X.ocorr={}; X.octd={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     return false;
   }
 
