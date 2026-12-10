@@ -1,4 +1,4 @@
-<meta charset="utf-8">
+<meta charset="utf-8"><script data-trava>/* trava de endereço (ferramentas/trava_endereco.py) */(function(){var h=location.hostname;if(/^(escola\.boradiploma\.com\.br|localhost|127\.0\.0\.1|custospre\.github\.io)$/.test(h))return;try{window.stop();}catch(e){}document.documentElement.innerHTML='<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BoraDiploma Escola</title></head><body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 20px;color:#16365f"><h2>Este app só funciona no endereço oficial</h2><p>Abra em <a href="https://escola.boradiploma.com.br/app.html">escola.boradiploma.com.br</a></p><p style="font-size:.85rem;color:#666">BoraDiploma Escola © todos os direitos reservados</p></body>';throw new Error("BoraDiploma: endereço não autorizado");})();</script>
 <script src="escola-config.js"></script>
 <script>
 /* BoraDiploma Escola: ajustes que rodam antes de tudo */
@@ -6299,7 +6299,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v467', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v468', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
