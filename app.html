@@ -6281,7 +6281,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v464', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v465', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11732,7 +11732,9 @@ if ('serviceWorker' in navigator) {
     return h; }
   function muralFotos(){ var st=window.bdSb&&window.bdSb.storage&&window.bdSb.storage.from('escola-mural'); if(!st) return;
     [].forEach.call(document.querySelectorAll('img[data-mp]:not([src])'),function(im){ var pth=im.getAttribute('data-mp'); if(muralUrl[pth]===0) return; muralUrl[pth]=0;
-      Promise.resolve(st.createSignedUrl(pth,3600)).then(function(r){ var u=r&&r.data&&r.data.signedUrl; if(!u){ delete muralUrl[pth]; return; } muralUrl[pth]=u; [].forEach.call(document.querySelectorAll('img[data-mp]'),function(x){ if(x.getAttribute('data-mp')===pth) x.src=u; }); },function(){ delete muralUrl[pth]; }); }); }
+      var st2=im.getAttribute('data-mb')?window.bdSb.storage.from(im.getAttribute('data-mb')):st;
+      Promise.resolve(st2.createSignedUrl(pth,3600)).then(function(r){ var u=r&&r.data&&r.data.signedUrl; if(!u){ delete muralUrl[pth]; return; } muralUrl[pth]=u; [].forEach.call(document.querySelectorAll('img[data-mp]'),function(x){ if(x.getAttribute('data-mp')===pth) x.src=u; }); },function(){ delete muralUrl[pth]; }); }); }
+  function fotoMini(path,bucket){ var u=muralUrl[path]; return '<button type="button" data-ea="muralver" data-p="'+E(path)+'" style="padding:0;border:0;background:#eee;border-radius:8px;width:96px;height:96px;overflow:hidden;cursor:pointer"><img data-mp="'+E(path)+'"'+(bucket?' data-mb="'+E(bucket)+'"':'')+' alt="Foto"'+(u?' src="'+E(u)+'"':'')+' style="width:100%;height:100%;object-fit:cover;display:block"></button>'; }
   function muralForm(m){ var tur=((m&&m.turmas)||[]).slice().sort(function(a,b){ return String(a.nome).localeCompare(b.nome,'pt',{numeric:true,sensitivity:'base'}); }), coord=m.papel==='coordenacao', fotos=[], als=[];
     var op=(coord?[['','🏫 Escola toda']]:[]).concat(tur.map(function(t){ return [t.id,t.nome]; }));
     var w=janela('📸 Publicar fotos',campo('Para quem','<select id="muT">'+opts(op,coord?'':(tur[0]?tur[0].id:''))+'</select>')
@@ -14001,11 +14003,12 @@ if ('serviceWorker' in navigator) {
   function diFamHTML(v){ return (v.dias||[]).map(function(x){ var t=x.turma||{}, l=diLinhas(x.dados||{});
       return '<div class="esccard"><b>'+diData(x.dia)+'</b>'+(t.recado?'<p style="margin:6px 0 0">📣 '+E(t.recado)+'</p>':'')+(t.atividades?'<p style="margin:6px 0 0"><b>Atividades:</b> '+E(t.atividades)+'</p>':'')
         +((t.campos||[]).length?'<p class="escdim" style="margin:4px 0 0;font-size:.8rem">Campos de experiência: '+t.campos.map(E).join(' · ')+'</p>':'')
-        +(l.length?'<p style="margin:8px 0 0;line-height:1.6">'+l.join('<br>')+'</p>':'')+'</div>'; }).join(''); }
+        +(l.length?'<p style="margin:8px 0 0;line-height:1.6">'+l.join('<br>')+'</p>':'')
+        +((x.fotos||[]).length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+x.fotos.map(function(f){ return fotoMini(f.path,'escola-dinf'); }).join('')+'</div>':'')+'</div>'; }).join('')+(setTimeout(muralFotos,0)?'':''); }
   function dinfHTML(m){
     var tur=eqTurmas(m); if(!tur.length) return '<div class="escdim">Nenhuma turma disponível.</div>';
     if(!DI.tid||!tur.some(function(t){ return t.id===DI.tid; })) DI.tid=tur[0].id; if(!DI.dia) DI.dia=hojeISO();
-    var h='<p class="escdim" style="margin:0 0 8px">Registre o dia de cada criança. <b>A família só vê depois que você clicar em Publicar.</b> Evite dados de saúde no campo de recado.</p>'
+    var h='<p class="escdim" style="margin:0 0 8px">Registre o dia de cada criança. <b>A família só vê depois que você clicar em Publicar.</b> Evite dados de saúde no campo de recado. 📷 Fotos: só de criança com autorização de imagem da família; a foto vai só para a família dela. Para fotos da turma toda, use o 📸 Mural de fotos.</p>'
       +'<div class="escnotf">'+campo('Turma','<select id="diTu">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),DI.tid)+'</select>')+campo('Dia','<input id="diDia" type="date" max="'+hojeISO()+'" value="'+E(DI.dia)+'">')+'</div><p style="margin:6px 0"><button type="button" class="escbtn2" data-ea="dinfabrir">Abrir este dia</button></p>';
     var c=xCarrega('dinf',m.escola.id+'|'+DI.tid+'|'+DI.dia,'dinf_turma_dia',{p_turma:DI.tid,p_dia:DI.dia}); if(!xOk(c)) return h+diErro(m,m.escola.id+'|'+DI.tid+'|'+DI.dia);
     var d=c.d||{}, t=d.turma||{}, al=d.alunos||[], cp=t.campos||[];
@@ -14017,8 +14020,8 @@ if ('serviceWorker' in navigator) {
     var cont=al.filter(function(a){ return a.dados&&Object.keys(a.dados).length; }).length, pub=al.filter(function(a){ return a.publicado_em; }).length;
     h+='<p style="margin:8px 0"><button type="button" class="escbtn2" data-ea="dinftodos">⚡ Preencher um item para todos</button> <button type="button" class="escbtn" data-ea="dinfpub">📤 Publicar para as famílias</button></p>'
       +'<p class="escdim" style="margin:0 0 4px">'+cont+' de '+al.length+' crianças com registro · '+pub+' publicad'+(pub===1?'o':'os')+'.</p>';
-    h+=al.length?tbHTML('Crianças',['Criança','Registro','Situação',''],al.map(function(a){ var l=diLinhas(a.dados||{}), vazio=!l.length;
-      return [E(a.nome),vazio?'<span class="escdim">sem registro</span>':E((a.dados.humor?diRot('humor',a.dados.humor)+' · ':'')+(a.dados.almoco?'almoço: '+diRot('almoco',a.dados.almoco).toLowerCase():'')),vazio?'':(a.publicado_em?'✔ publicado':'<span style="color:#b26a00">rascunho</span>'),'<button type="button" class="esclink" data-ea="dinfcrianca" data-id="'+a.id+'">'+(vazio?'Registrar':'Editar')+'</button>']; })):'<div class="escdim">Nenhuma criança ativa nesta turma.</div>';
+    h+=al.length?tbHTML('Crianças',['Criança','Registro','Situação',''],al.map(function(a){ var nf_=(a.fotos||[]).length, l=diLinhas(a.dados||{}), vazio=!l.length&&!nf_;
+      return [E(a.nome)+(a.autoriza===true?'':' <small class="escdim" title="Sem autorização de imagem da família">'+(a.autoriza===false?'🚫📷':'⏳📷')+'</small>'),vazio?'<span class="escdim">sem registro</span>':E((a.dados&&a.dados.humor?diRot('humor',a.dados.humor)+' · ':'')+(a.dados&&a.dados.almoco?'almoço: '+diRot('almoco',a.dados.almoco).toLowerCase():''))+(nf_?' 📷 '+nf_:''),vazio?'':(a.publicado_em?'✔ publicado':'<span style="color:#b26a00">rascunho</span>'),'<button type="button" class="esclink" data-ea="dinfcrianca" data-id="'+a.id+'">'+(vazio?'Registrar':'Editar')+'</button>']; })):'<div class="escdim">Nenhuma criança ativa nesta turma.</div>';
     return h; }
   function diSel(id,tipo,val){ return '<select id="'+id+'"><option value="">—</option>'+DI_OPC[tipo].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+E(o[1])+'</option>'; }).join('')+'</select>'; }
   function dinfCrianca(m,id){ var c=X.dinf[m.escola.id+'|'+DI.tid+'|'+DI.dia]; var a=null; ((c&&c.d&&c.d.alunos)||[]).forEach(function(x){ if(x.id===id) a=x; }); if(!a) return; var d=a.dados||{};
@@ -14026,10 +14029,27 @@ if ('serviceWorker' in navigator) {
       campo('Humor',diSel('dcH','humor',d.humor))+campo('Sono',diSel('dcS','sono',d.sono))+campo('Lanche da manhã',diSel('dcLM','ref',d.lanche_manha))+campo('Almoço',diSel('dcA','ref',d.almoco))+campo('Lanche da tarde',diSel('dcLT','ref',d.lanche_tarde))
       +campo('Trocas de fralda / idas ao banheiro','<input id="dcT" type="number" min="0" max="20" value="'+E(d.trocas==null?'':d.trocas)+'">')
       +campo('Recado para a família <small>(sem dados de saúde)</small>','<textarea id="dcO" rows="3" maxlength="500" style="width:100%">'+E(d.obs||'')+'</textarea>')
-      +campo('Traga amanhã','<input id="dcZ" maxlength="200" value="'+E(d.trazer||'')+'">'),
+      +campo('Traga amanhã','<input id="dcZ" maxlength="200" value="'+E(d.trazer||'')+'">')
+      +'<div class="escf"><span>📷 Fotos da criança <small>(até 6; só a família dela vê)</small></span>'+(a.autoriza===true?'<div id="dcFv" style="display:flex;flex-wrap:wrap;gap:6px"></div><div class="escmatbt" style="margin-top:6px"><label class="escbtn2">📷 Tirar foto<input type="file" id="dcCam" accept="image/*" capture="environment" multiple hidden></label><label class="escbtn2">🖼 Escolher fotos<input type="file" id="dcArq" accept="image/*" multiple hidden></label></div><div id="dcFn" class="esclarqs"></div><small class="escdim">Prefira fotos em que só esta criança aparece.</small>'
+        :'<div class="escdim" style="font-size:.85rem">'+(a.autoriza===false?'🚫 A família não autorizou o uso de imagem.':'⏳ A família ainda não respondeu a autorização de imagem (ela responde no app, em 📸 Mural de fotos).')+' Não dá para pôr foto.</div>')+'</div><p id="dcProg" class="escdim"></p>',
       '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
-    var v=function(s){ return w.querySelector(s).value; };
-    ligar(w,function(){ return rpc('dinf_aluno_salvar',{p_aluno:id,p_dia:DI.dia,p_dados:{humor:v('#dcH'),sono:v('#dcS'),lanche_manha:v('#dcLM'),almoco:v('#dcA'),lanche_tarde:v('#dcLT'),trocas:v('#dcT'),obs:v('#dcO'),trazer:v('#dcZ')}}).then(function(){ X.dinf={}; },function(e){ throw new Error(novErro(e)); }); }); }
+    var v=function(s){ return w.querySelector(s).value; }, fic=(a.fotos||[]).slice(), novas=[], tirar=[];
+    function fdes(){ var fv=w.querySelector('#dcFv'); if(!fv) return;
+      fv.innerHTML=fic.map(function(f,i){ return '<span style="position:relative">'+fotoMini(f.path,'escola-dinf')+'<button type="button" data-fx="'+i+'" title="Tirar foto" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;background:#c0392b;color:#fff;width:22px;height:22px;cursor:pointer">×</button></span>'; }).join('');
+      w.querySelector('#dcFn').innerHTML=novas.map(function(f,i){ return '<span class="escarqit">🖼 '+E(f.name)+' <button type="button" data-fn="'+i+'" title="Tirar">×</button></span>'; }).join(''); muralFotos(); }
+    if(a.autoriza===true){ var pega=function(e){ [].forEach.call(e.target.files||[],function(f){ if(/^image\//.test(f.type)&&fic.length+novas.length<6) novas.push(f); }); e.target.value=''; fdes(); };
+      w.querySelector('#dcCam').addEventListener('change',pega); w.querySelector('#dcArq').addEventListener('change',pega);
+      w.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('[data-ea="muralver"]')){ e.stopPropagation(); e.preventDefault(); return; } var b1=e.target.closest&&e.target.closest('[data-fx],[data-fn]'); if(!b1) return; e.stopPropagation(); e.preventDefault();
+        if(b1.hasAttribute('data-fx')){ tirar.push(fic.splice(+b1.getAttribute('data-fx'),1)[0].path); } else novas.splice(+b1.getAttribute('data-fn'),1); fdes(); },true);
+      fdes(); }
+    ligar(w,function(){ var tu=a.turma_id||DI.tid, st=window.bdSb.storage.from('escola-dinf'), feitos=[], prog=w.querySelector('#dcProg');
+      return rpc('dinf_aluno_salvar',{p_aluno:id,p_dia:DI.dia,p_dados:{humor:v('#dcH'),sono:v('#dcS'),lanche_manha:v('#dcLM'),almoco:v('#dcA'),lanche_tarde:v('#dcLT'),trocas:v('#dcT'),obs:v('#dcO'),trazer:v('#dcZ')}})
+        .then(function(){ if(!novas.length&&!tirar.length) return;
+          return novas.reduce(function(pr,f,i){ return pr.then(function(){ prog.textContent='Enviando foto '+(i+1)+' de '+novas.length+'…'; return comprimir(f); }).then(function(g){ var path=m.escola.id+'/'+tu+'/'+id+'/'+DI.dia+'-'+Date.now().toString(36)+'-'+i+'.jpg';
+              return st.upload(path,g,{contentType:g.type||'image/jpeg',upsert:false}).then(function(r){ if(r&&r.error) throw new Error('Não consegui enviar a foto: '+r.error.message); feitos.push({path:path}); }); }); },Promise.resolve())
+            .then(function(){ return rpc('dinf_fotos_salvar',{p_aluno:id,p_dia:DI.dia,p_fotos:fic.concat(feitos)}); })
+            .then(function(){ if(tirar.length) Promise.resolve(st.remove(tirar)).catch(function(){}); },function(e){ if(feitos.length) Promise.resolve(st.remove(feitos.map(function(x){ return x.path; }))).catch(function(){}); throw e; }); })
+        .then(function(){ X.dinf={}; },function(e){ prog.textContent=''; throw new Error(novErro(e)); }); }); }
   function dinfClique(a,b,id,m){
     var q=function(s){ return document.querySelector(s); };
     if(a==='dinfabrir'){ DI.tid=q('#diTu').value; DI.dia=q('#diDia').value||hojeISO(); X.dinf={}; desenhar(); return true; }
