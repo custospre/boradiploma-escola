@@ -1766,6 +1766,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['📄 Declarações','Matrícula, frequência e comparecimento: pedidos da família e livro de emissões.','k:xdecl'],
         ['🎓 Situação dos alunos','Ativos, transferidos, evadidos e concluintes, com histórico de mudanças.','k:xstat'],
         ['🎓 Matrículas e vagas','Quadro de vagas, pré-matrículas, lista de espera e rematrícula.','k:xmat'],
+        ['🎒 Cadastrar aluno','Novo aluno: nome, nascimento e turma. Depois cadastre a família.','@novoaluno'],
         ['📇 Cadastro da família','Telefone, e-mail e endereço das famílias, com conferência das atualizações.','k:xcad'],
         ['🗂 Conselho de Classe','Pauta com notas e faltas, decisões por aluno e ata em PDF.','k:xcons'],
         ['🏛 Avaliação da gestão','Pesquisa anônima em 4 eixos: administrativo, financeiro, democrático e pedagógico.','k:xgest'],
@@ -1828,6 +1829,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       window.bdDoIndice=true;
       if(x[2]==='@painel'){ location.href='app-painel.html'; return; }
       if(x[2]==='@quadro'){ if(window.bdAbrirPrazos) window.bdAbrirPrazos(); return; }
+      if(x[2]==='@novoaluno'){ if(window.bdEscolaIr) window.bdEscolaIr(me,'k:turmas'); var tn=0, ti=setInterval(function(){ tn++; if((window.bdNovoAluno&&window.bdNovoAluno())||tn>40) clearInterval(ti); },250); return; }
       if(x[2]==='@quadroeq'){ if(window.bdQuadroEquipe) window.bdQuadroEquipe(me); return; }
       escLocal=x[2]?{item:x[0],papel:String(a.t).replace(/Acesso\s+/,''),me:me,alvo:x[2]}:null;   // 05/12/2026: mostra no título de onde veio (item do índice e acesso)
       if(window.bdEscolaIr) window.bdEscolaIr(me,x[2]); else openEscola(); return; }
@@ -6271,7 +6273,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v461', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v462', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8863,6 +8865,9 @@ if ('serviceWorker' in navigator) {
         .then(function(id){ if(id) aberto['t'+id]=true; });
     });
   }
+  // 10/12/2026: atalho 🎒 Cadastrar aluno (quadro Pedagógico/Acompanhamento da coordenação)
+  window.bdNovoAluno=function(){ var m=atual(); if(!m||m.papel!=='coordenacao'||ocupadoForm()) return false; formPessoa(null,{papel:'aluno'}); return true; };
+  function ocupadoForm(){ return !!document.querySelector('.escmodal,.escmbox'); }
   function formPessoa(x,pre){
     var m=atual(), papel=x?x.papel:pre.papel, tur=m.turmas||[];
     var corpo=campo('Nome','<input id="efNome" value="'+E(x?x.nome:'')+'" autocomplete="off">');
@@ -10751,7 +10756,7 @@ if ('serviceWorker' in navigator) {
         return rpc('tarefa_entregar',{p_material:x.id,p_texto:tx,p_arquivos:f}); }).then(function(r){ setTimeout(function(){ aviso(r&&r.atrasada?'Entregue (fora do prazo)':'Tarefa entregue ✔'); },600); }).catch(function(e){ throw new Error(novErro(e)); }); });
   }
   function abrirEntregas(x){
-    pararTudo(); novAb={tipo:'entregas',x:x,l:null}; desenharEntregas();
+    pararTudo(); novAb={tipo:'entregas',x:x,l:null}; desenharEntregas(); rubCarrega(novAb);
     rpc('tarefa_entregas',{p_material:x.id}).then(function(l){ if(novAb&&novAb.x===x){ novAb.l=l||[]; desenharEntregas(); } },function(e){ if(novAb){ novAb.erro=novErro(e); desenharEntregas(); } });
     window.scrollTo({top:0});
   }
@@ -10760,12 +10765,12 @@ if ('serviceWorker' in navigator) {
     if(a.erro) h='<div class="escvazio">⚠️ '+E(a.erro)+'</div>';
     else if(!a.l) h='<div class="escvazio">Carregando…</div>';
     else { var ok=a.l.filter(function(y){ return y.em; }).length;
-      h='<button type="button" class="escbtn2 escadd" data-ea="trabnotas" data-t="'+x.turma_id+'" data-id="'+x.id+'" style="margin-bottom:8px">📋 Lançar notas de todos</button><div class="escchc"><span>'+ok+' entregue'+(ok===1?'':'s')+'</span><span style="color:#c0392b">'+(a.l.length-ok)+' sem entregar</span></div>'
+      h='<button type="button" class="escbtn2 escadd" data-ea="trabnotas" data-t="'+x.turma_id+'" data-id="'+x.id+'" style="margin-bottom:8px">📋 Lançar notas de todos</button>'+rubBarra(a)+'<div class="escchc"><span>'+ok+' entregue'+(ok===1?'':'s')+'</span><span style="color:#c0392b">'+(a.l.length-ok)+' sem entregar</span></div>'
         +'<div class="esccard">'+a.l.map(function(y){ return '<div class="escent"><div><b>'+E(y.nome)+'</b> '+(y.em?'<span class="escok">✔ '+dataHora(y.em)+'</span>'+(y.atrasada?' <span class="escnovas">fora do prazo</span>':''):'<span class="escdim">não entregou</span>')
           +(y.nota!=null?' · <b>nota '+nf(y.nota)+'</b>':'')+'</div>'
           +(y.texto?'<div class="esctxt">'+linkify(y.texto)+'</div>':'')+(y.arquivos&&y.arquivos.length?'<div>'+arqsBotoes(y.arquivos)+'</div>':'')
           +(y.comentario?'<div class="escdim">💬 '+E(y.comentario)+'</div>':'')
-          +(y.em?'<button type="button" class="esclink" data-ea="tavaliar" data-id="'+y.aluno_id+'">📝 Dar nota / comentar</button>':'')+'</div>'; }).join('')+'</div>';
+          +(y.em?'<button type="button" class="esclink" data-ea="tavaliar" data-id="'+y.aluno_id+'">📝 Dar nota / comentar</button>'+(a.rub&&a.rub.rubrica?' <button type="button" class="esclink" data-ea="rubcorr" data-id="'+y.aluno_id+'">📐 Corrigir pela rubrica</button>':''):'')+'</div>'; }).join('')+'</div>';
     }
     box.innerHTML=telaNova('📥 Entregas',E(x.titulo)+' · '+E(x.turma)+(x.prazo?' · até '+dmY(x.prazo):''),h);
   }
@@ -11653,6 +11658,98 @@ if ('serviceWorker' in navigator) {
     if(a==='bibren'){ rpc('bib_renovar',{p_emp:+id}).then(function(nv){ aviso('🔄 Renovado até '+ifD(nv)); X.bib={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     return false;
   }
+  // ---------- 📐 Rubricas e 🔎 verificação de cópia entre colegas (10/12/2026) · servidor\rubricas.sql ----------
+  var RUB_MODELOS=[
+    ['Apresentação oral',[['Domínio do conteúdo','Explica com segurança e sem erros.',4],['Clareza e organização','Começo, meio e fim; fala de forma clara.',2],['Postura e voz','Olha para a turma, volume e ritmo adequados.',2],['Material de apoio','Cartaz ou slides ajudam a entender.',1],['Tempo','Respeita o tempo combinado.',1]]],
+    ['Projeto ou experimento',[['Planejamento','Objetivo e etapas claros.',2],['Execução','Fez o que planejou, com cuidado.',3],['Registro e resultados','Anotou, mediu e mostrou os resultados.',3],['Conclusão','Explica o que aprendeu a partir dos resultados.',2]]],
+    ['Trabalho escrito',[['Conteúdo','Ideias corretas e completas sobre o tema.',4],['Organização e clareza','Texto organizado, fácil de entender.',2],['Linguagem e ortografia','Escreve com correção.',2],['Fontes','Indica de onde tirou as informações.',1],['Capricho e prazo','Entregue no prazo e com capricho.',1]]]];
+  function rubNum(v){ return String(Math.round(v*100)/100).replace('.',','); }
+  function rubCarrega(a){ if(!a||!a.x) return; rpc('tarefa_rubrica_ver',{p_material:a.x.id}).then(function(r){ if(novAb===a){ a.rub=r||{}; desenharEntregas(); } },function(e){ if(novAb===a){ a.rub={erro:novErro(e)}; desenharEntregas(); } }); }
+  function rubBarra(a){ var r=a.rub;
+    var nome=r&&r.rubrica?'<b>'+E(r.rubrica.nome)+'</b>':(r&&r.erro?'<span class="escdim">'+(/ativada no servidor|ainda não foi ativada/.test(r.erro)?'falta rodar o SQL rubricas.sql':E(r.erro))+'</span>':(r?'nenhuma':'…'));
+    return '<div class="escacts" style="margin:0 0 8px;align-items:center"><span style="font-size:.9rem">📐 Rubrica: '+nome+'</span><button type="button" class="escbtn2" data-ea="rubescolher">'+(r&&r.rubrica?'Trocar':'Escolher rubrica')+'</button><button type="button" class="escbtn2" data-ea="plagio" title="Compara os textos entregues nesta tarefa e mostra os parecidos.">🔎 Verificar cópia entre colegas</button></div>'; }
+  function rubGerenciar(m,x){ var d=janela('📐 Rubricas','<div id="rgL"><div class="escdim">Carregando…</div></div>','<button type="button" class="escbtn" data-rgnova>＋ Nova rubrica</button><button type="button" class="escbtn2" data-x>← Voltar</button>');
+    d.querySelector('[data-x]').addEventListener('click',fechar);
+    d.querySelector('[data-rgnova]').addEventListener('click',function(){ fechar(); rubForm(m,x,null); });
+    var lista=[];
+    rpc('rubricas_lista',{p_escola:m.escola.id}).then(function(l){ lista=(l||[]).slice().sort(function(p,q){ return String(p.nome).localeCompare(q.nome,'pt',{sensitivity:'base'}); });
+      var atual_=novAb&&novAb.rub&&novAb.rub.rubrica?novAb.rub.rubrica.id:null;
+      d.querySelector('#rgL').innerHTML='<p class="escdim" style="margin-top:0">Escolha a rubrica desta tarefa'+(x?' (<b>'+E(x.titulo)+'</b>)':'')+'. A nota sai de 0 a 10, proporcional aos pontos.</p>'
+        +(lista.length?lista.map(function(r,i){ var tot=(r.criterios||[]).reduce(function(s_,c){ return s_+(+c.max||0); },0);
+          return '<div class="rkl" style="align-items:flex-start"><span style="flex:1"><b>'+E(r.nome)+'</b>'+(r.id===atual_?' <span class="escok">✔ nesta tarefa</span>':'')+'<br><small class="escdim">'+(r.criterios||[]).length+' critério'+((r.criterios||[]).length===1?'':'s')+' · '+rubNum(tot)+' pontos'+(r.compartilhada?' · compartilhada':'')+(r.minha?'':' · de '+E(r.autor||'colega'))+'</small></span>'
+            +(x?'<button type="button" class="escbtn2" data-rgusar="'+i+'">Usar</button>':'')+(r.minha||(atual()||{}).papel==='coordenacao'?'<button type="button" class="esclink" data-rged="'+i+'" title="Editar">✏️</button><button type="button" class="esclink" data-rgdel="'+i+'" title="Apagar">🗑</button>':'')+'</div>'; }).join('')
+          :'<div class="escvazio">Você ainda não tem rubrica. Toque em <b>＋ Nova rubrica</b>; dá para começar de um modelo pronto.</div>')
+        +(x&&atual_?'<p style="margin:10px 0 0"><button type="button" class="esclink" data-rgtira>Não usar rubrica nesta tarefa</button></p>':''); },
+      function(e){ var msg=novErro(e); d.querySelector('#rgL').innerHTML='<div class="escdim">⚠️ '+E(/ativada no servidor|ainda não foi ativada/.test(msg)?'Falta rodar o SQL rubricas.sql no servidor.':msg)+'</div>'; });
+    d.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-rgusar],[data-rged],[data-rgdel],[data-rgtira]'); if(!b) return;
+      if(b.hasAttribute('data-rgtira')){ rpc('tarefa_rubrica_definir',{p_material:x.id,p_rubrica:null}).then(function(){ fechar(); aviso('Tarefa sem rubrica'); rubCarrega(novAb); },function(e2){ aviso(novErro(e2)); }); return; }
+      var r=lista[+(b.getAttribute('data-rgusar')||b.getAttribute('data-rged')||b.getAttribute('data-rgdel'))]; if(!r) return;
+      if(b.hasAttribute('data-rgusar')) rpc('tarefa_rubrica_definir',{p_material:x.id,p_rubrica:r.id}).then(function(){ fechar(); aviso('📐 Rubrica escolhida'); rubCarrega(novAb); },function(e2){ aviso(novErro(e2)); });
+      else if(b.hasAttribute('data-rged')){ fechar(); rubForm(m,x,r); }
+      else if(confirm('Apagar a rubrica "'+r.nome+'"? As notas já dadas continuam.')) rpc('rubrica_apagar',{p_id:r.id}).then(function(){ fechar(); aviso('Rubrica apagada'); rubCarrega(novAb); rubGerenciar(m,x); },function(e2){ aviso(novErro(e2)); }); });
+  }
+  function rubForm(m,x,r){ r=r||{nome:'',criterios:[{n:'',d:'',max:''}],compartilhada:false};
+    function linha(c){ return '<div class="rubcr" style="display:grid;grid-template-columns:1fr 1.6fr 70px 32px;gap:6px;margin:4px 0"><input type="text" data-c="n" maxlength="80" placeholder="Critério" value="'+E(c.n||'')+'"><input type="text" data-c="d" maxlength="300" placeholder="O que se espera (o aluno vê)" value="'+E(c.d||'')+'"><input type="number" data-c="max" min="0.5" max="100" step="0.5" placeholder="Pontos" value="'+E(c.max==null?'':c.max)+'"><button type="button" class="esclink" data-rfdel title="Tirar critério">✖</button></div>'; }
+    var d=janela(r.id?'✏️ Editar rubrica':'＋ Nova rubrica',campo('Nome da rubrica','<input type="text" id="rfN" maxlength="100" value="'+E(r.nome)+'" placeholder="ex.: Trabalho escrito de História">')
+      +(r.id?'':'<p style="margin:4px 0">Começar de um modelo: '+RUB_MODELOS.map(function(md,i){ return '<button type="button" class="escbtn2" data-rfmod="'+i+'">'+E(md[0])+'</button>'; }).join(' ')+'</p>')
+      +'<div style="display:grid;grid-template-columns:1fr 1.6fr 70px 32px;gap:6px;font-size:.78rem;color:#667;margin-top:8px"><span>Critério</span><span>O que se espera</span><span>Pontos</span><span></span></div><div id="rfC">'+r.criterios.map(linha).join('')+'</div>'
+      +'<p style="margin:6px 0"><button type="button" class="esclink" data-rfadd>＋ Critério</button> <span class="escdim" id="rfT"></span></p>'
+      +'<label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" id="rfS"'+(r.compartilhada?' checked':'')+'> Compartilhar com os colegas da escola</label>',
+      '<button type="button" class="escbtn2" data-x>← Voltar</button><button type="button" class="escbtn" data-ok>Salvar</button>');
+    d.querySelector('.escmbox').classList.add('escmlarga');
+    var C=d.querySelector('#rfC');
+    function total(){ var t=0; [].forEach.call(C.querySelectorAll('[data-c="max"]'),function(i){ t+=+String(i.value).replace(',','.')||0; }); d.querySelector('#rfT').textContent='Total: '+rubNum(t)+' pontos (a nota vira de 0 a 10)'; }
+    C.addEventListener('input',total); total();
+    d.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-rfadd],[data-rfdel],[data-rfmod]'); if(!b) return;
+      if(b.hasAttribute('data-rfadd')) C.insertAdjacentHTML('beforeend',linha({}));
+      else if(b.hasAttribute('data-rfdel')){ if(C.children.length>1) b.parentNode.remove(); }
+      else { var md=RUB_MODELOS[+b.getAttribute('data-rfmod')]; C.innerHTML=md[1].map(function(c){ return linha({n:c[0],d:c[1],max:c[2]}); }).join(''); var nn=d.querySelector('#rfN'); if(!nn.value) nn.value=md[0]; }
+      total(); });
+    d.querySelector('[data-x]').addEventListener('click',function(){ fechar(); rubGerenciar(m,x); });
+    d.querySelector('[data-ok]').addEventListener('click',function(){ var bt=this;
+      var cr=[].map.call(C.children,function(l){ return {n:l.querySelector('[data-c="n"]').value.trim(),d:l.querySelector('[data-c="d"]').value.trim(),max:String(l.querySelector('[data-c="max"]').value).replace(',','.')}; }).filter(function(c){ return c.n||c.max; });
+      bt.disabled=true;
+      rpc('rubrica_salvar',{p_escola:m.escola.id,p_id:r.id||null,p_nome:d.querySelector('#rfN').value,p_criterios:cr,p_compartilhada:d.querySelector('#rfS').checked}).then(function(id){
+        fechar(); aviso('Rubrica salva');
+        if(x&&!r.id) return rpc('tarefa_rubrica_definir',{p_material:x.id,p_rubrica:id}).then(function(){ aviso('📐 Rubrica salva e escolhida para esta tarefa'); rubCarrega(novAb); });
+        rubCarrega(novAb); rubGerenciar(m,x); },function(e){ bt.disabled=false; aviso(novErro(e)); }); });
+  }
+  function rubCorrigir(a,y){ var rb=a.rub&&a.rub.rubrica; if(!rb){ aviso('Escolha a rubrica desta tarefa antes.'); return; }
+    var ant=((a.rub.avaliacoes||{})[y.aluno_id])||{}, pts=ant.rubrica_id===rb.id?(ant.pontos||[]):[];
+    var d=janela('📐 Corrigir pela rubrica · '+E(y.nome),'<p class="escdim" style="margin-top:0">'+E(rb.nome)+'. Dê os pontos de cada critério; a nota de 0 a 10 é calculada sozinha e o aluno vê o detalhe.</p>'
+      +(y.texto?'<details style="margin:0 0 8px"><summary class="escdim">Ver o texto entregue</summary><div class="esctxt" style="max-height:200px;overflow:auto">'+linkify(y.texto)+'</div></details>':'')
+      +rb.criterios.map(function(c,i){ var v=pts[i]!=null?pts[i]:'';
+        return '<div class="esccard" style="margin:6px 0;padding:8px 10px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>'+E(c.n)+'</b>'+(c.d?'<br><small class="escdim">'+E(c.d)+'</small>':'')+'</span><span style="white-space:nowrap"><input type="number" data-rp="'+i+'" min="0" max="'+c.max+'" step="0.5" value="'+E(v)+'" style="width:70px"> <small>de '+rubNum(c.max)+'</small></span></div>'
+          +'<div style="display:flex;gap:4px;margin-top:4px">'+[0,0.5,1].map(function(f){ var vv=Math.round(c.max*f*2)/2; return '<button type="button" class="escbtn2" data-rq="'+i+'" data-v="'+vv+'" style="padding:2px 8px;font-size:.8rem">'+(f===0?'Não atendeu':f===1?'Atendeu tudo':'Em parte')+' ('+rubNum(vv)+')</button>'; }).join('')+'</div></div>'; }).join('')
+      +'<p style="font-size:1.05rem;margin:8px 0">Nota: <b id="rcN">–</b></p>'+campo('Comentário para o aluno (opcional)','<textarea id="rcC" rows="3" maxlength="600" style="width:100%">'+E(ant.obs||'')+'</textarea>'),
+      '<button type="button" class="escbtn2" data-x>← Voltar</button><button type="button" class="escbtn" data-ok>Salvar nota</button>');
+    d.querySelector('.escmbox').classList.add('escmlarga');
+    function calc(){ var s_=0,t=0,ok=true; rb.criterios.forEach(function(c,i){ var v=d.querySelector('[data-rp="'+i+'"]').value; t+=+c.max; if(v==='') ok=false; else s_+=+String(v).replace(',','.'); }); d.querySelector('#rcN').textContent=ok?rubNum(Math.round(s_/t*1000)/100)+' ('+rubNum(s_)+' de '+rubNum(t)+' pontos)':'dê os pontos de todos os critérios'; }
+    d.addEventListener('input',calc);
+    d.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-rq]'); if(!b) return; d.querySelector('[data-rp="'+b.getAttribute('data-rq')+'"]').value=b.getAttribute('data-v'); calc(); });
+    calc();
+    d.querySelector('[data-x]').addEventListener('click',fechar);
+    d.querySelector('[data-ok]').addEventListener('click',function(){ var bt=this, p=rb.criterios.map(function(c,i){ var v=d.querySelector('[data-rp="'+i+'"]').value; return v===''?null:+String(v).replace(',','.'); });
+      bt.disabled=true;
+      rpc('tarefa_avaliar_rubrica',{p_material:a.x.id,p_aluno:y.aluno_id,p_pontos:p,p_comentario:d.querySelector('#rcC').value||null}).then(function(n){ fechar(); aviso('Nota '+rubNum(+n)+' salva · o aluno foi avisado'); abrirEntregas(a.x); },function(e){ bt.disabled=false; aviso(novErro(e)); }); });
+  }
+  // compara os textos da mesma tarefa: trechos de 5 palavras em comum (parecido não é prova de cópia)
+  function plagioPalavras(t,orig){ var w=[], o=[]; String(t||'').split(/\s+/).forEach(function(p){ var n=semAcento(p).replace(/[^a-z0-9]/g,''); if(n){ w.push(n); o.push(p); } }); return orig?o:w; }
+  function plagioVer(a){ var l=(a.l||[]).filter(function(y){ return y.texto&&plagioPalavras(y.texto).length>=20; }), N=5;
+    var P=l.map(function(y){ var w=plagioPalavras(y.texto), ow=plagioPalavras(y.texto,true), set={}, pos=[]; for(var i=0;i+N<=w.length;i++){ var k=w.slice(i,i+N).join(' '); set[k]=1; pos.push(k); } return {y:y,w:w,ow:ow,set:set,pos:pos,n:Object.keys(set).length}; });
+    var pares=[];
+    for(var i=0;i<P.length;i++) for(var j=i+1;j<P.length;j++){ var A=P[i], B=P[j], com=0; Object.keys(A.set).forEach(function(k){ if(B.set[k]) com++; });
+      var pc=Math.round(com*100/Math.max(1,Math.min(A.n,B.n))); if(pc<20) continue;
+      var melhor=[0,-1], ini=-1; A.pos.forEach(function(k,ix){ if(B.set[k]){ if(ini<0) ini=ix; if(ix-ini+1>melhor[0]) melhor=[ix-ini+1,ini]; } else ini=-1; });
+      var tr=melhor[1]>=0?A.ow.slice(melhor[1],melhor[1]+melhor[0]+N-1).join(' '):'';
+      pares.push({a:A.y.nome,b:B.y.nome,pc:pc,tr:tr}); }
+    pares.sort(function(p,q){ return q.pc-p.pc; });   // do mais ao menos parecido: ordem com sentido próprio
+    var h='<p class="escdim" style="margin-top:0">Compara <b>'+P.length+'</b> texto'+(P.length===1?'':'s')+' digitado'+(P.length===1?'':'s')+' nesta tarefa, dois a dois. Arquivos (PDF, Word, foto) e textos com menos de 20 palavras não entram.</p>'
+      +(pares.length?tbHTML('Textos parecidos nesta tarefa',['Aluno','Aluno','Parecido','Maior trecho em comum'],pares.map(function(x){ return {cls:x.pc>=50?'perto':'',c:[E(x.a),E(x.b),'<b style="color:'+(x.pc>=50?'#c0392b':'#b26a00')+'">'+x.pc+'%</b>','<small>“'+E(x.tr.length>220?x.tr.slice(0,217)+'…':x.tr)+'”</small>']}; }),true)
+        :'<div class="escvazio">✅ Nenhum par de textos com 20% ou mais de trechos iguais.</div>')
+      +'<p class="escdim" style="font-size:.8rem;margin:8px 0 0">“Parecido” é a parte do texto menor que aparece igual no outro, em trechos de 5 palavras. Semelhança alta não prova cópia (pode ser uma citação ou o enunciado): confira e converse com os alunos. Não compara com a internet.</p>';
+    var d=janela('🔎 Verificar cópia entre colegas',h,'<button type="button" class="escbtn2" data-x>← Voltar</button>'); d.querySelector('.escmbox').classList.add('escmlarga'); d.querySelector('[data-x]').addEventListener('click',fechar);
+  }
   function fotoDataURL(f){ return new Promise(function(ok,no){ var img=new Image(), u=URL.createObjectURL(f);
     img.onload=function(){ var k=Math.min(1,1800/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg',0.85)); };
@@ -11823,6 +11920,9 @@ if ('serviceWorker' in navigator) {
     if(extClique(a,b,id,m)) return true;
     if(a==='novarq'){ abrirArq(b.getAttribute('data-p')); return true; }
     if(a==='tarefanova'){ formMaterial(b.getAttribute('data-t'),true,novAb&&novAb.tipo==='aval'?avSel[novAb.t]:''); return true; }
+    if(a==='rubescolher'&&novAb&&novAb.tipo==='entregas'){ rubGerenciar(m,novAb.x); return true; }
+    if(a==='plagio'&&novAb&&novAb.tipo==='entregas'){ if(!novAb.l){ aviso('Carregando as entregas…'); return true; } plagioVer(novAb); return true; }
+    if(a==='rubcorr'&&novAb&&novAb.tipo==='entregas'){ var yr=(novAb.l||[]).filter(function(z){ return z.aluno_id===id; })[0]; if(yr) rubCorrigir(novAb,yr); return true; }
     if(a==='tavaliar'&&novAb&&novAb.tipo==='entregas'){ var y=(novAb.l||[]).filter(function(z){ return z.aluno_id===id; })[0]; if(!y) return true;
       var nt=prompt('Nota de '+y.nome+' (0 a 10). Deixe vazio para só comentar:',y.nota!=null?nf(y.nota):''); if(nt===null) return true;
       var cm=prompt('Comentário para o aluno (opcional):',y.comentario||''); if(cm===null) return true;
@@ -15412,6 +15512,7 @@ if ('serviceWorker' in navigator) {
     if(a==='rkevas'){ rkpDe={tela:'k:relat2',aba:'class',nome:'Alunos',foco:foco,pag:coordPag,y:window.pageYOffset}; avpFecha(); relAba='evasao'; coordPag=true; aberto.relat2=true; foco='k:relat2'; desenhar(); window.scrollTo(0,0); return; }
     if(a==='coordpag'){ if(!(foco==='k:xavprof'&&b.getAttribute('data-a')==='k:xpesq')) rkpDe=null; rkrDe=null; rkAba=''; rkCri=''; var al=b.getAttribute('data-a'); if(al==='@painel'){ try{ var mpv=atual(); sessionStorage.setItem('bd_volta_pg',JSON.stringify({me:mpv&&mpv.membro_id,alvo:window.bdCoordSo?'q:'+window.bdCoordSo:(foco||null)})); }catch(_){} location.href='app-painel.html'; return; }
       if(al==='@estudo'){ estudoAbrir(); return; }
+      if(al==='@novoaluno'){ formPessoa(null,{papel:'aluno'}); return; }
       if(al==='k:evasao'){ relAba='evasao'; al='k:relat2'; } avpFecha(); coordY=window.pageYOffset; coordPag=true; aberto[al.slice(2)]=true; foco=al; desenhar(); window.scrollTo(0,0); return; }
     if(a==='hubabre'){ var mm=atual(); if(!mm) return; avPag=mm.membro_id; window.bdDoIndice=false; foco=null; profPag=''; profDe=''; desenhar(); window.scrollTo(0,0); return; }
     if(a==='avhubcel'){ aberto.avcel=true; foco='k:avcel'; desenhar(); window.scrollTo(0,0); return; }
