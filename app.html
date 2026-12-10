@@ -6300,7 +6300,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v471', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v472', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -16593,7 +16593,9 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
     function segCancela(){ clearTimeout(segT); segT=null; }
     function segMostra(){ segCancela(); if(!seg||seg.abriu||!seg.el.isConnected) return; esc(); mostra(seg.el); if(!bal) return; alvo=seg.el; seg.abriu=true; var b=bal; clearTimeout(segOff); segOff=setTimeout(function(){ if(bal===b) esc(); },6000); }
     document.addEventListener('touchstart',function(e){ segCancela(); seg=null; if(e.touches.length!==1) return; var el=e.target.closest&&e.target.closest(SB);
-      if(!el||el===document.body||el===document.documentElement||el.isContentEditable||el.tagName==='SELECT'||el.closest('#vzMic,#tree,input,textarea')) return;
+      if(!el||el===document.body||el===document.documentElement||el.isContentEditable||el.tagName==='SELECT'||el.closest('#vzMic,input,textarea')) return;
+      // 10/12/2026: no Índice, só os itens com balão (acessos); itens que se movem (matérias) seguem com o menu de mover
+      if(el.closest('#tree')&&!(el.matches('.trow[title]')&&!el.closest('[data-okind]'))) return;
       var t=e.touches[0]; seg={el:el,x:t.clientX,y:t.clientY,abriu:false}; segT=setTimeout(segMostra,450); },{passive:true,capture:true});
     document.addEventListener('touchmove',function(e){ if(!seg||seg.abriu) return; var t=e.touches[0]; if(Math.abs(t.clientX-seg.x)>10||Math.abs(t.clientY-seg.y)>10){ segCancela(); seg=null; } },{passive:true,capture:true});
     document.addEventListener('touchend',function(e){ segCancela(); if(seg&&seg.abriu){ if(e.cancelable) e.preventDefault(); segFim=Date.now(); } seg=null; },{passive:false,capture:true});
