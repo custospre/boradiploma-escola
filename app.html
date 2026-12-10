@@ -1702,6 +1702,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['⏱ Meu tempo de estudo','Quanto você estudou no app, dia a dia.','p:⏱'],
       ['🗳 Avaliar a escola','Pesquisa anônima sobre os professores, a escola e a coordenação.','p:🗳'],
       ['🎥 Aulas on-line','Aulas de recuperação e aulas virtuais.','p:🎥'],
+      ['📚 Biblioteca','Catálogo da escola e os livros que estão com você.','k:xbib'],
       ['💬 Grupo da turma','Conversa da turma, com moderação da escola.','p:💬 Grupo|k:grupos'],
       ['💬 Fale com a escola','Mensagem para a coordenação ou para um professor da turma.','p:💬 Fale'],
       ['🏆 Ranking','Destaques da turma e do colégio.','p:🏆 Ranking'],
@@ -1712,6 +1713,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📋 Quadro de Avisos e Prazos','Destaques, avisos da escola e dos professores, tarefas e agenda da turma do filho num lugar só.','@quadro'],
       ['📅 Provas e prazos','Provas e trabalhos que o filho anotou no app dele.','p:📅 Provas'],
       ['📒 Notas','Notas oficiais do filho.','p:📒'],
+      ['📚 Biblioteca','Catálogo da escola e os livros que estão com o filho.','k:xbib'],
       ['✅ Frequência','Presenças e faltas do filho.','p:✅'],
       ['📊 Simulados','Acertos do filho nos simulados.','p:📊'],
       ['⏱ Tempo de estudo','Quanto o filho estudou no app na semana.','p:⏱'],
@@ -1728,6 +1730,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['💬 Avisos e recados','Avisos e conversa com a coordenação, recados dos alunos e a Linha direta com os pais.','k:recados'],
       ['📋 Quadro de Avisos e Prazos','Avisos, pendências, agenda e as suas tarefas num lugar só.','@quadroeq'],
       ['🗓 Minhas tarefas','O calendário do ano: o que fazer, até quando e o que está atrasado.','k:xtarefas'],
+      ['📚 Biblioteca','Catálogo da escola e os livros que estão com você.','k:xbib'],
       ['✨ Assistente de IA','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.','k:xiae'],
       ['🧩 Alunos com plano de apoio','Adaptações combinadas para alunos das suas turmas.','k:xpei'],
       ['🧸 Diário da Educação Infantil','Rotina, atividades e recado do dia, publicados para a família.','k:xdinf'],
@@ -1750,6 +1753,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]],
       ['📚 Pedagógico',[
         ['📅 Agenda das turmas','Provas, trabalhos, aulas e eventos de todas as turmas.','k:xagenda'],
+        ['📚 Biblioteca e acervo','Acervo, empréstimos, devoluções e avisos de prazo no celular.','k:xbib'],
         ['📚 Material de estudo e Tarefas','Tudo o que foi enviado às turmas: material e tarefas, com prazos e entregas.','k:mats'],
         ['🎥 Aulas on-line','Aulas de recuperação e aulas virtuais.','k:aulason'],
         ['✍️ Redações','Temas de redação e correções.','k:reds'],
@@ -6267,7 +6271,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v460', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v461', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7839,7 +7843,7 @@ if ('serviceWorker' in navigator) {
   // quem grava passa na frente e avisa que a tela precisa recarregar na próxima abertura
   var cargaEm=0, cargaDe='', rpcVoo=0, rpcFila=[];
   function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso|salvar_lembretes|ia_regras_ler)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
-  var RPCFOCO={quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
+  var RPCFOCO={xbib:/bib_/,quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
   function rpcPrimeiro(fn){ var r=RPCFOCO[String(foco||'').slice(2)]; return !!(r&&r.test(fn)); }
   function rpcProx(){ while(rpcVoo<6&&rpcFila.length){ rpcVoo++; rpcFila.shift()(); } }
   function rpc(fn,args){
@@ -11508,7 +11512,7 @@ if ('serviceWorker' in navigator) {
   function apoiaMasc(doc){ var t=String(doc||''), n=t.replace(/\D/g,'').length, i=0; if(n<6) return t?'•••':''; return t.replace(/\d/g,function(c){ i++; return (i<=3||i>n-2)?'•':c; }); }
   function apoiaBuscar(){ var m=atual(); if(!m) return;
     var al=((m.membros)||[]).filter(function(x){ return x.papel==='aluno'&&!x.bloqueado; }).sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome),'pt',{sensitivity:'base'}); });
-    var d=janela('📋 Informações para o APOIA','<p class="escdim" style="margin-top:0">Digite o nome do aluno. Aparece tudo o que o APOIA pede, pronto para copiar. Só a coordenação vê, e cada consulta fica registrada.</p><input id="apB" type="search" placeholder="Nome do aluno" style="width:100%" autocomplete="off"><div id="apL" style="max-height:340px;overflow:auto;margin-top:6px"></div>','<button type="button" class="escbtn2" data-x>Fechar</button>');
+    var d=janela('📋 Informações para o APOIA','<p class="escdim" style="margin-top:0">Digite o nome do aluno. Aparece tudo o que o APOIA pede, pronto para copiar. Só a coordenação vê, e cada consulta fica registrada.</p><input id="apB" type="search" placeholder="Nome do aluno" style="width:100%" autocomplete="off"><div id="apL" style="max-height:340px;overflow:auto;margin-top:6px"></div>','<button type="button" class="escbtn2" data-x>← Voltar</button>');
     d.querySelector('[data-x]').addEventListener('click',fechar);
     function lista(){ var q=semAcento(d.querySelector('#apB').value).split(/\s+/).filter(Boolean);
       var r=al.filter(function(a){ var n=semAcento(a.nome); return q.every(function(w){ return n.indexOf(w)>=0; }); }).slice(0,40);
@@ -11536,11 +11540,12 @@ if ('serviceWorker' in navigator) {
       +blocos.map(function(b,i){ return bloco(b[0],b[1],i); }).join('')
       +'<details style="margin-top:6px"><summary class="escdim">🔒 Últimos acessos a esta ficha</summary><div style="font-size:.85rem">'+(f.acessos||[]).map(function(a){ return ifD(a.em)+' '+new Date(a.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · '+E(a.quem||'')+' · '+E(a.acao||''); }).join('<br>')+'</div></details>'
       +'<p class="escdim" style="font-size:.8rem;margin:8px 0 0">Dados para a escola cumprir a comunicação de infrequência. Só a coordenação vê; cada consulta, cópia e alteração fica registrada. O BoraDiploma não acessa nem envia nada ao APOIA.</p>';
-    var w=janela('📋 Informações para o APOIA',h,'<button type="button" class="escbtn" data-apall>📋 Copiar tudo</button><button type="button" class="escbtn2" data-aped>✏️ Dados de cadastro</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+    var w=janela('📋 Informações para o APOIA',h,'<button type="button" class="escbtn2" data-apvolta>← Voltar</button><button type="button" class="escbtn" data-apall>📋 Copiar tudo</button><button type="button" class="escbtn2" data-aped>✏️ Dados de cadastro</button><button type="button" class="escbtn2" data-x>Fechar</button>');
     w.querySelector('.escmbox').classList.add('escmlarga');
     function copia(t,acao){ rpc('apoia_registrar',{p_aluno:aid,p_acao:acao}).catch(function(){});
       (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ aviso('Copiado'); },function(){ prompt('Copie o texto:',t); }); }
     w.querySelector('[data-x]').addEventListener('click',fechar);
+    w.querySelector('[data-apvolta]').addEventListener('click',function(){ fechar(); apoiaBuscar(); });
     w.querySelector('[data-apall]').addEventListener('click',function(){ copia(blocos.map(function(b){ return b[0].toUpperCase()+'\n'+txt(b[1],true); }).join('\n\n'),'copiou a ficha inteira'); });
     w.querySelector('[data-aped]').addEventListener('click',function(){ fechar(); apoiaEditar(aid,f); });
     w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-apc]'); if(!b) return; var bl=blocos[+b.getAttribute('data-apc')]; copia(txt(bl[1],true),'copiou: '+bl[0]); });
@@ -11548,12 +11553,105 @@ if ('serviceWorker' in navigator) {
   function apoiaEditar(aid,f){ var dd=f.dados||{};
     var w=janela('✏️ Dados de cadastro para o APOIA · '+E(f.aluno),'<p class="escdim" style="margin-top:0">Preencha só o que o APOIA ainda não tiver (alunos da rede estadual costumam já estar cadastrados lá). Só a coordenação vê; a alteração fica registrada.</p><div class="escnotf">'
       +APOIA_CAMPOS.map(function(c){ return campo(c[1],'<input type="text" data-k="'+c[0]+'" value="'+E(dd[c[0]]||'')+'" maxlength="'+(c[0]==='endereco'?300:120)+'" autocomplete="off">'); }).join('')+'</div>',
-      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      '<button type="button" class="escbtn2" data-x>← Voltar</button><button type="button" class="escbtn" data-ok>Salvar</button>');
     w.querySelector('.escmbox').classList.add('escmlarga');
     w.querySelector('[data-x]').addEventListener('click',function(){ fechar(); apoiaFicha(aid); });
     w.querySelector('[data-ok]').addEventListener('click',function(){ var p={}; [].forEach.call(w.querySelectorAll('[data-k]'),function(x){ p[x.getAttribute('data-k')]=x.value.trim(); });
       this.disabled=true; var bt=this;
       rpc('apoia_dados_salvar',{p_aluno:aid,p:p}).then(function(){ aviso('Salvo'); fechar(); apoiaFicha(aid); },function(e){ bt.disabled=false; aviso(novErro(e)); }); });
+  }
+  // ---------- 📚 Biblioteca e acervo (10/12/2026) · servidor\biblioteca.sql ----------
+  // Coordenação: acervo, empréstimos, renovação, devolução e regras. Aluno, família e professor: catálogo e os próprios empréstimos.
+  function bibDados(m){ var c=xCarrega('bib',m.escola.id,'bib_painel',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):null; }
+  function bibAz(a,b){ return String(a||'').localeCompare(String(b||''),'pt',{sensitivity:'base'}); }
+  function bibConta(m){ var d=bibDados(m); if(!d) return 'carregando…'; var ab=(d.emprestimos||[]).filter(function(e){ return !e.devolvido_em; }), at=ab.filter(function(e){ return e.atraso>0; }).length;
+    if(d.coord) return (d.livros||[]).length+' título'+((d.livros||[]).length===1?'':'s')+' · '+ab.length+' emprestado'+(ab.length===1?'':'s')+(at?' · <b style="color:#c0392b">'+at+' em atraso</b>':'');
+    return ab.length?ab.length+' livro'+(ab.length===1?'':'s')+' com você'+(at?' · <b style="color:#c0392b">em atraso</b>':''):'catálogo da escola'; }
+  function bibSecao(m){ return secao('xbib','📚 Biblioteca',aberto.xbib?bibConta(m):'acervo e empréstimos',aberto.xbib?bibHTML(m):'<div class="escdim">Abra para ver o acervo e os empréstimos.</div>'); }
+  function bibPrazo(e){ return e.devolvido_em?'devolvido em '+ifD(e.devolvido_em):(e.atraso>0?'<b style="color:#c0392b">'+ifD(e.prazo)+' · '+e.atraso+' dia'+(e.atraso===1?'':'s')+' de atraso</b>':ifD(e.prazo)); }
+  function bibBusca(id,ph){ return '<input type="search" data-bibq="'+id+'" placeholder="'+E(ph)+'" style="width:100%;margin:0 0 6px" autocomplete="off">'; }
+  function bibHTML(m){ var d=bibDados(m); if(!d){ var cc=X.bib[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/ativada no servidor|ainda não foi ativada/.test(cc.erro)?'A biblioteca ainda não foi ativada no servidor (falta rodar o SQL biblioteca.sql).':cc.erro):'Carregando…')+'</div>'; }
+    var lv=d.livros||[], em=d.emprestimos||[], ab=em.filter(function(e){ return !e.devolvido_em; }), h='';
+    function disp(l){ var n=l.exemplares-l.fora; return n>0?'<b style="color:#1b6b2d">'+n+' de '+l.exemplares+'</b>':'<span style="color:#c0392b">nenhum agora</span>'+(l.exemplares?' <small class="escdim">(de '+l.exemplares+')</small>':''); }
+    if(d.coord){ var cf=d.config||{};
+      h+='<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="bibemp">📤 Emprestar</button><button type="button" class="escbtn2" data-ea="bibnovo">➕ Novo livro</button><button type="button" class="escbtn2" data-ea="bibcolar" title="Cole uma lista da planilha: um livro por linha.">📋 Colar lista de livros</button><button type="button" class="escbtn2" data-ea="bibcfg">⚙️ Regras</button></div>'
+        +'<p class="escdim" style="margin:0 0 8px;font-size:.84rem">Prazo de '+cf.prazo_dias+' dias, até '+cf.max_livros+' livro'+(cf.max_livros===1?'':'s')+' por pessoa, renovação até 2 vezes. O leitor (e a família, se for aluno) recebe aviso no celular na véspera do prazo e quando atrasa.</p>';
+      h+='<h4 style="margin:8px 0 4px">📤 Emprestados agora</h4>';
+      h+=ab.length?tbHTML('Livros emprestados',['Livro','Leitor','Turma','Retirado','Prazo',''],ab.map(function(e){
+        return {cls:e.atraso>0?'perto':'',c:[E(e.titulo)+(e.tombo?' <small class="escdim">· tombo '+E(e.tombo)+'</small>':''),E(e.leitor)+(e.papel!=='aluno'?' <small class="escdim">('+(e.papel==='professor'?'professor':'coordenação')+')</small>':''),E(e.turma||''),ifD(e.retirado_em),bibPrazo(e)+(e.renovacoes?' <small class="escdim">· renovado '+e.renovacoes+'x</small>':''),
+          '<button type="button" class="esclink" data-ea="bibdev" data-id="'+e.id+'">✅ Devolvido</button> '+(e.renovacoes<2?'<button type="button" class="esclink" data-ea="bibren" data-id="'+e.id+'">🔄 Renovar</button>':'')]}; }),true)
+        :'<div class="escdim" style="padding:4px 2px">Nenhum livro emprestado agora.</div>';
+      h+='<h4 style="margin:12px 0 4px">📚 Acervo</h4>';
+      h+=lv.length?bibBusca('acervo','Buscar por título, autor, categoria ou tombo')+'<div data-bibt="acervo">'+tbHTML('Acervo da biblioteca',['Título','Autor','Categoria','Tombo','Disponíveis','Onde fica',''],lv.map(function(l){
+        return [E(l.titulo)+(l.ano?' <small class="escdim">('+l.ano+')</small>':''),E(l.autor||''),E(l.categoria||''),E(l.tombo||''),disp(l),E(l.local||''),
+          (l.exemplares-l.fora>0?'<button type="button" class="esclink" data-ea="bibemp" data-id="'+l.id+'">📤</button> ':'')+'<button type="button" class="esclink" data-ea="bibed" data-id="'+l.id+'" title="Editar">✏️</button> <button type="button" class="esclink" data-ea="bibdel" data-id="'+l.id+'" title="Tirar do acervo">🗑</button>']; }),true)+'</div>'
+        :'<div class="escvazio">O acervo está vazio. Toque em <b>➕ Novo livro</b> ou em <b>📋 Colar lista de livros</b> para começar.</div>';
+      var hist=em.filter(function(e){ return e.devolvido_em; });
+      if(hist.length) h+='<details style="margin-top:10px"><summary class="escdim">🕘 Devolvidos nos últimos 120 dias ('+hist.length+')</summary>'+tbHTML('Livros devolvidos',['Livro','Leitor','Turma','Retirado','Devolvido'],hist.map(function(e){ return [E(e.titulo),E(e.leitor),E(e.turma||''),ifD(e.retirado_em),ifD(e.devolvido_em)]; }))+'</details>';
+      return h; }
+    h+='<h4 style="margin:0 0 4px">📖 '+(m.papel==='responsavel'?'Livros com o seu filho':'Livros com você')+'</h4>';
+    h+=em.length?em.map(function(e){ return '<div class="rkl"><span style="flex:1"><b>'+E(e.titulo)+'</b>'+(e.autor?' <span class="escdim">· '+E(e.autor)+'</span>':'')+(m.papel==='responsavel'?'<br><small>'+E(e.leitor)+'</small>':'')+'<br><small>'+(e.devolvido_em?'✅ '+bibPrazo(e):'Devolver até '+bibPrazo(e))+'</small></span></div>'; }).join('')
+      :'<div class="escdim" style="padding:4px 2px">Nenhum livro emprestado.</div>';
+    h+='<h4 style="margin:12px 0 4px">📚 Catálogo da biblioteca</h4>';
+    h+=lv.length?bibBusca('cat','Buscar por título, autor ou categoria')+'<div data-bibt="cat">'+tbHTML('Catálogo da biblioteca',['Título','Autor','Categoria','Disponível'],lv.map(function(l){ return [E(l.titulo),E(l.autor||''),E(l.categoria||''),l.exemplares-l.fora>0?'✅ sim':'⏳ emprestado']; }),true)+'</div>'
+      :'<div class="escdim">A escola ainda não cadastrou livros.</div>';
+    h+='<p class="escdim" style="font-size:.78rem;margin:8px 0 0">Para pegar um livro, procure a biblioteca da escola. Você recebe aviso no celular na véspera do prazo.</p>';
+    return h; }
+  document.addEventListener('input',function(e){ var q=e.target&&e.target.getAttribute&&e.target.getAttribute('data-bibq'); if(!q) return;
+    var t=document.querySelector('[data-bibt="'+q+'"]'), w=semAcento(e.target.value).split(/\s+/).filter(Boolean); if(!t) return;
+    [].forEach.call(t.querySelectorAll('tbody tr'),function(r){ var x=semAcento(r.textContent); r.style.display=w.every(function(p){ return x.indexOf(p)>=0; })?'':'none'; }); });
+  function bibLivroForm(m,l){ l=l||{};
+    var f=[['titulo','Título *'],['autor','Autor'],['editora','Editora'],['ano','Ano'],['isbn','ISBN'],['categoria','Categoria (ex.: literatura infantil, didático)'],['tombo','Nº de tombo'],['exemplares','Quantos exemplares'],['local','Onde fica (estante/prateleira)'],['obs','Observação (só a coordenação vê)']];
+    var w=janela(l.id?'✏️ Editar livro':'➕ Novo livro','<div class="escnotf">'+f.map(function(c){ var v=l[c[0]]; if(c[0]==='exemplares'&&v==null) v=1;
+      return campo(c[1],'<input type="'+(c[0]==='ano'||c[0]==='exemplares'?'number':'text')+'" data-k="'+c[0]+'" value="'+E(v==null?'':v)+'"'+(c[0]==='exemplares'?' min="0" max="999"':'')+' autocomplete="off">'); }).join('')+'</div>',
+      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ var p={}; [].forEach.call(w.querySelectorAll('[data-k]'),function(x){ p[x.getAttribute('data-k')]=x.value.trim(); });
+      return rpc('bib_livro_salvar',{p_escola:m.escola.id,p_id:l.id?+l.id:null,p:p}).then(function(){ X.bib={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  function bibColar(m){
+    var w=janela('📋 Colar lista de livros','<p class="escdim" style="margin-top:0">Copie da planilha e cole aqui: <b>um livro por linha</b>, nesta ordem de colunas: <b>título, autor, editora, ano, categoria, tombo, exemplares, onde fica</b>. Só o título é obrigatório. As colunas podem vir separadas por tabulação (da planilha) ou por ponto e vírgula.</p><textarea id="bcT" rows="10" style="width:100%" placeholder="Dom Casmurro;Machado de Assis;Ática;1899;Literatura;0001;2;Estante A"></textarea><div id="bcR" class="escdim"></div>',
+      '<button type="button" class="escbtn" data-ok>Cadastrar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    w.querySelector('.escmbox').classList.add('escmlarga');
+    ligar(w,function(){ var ls=w.querySelector('#bcT').value.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+      if(!ls.length) return Promise.reject(new Error('Cole ao menos um livro.'));
+      if(ls.length>500) return Promise.reject(new Error('Cole no máximo 500 livros de cada vez.'));
+      var K=['titulo','autor','editora','ano','categoria','tombo','exemplares','local'], ok=0, erros=[];
+      if(/^t[ií]tulo\b/i.test(ls[0])) ls.shift();
+      return ls.reduce(function(pr,lin,i){ return pr.then(function(){ var c=lin.split(lin.indexOf('\t')>=0?'\t':';'), p={}; K.forEach(function(k,j){ p[k]=(c[j]||'').trim(); }); if(!p.exemplares) p.exemplares='1';
+        w.querySelector('#bcR').textContent='Cadastrando '+(i+1)+' de '+ls.length+'…';
+        return rpc('bib_livro_salvar',{p_escola:m.escola.id,p_id:null,p:p}).then(function(){ ok++; },function(e){ erros.push('linha '+(i+1)+': '+novErro(e)); }); }); },Promise.resolve())
+        .then(function(){ X.bib={}; if(erros.length){ aviso(ok+' cadastrado(s); '+erros.length+' com problema'); alert('Não entraram:\n'+erros.slice(0,15).join('\n')); } else aviso(ok+' livro'+(ok===1?'':'s')+' cadastrado'+(ok===1?'':'s')); }); });
+  }
+  function bibEmprestar(m,livroId){ var d=bibDados(m)||{}, lv=(d.livros||[]).filter(function(l){ return l.exemplares-l.fora>0; }), cf=d.config||{};
+    if(!lv.length){ aviso('Não há livro disponível no acervo agora.'); return; }
+    var tn={}; (m.turmas||[]).forEach(function(t){ tn[t.id]=t.nome; });
+    var pes=((m.membros)||[]).filter(function(x){ return !x.bloqueado&&(x.papel==='aluno'||x.papel==='professor'||x.papel==='coordenacao'); }).sort(function(a,b){ return bibAz(a.nome,b.nome); });
+    var hoje=new Date(), pz=new Date(hoje.getTime()+(cf.prazo_dias||7)*864e5), pzs=pz.getFullYear()+'-'+String(pz.getMonth()+1).padStart(2,'0')+'-'+String(pz.getDate()).padStart(2,'0');
+    var w=janela('📤 Emprestar livro',campo('Livro','<select id="beL">'+lv.slice().sort(function(a,b){ return bibAz(a.titulo,b.titulo); }).map(function(l){ return '<option value="'+l.id+'"'+(String(l.id)===String(livroId)?' selected':'')+'>'+E(l.titulo)+(l.autor?' · '+E(l.autor):'')+(l.tombo?' · tombo '+E(l.tombo):'')+'</option>'; }).join('')+'</select>')
+      +campo('Leitor','<input type="search" id="beQ" placeholder="Digite o nome" autocomplete="off" style="width:100%"><select id="beP" size="6" style="width:100%;margin-top:4px">'+pes.map(function(x){ return '<option value="'+E(x.id)+'">'+E(x.nome)+' · '+E(x.papel==='aluno'?(tn[x.turma_id]||'aluno'):(x.papel==='professor'?'professor':'coordenação'))+'</option>'; }).join('')+'</select>')
+      +campo('Devolver até','<input type="date" id="beD" value="'+pzs+'">'),
+      '<button type="button" class="escbtn" data-ok>Emprestar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    var sel=w.querySelector('#beP');
+    w.querySelector('#beQ').addEventListener('input',function(){ var q=semAcento(this.value).split(/\s+/).filter(Boolean), pri=null;
+      [].forEach.call(sel.options,function(o){ var ok=q.every(function(p){ return semAcento(o.textContent).indexOf(p)>=0; }); o.hidden=!ok; if(ok&&!pri) pri=o; }); if(pri) sel.value=pri.value; });
+    ligar(w,function(){ if(!sel.value) return Promise.reject(new Error('Escolha o leitor.'));
+      return rpc('bib_emprestar',{p_livro:+w.querySelector('#beL').value,p_leitor:sel.value,p_prazo:w.querySelector('#beD').value||null}).then(function(){ X.bib={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  function bibRegras(m){ var cf=(bibDados(m)||{}).config||{};
+    var w=janela('⚙️ Regras da biblioteca',campo('Prazo do empréstimo (dias)','<input type="number" id="brP" min="1" max="60" value="'+(cf.prazo_dias||7)+'">')+campo('Máximo de livros por pessoa','<input type="number" id="brM" min="1" max="20" value="'+(cf.max_livros||2)+'">')+'<p class="escdim" style="font-size:.8rem">A renovação dá mais um prazo igual, até 2 vezes.</p>',
+      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    ligar(w,function(){ return rpc('bib_config_salvar',{p_escola:m.escola.id,p_prazo:+w.querySelector('#brP').value,p_max:+w.querySelector('#brM').value}).then(function(){ X.bib={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  function bibClique(a,b,id,m){
+    if(a==='bibnovo'){ bibLivroForm(m,null); return true; }
+    if(a==='bibcolar'){ bibColar(m); return true; }
+    if(a==='bibcfg'){ bibRegras(m); return true; }
+    if(a==='bibemp'){ bibEmprestar(m,id); return true; }
+    if(a==='bibed'){ var l=((bibDados(m)||{}).livros||[]).filter(function(x){ return String(x.id)===String(id); })[0]; if(l) bibLivroForm(m,l); return true; }
+    if(a==='bibdel'){ if(confirm('Tirar este livro do acervo? O histórico de empréstimos continua guardado.')) rpc('bib_livro_apagar',{p_id:+id}).then(function(){ aviso('Livro tirado do acervo'); X.bib={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='bibdev'){ rpc('bib_devolver',{p_emp:+id}).then(function(){ aviso('✅ Devolução registrada'); X.bib={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='bibren'){ rpc('bib_renovar',{p_emp:+id}).then(function(nv){ aviso('🔄 Renovado até '+ifD(nv)); X.bib={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false;
   }
   function fotoDataURL(f){ return new Promise(function(ok,no){ var img=new Image(), u=URL.createObjectURL(f);
     img.onload=function(){ var k=Math.min(1,1800/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
@@ -12717,7 +12815,7 @@ if ('serviceWorker' in navigator) {
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -14128,11 +14226,11 @@ if ('serviceWorker' in navigator) {
 
 
   // ---------- encaixe nas telas ----------
-  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+mtSecao(m)+cdSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
+  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+bibSecao(m)+mtSecao(m)+cdSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+waSecao(m)+crSecao(m)+eduSecao(m)+rsmSecao(m)+dcSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+waSecao(m)+crSecao(m)+eduSecao(m)+rsmSecao(m)+dcSecao(m)+bibSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -14925,7 +15023,7 @@ if ('serviceWorker' in navigator) {
   window.bdQuadroEquipe=function(membro){ var m=membro?dados.filter(function(x){ return x.membro_id===membro; })[0]:null; eqAbrir(false,m||null); if(!m&&!eqMembro()&&window.bdEscolaIr&&membro){ window.bdEscolaIr(membro,null); irQuadro=membro; } };
   // abre sozinho uma vez, para quem é só da equipe e tem algo pedindo atenção
   function eqAuto(){ if(eqAutoFeito||!window.bdSoEquipe()||!eqMembro()) return; var vi=document.getElementById('view-index'); eqAutoFeito=true; if(vi&&vi.hidden) return; eqAbrir(true); }
-  function extProf(m){ var h=ldHTML(m)+faleHTML(m);
+  function extProf(m){ var h=ldHTML(m)+faleHTML(m)+bibSecao(m);
     h+=secao('dest','📌 Destaques para as suas turmas',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' publicado'+(destLista[m.escola.id].length===1?'':'s'):'aparecem na tela inicial dos alunos e pais'),destCoordHTML(m));
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
     h+=secao('xautz','✍️ Autorizações','passeios e saídas',autzHTML(m));
@@ -14945,6 +15043,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xocorr','📋 Ocorrências',ocSub(m),ocorrHTML(m,''));
     h+=secao('xqueda','📉 Queda de rendimento','últimos 30 dias',quedaHTML(m,false));
     h+=dcSecao(m);
+    h+=bibSecao(m);
     h+=stSecao(m);
     h+=mtSecao(m);
     h+=cdSecao(m);
@@ -14978,6 +15077,7 @@ if ('serviceWorker' in navigator) {
     if(ginClique(a,b,id,m)) return true;
     if(ifClique(a,b,id,m)) return true;
     if(dcClique(a,b,id,m)) return true;
+    if(bibClique(a,b,id,m)) return true;
     if(stClique(a,b,id,m)) return true;
     if(mtClique(a,b,id,m)) return true;
     if(cdClique(a,b,id,m)) return true;
