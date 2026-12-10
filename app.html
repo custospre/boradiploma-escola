@@ -1743,13 +1743,18 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['🔄 Substituições','Aulas em que você substitui um colega: registra o conteúdo do dia só no dia marcado.','k:subst'],
       ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]]]},
     {p:'coordenacao', t:'🏫 Acesso Coordenação', g:[
-      ['👥 Pessoas e acessos',[
-        ['🛠 Acessos e cadastros','Cadastrar, convidar, liberar, bloquear e remover pessoas.','@painel'],
-        ['📚 Turmas','Turmas, alunos de cada uma e grade de horários.','k:turmas'],
-        ['🧑‍🏫 Professores','Cadastro e turmas, avaliações, ocorrências e tarefas dos professores.','g:prof'],
-        ['🏫 Coordenação','Pessoas da coordenação.','k:coord'],
-        ['🎒 Alunos sem turma','Alunos que ainda não estão em nenhuma turma.','k:semturma']]],
+      ['👥 Acessos e cadastros',[   // 10/12/2026: pedido do dono: todo cadastro num lugar só
+        ['📚 Cadastro de turmas','Criar turmas, alunos e responsáveis de cada uma e grade de horários.','k:turmas'],
+        ['🧑‍🏫 Cadastro de professores','Cadastrar professor e escolher as turmas e matérias dele.','k:profs'],
+        ['🏫 Cadastro da coordenação','Pessoas da coordenação.','k:coord'],
+        ['🎒 Alunos sem turma','Alunos que ainda não estão em nenhuma turma.','k:semturma'],
+        ['🎒 Cadastrar aluno','Novo aluno: nome, nascimento e turma. Depois cadastre a família.','@novoaluno'],
+        ['📇 Cadastro da família','Telefone, e-mail e endereço das famílias, com conferência das atualizações.','k:xcad'],
+        ['🎓 Matrículas e vagas','Quadro de vagas, pré-matrículas, lista de espera e rematrícula.','k:xmat'],
+        ['🎓 Situação dos alunos','Ativos, transferidos, evadidos e concluintes, com histórico de mudanças.','k:xstat'],
+        ['📘 Cadastro de matérias','Matérias da escola com professores, turmas e horários; quadro em PDF.','k:xmatcad']]],
       ['📢 Comunicação',[
+        ['🔐 Convites, liberar e bloquear','Cadastrar pessoa, importar lista, convites, liberar, bloquear e remover.','@painel'],
         ['📌 Destaques da tela inicial','Eventos e avisos em destaque na tela inicial de todos.','k:dest'],
         ['💬 Avisos e recados','Avisos da escola, Fale com a escola, Linha direta, Disque-denúncia e tudo o que foi dito.','g:avrec'],
         ['💬 Grupos das turmas','Grupos de alunos e de pais, com moderação.','k:grupos'],
@@ -1758,9 +1763,10 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🍽 Cardápio da semana','Refeições de cada dia, alergênicos e aviso às famílias no celular.','k:xcard'],
         ['📸 Mural de fotos','Fotos de atividades e eventos, só com alunos autorizados pela família.','k:xmural'],
         ['📲 WhatsApp com as famílias','Botão que abre a conversa com mensagem pronta, só para quem autorizou.','k:xwa'],
-        ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]],
+        ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel']]],
       ['📚 Pedagógico',[
         ['📅 Agenda das turmas','Provas, trabalhos, aulas e eventos de todas as turmas.','k:xagenda'],
+        ['🧑‍🏫 Professores','Avaliação dos professores, avaliação pelos alunos, ocorrências, planos e tarefas.','g:prof'],
         ['📚 Biblioteca e acervo','Acervo, empréstimos, devoluções e avisos de prazo no celular.','k:xbib'],
         ['📚 Material de estudo e Tarefas','Tudo o que foi enviado às turmas: material e tarefas, com prazos e entregas.','k:mats'],
         ['🎥 Aulas on-line','Aulas de recuperação e aulas virtuais.','k:aulason'],
@@ -1772,10 +1778,6 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🏆 Ranking','Classificação pelos critérios da escola e destaques.','k:quadro']]],
       ['📈 Acompanhamento',[
         ['📄 Declarações','Matrícula, frequência e comparecimento: pedidos da família e livro de emissões.','k:xdecl'],
-        ['🎓 Situação dos alunos','Ativos, transferidos, evadidos e concluintes, com histórico de mudanças.','k:xstat'],
-        ['🎓 Matrículas e vagas','Quadro de vagas, pré-matrículas, lista de espera e rematrícula.','k:xmat'],
-        ['🎒 Cadastrar aluno','Novo aluno: nome, nascimento e turma. Depois cadastre a família.','@novoaluno'],
-        ['📇 Cadastro da família','Telefone, e-mail e endereço das famílias, com conferência das atualizações.','k:xcad'],
         ['🗂 Conselho de Classe','Pauta com notas e faltas, decisões por aluno e ata em PDF.','k:xcons'],
         ['🏛 Avaliação da gestão','Pesquisa anônima em 4 eixos: administrativo, financeiro, democrático e pedagógico.','k:xgest'],
         ['📝 Contratos','Modelos, envio para as famílias e assinatura eletrônica.','k:xcont'],
@@ -1799,7 +1801,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🤖 Regras da IA','O que a IA pode fazer com os alunos.','k:iaregras'],
         ['📵 Celular na escola','Regra do celular (Lei 15.100).','k:celular'],
         ['📅 Períodos do ano','Como a escola divide o ano e as datas.','k:periodos'],
-        ['🎨 Marca e segurança','Logo, cores e PIN opcional.','k:seg']]]]}
+        ['🎨 Marca e segurança','Logo, cores e PIN opcional.','k:seg'],
+        ['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]]]}
   ];
   window.bdAcessoCoord=ACESSOS.filter(function(a){ return a.p==='coordenacao'; })[0].g;
   function escolaArvore(){
@@ -1811,12 +1814,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       /* 09/12/2026: pedido do dono: títulos do 2º nível em MAIÚSCULAS e só o setor em minúsculas: PEDAGÓGICO - Coordenação */
       function T2(nome){ var m=String(nome).match(/^([^A-Za-zÀ-ÿ0-9]+\s)?([\s\S]*)$/); return (m[1]||'')+m[2].toLocaleUpperCase('pt-BR')+' - '+QUEM; }
       // 07/12/2026 (09/12: os cinco quadros): cada quadro abre direto pelo índice, só com o quadro escolhido
-      if(a.p==='coordenacao'){ var cq=[], filhosPed=[], iPed=-1; a.g.forEach(function(g,gi){ var no={label:T2(g[0]), act:'acesso:'+ai+':q:'+gi, vz:'', extra:'<small class="tdesc">Abre o quadro com os botões de '+esc(g[0].replace(/^\S+\s/,''))+'.</small>'}, nm=g[0].replace(/^\S+\s/,'');
-          /* 09/12/2026: pedido do dono: Acompanhamento e Comunicação abrem dentro do Pedagógico */
-          if(nm==='Acompanhamento'||nm==='Comunicação') return; if(nm==='Pedagógico'){ no.label=T2('📚 Pedagógico'); no.extra='<small class="tdesc">Abre a página com Pedagógico, Acompanhamento e Comunicação.</small>'; } cq.push(no); });
-        cq.push({label:T2('📢 Avisos e recados'), act:'acesso:'+ai+':av:0', vz:'', extra:'<small class="tdesc">Avisos, recados, prazos e avisos no celular num lugar só.</small>'});
-        cq.push({label:T2('🏫 Todos os quadros'), act:'acesso:'+ai+':*:0', vz:'', extra:'<small class="tdesc">Abre os cinco quadros: Acompanhamento, Comunicação, Configurações, Pedagógico e Pessoas e acessos.</small>'});
-        return {label:a.t+(meu[a.p]?'':' 👁'), children:alfaNos(cq), vz:''}; }
+      if(a.p==='coordenacao'){   // 10/12/2026: pedido do dono: um item só, que abre o painel com as sanfonas
+        return {label:a.t+(meu[a.p]?'':' 👁'), children:[{label:T2('📋 Painel da Coordenação'), act:'acesso:'+ai+':*:0', vz:'Abrir painel da coordenação', extra:'<small class="tdesc">Abre os quadros em sanfonas: Acessos e cadastros, Acompanhamento, Comunicação, Configurações e Pedagógico.</small>'}], vz:''}; }
       if(a.p==='aluno'||a.p==='responsavel') return {label:a.t+(meu[a.p]?'':' 👁'), act:'acesso:'+ai+':*:0', vz:'Abrir '+a.t.replace(/^\S+\s/,'')};   // 08/12/2026: pedido do dono: abre direto a tela de botões
       function folha(x,gi,ii){ return {label:T2(x[0]), act:'acesso:'+ai+':'+gi+':'+ii, vz:'', extra:'<small class="tdesc">'+esc(x[1])+'</small>'}; }
       var NOMEAV={'k:avcel':'🔔 Avisos no celular','k:recados':'💬 Mensagens e recados','@quadroeq':'📋 Quadro de prazos'};
@@ -1830,7 +1829,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     function nome(x){ return x.replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); }
     a.g[0][1].forEach(function(x){ var tit=x[0], onde=(al?/[Nn]otas|[Ff]requência|[Tt]empo de estudo|Ocorrênc|Ranking/:/Frequência|Notas|[Ss]imulado|Tempo de estudo|Ocorrênc|Ranking/).test(tit)?'Acompanhamento':/Linha direta|Fale|Grupo|Disque|Pais|Avaliar|Segurança/.test(tit)?'Comunicação':terc; col[onde].push(x); });
     return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0">'+Object.keys(col).map(function(k){ return '<div style="display:flex;flex-direction:column;gap:6px;border:1px solid var(--line,#ddd);border-radius:12px;padding:10px"><b>'+k+'</b>'+col[k].sort(function(p,q){ return nome(p[0]).localeCompare(nome(q[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return '<span role="button" tabindex="0" data-prev="'+esc(x[1])+'" title="'+esc(x[1])+'" style="display:block;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:var(--accent,#1a1aff);font-weight:700;font-size:.88rem;cursor:pointer">'+esc(x[0])+'</span>'; }).join('')+'</div>'; }).join('')+'</div><p class="vcdesc" style="min-height:2.4em;font-weight:600"></p>'; }
-  function acessoAbre(ai,gi,ii){ var a=ACESSOS[+ai]; if(!a) return; var gq=gi==='q'?a.g[+ii]:null; var x=gi==='av'?['📢 Avisos e recados','Avisos, recados, prazos e avisos no celular num lugar só.','avhub']:gi==='qa'?['📋 Quadro de Avisos e Prazos','Avisos, pendências e prazos num lugar só.','@quadroeq']:gq?(function(){ var ns=/Pedagógico/.test(gq[0])?a.g.filter(function(g){ return /Pedagógico|Acompanhamento|Comunicação/.test(g[0]); }):[gq]; return [gq[0],'Botões: '+[].concat.apply([],ns.map(function(g){ return g[1]; })).map(function(y){ return y[0].replace(/^\S+\s/,''); }).join(', ')+'.','q:'+ns.map(function(g){ return g[0]; }).join('|')]; })():gi==='*'?[a.t,a.p==='coordenacao'?'Gestão da escola em cinco quadros: Acompanhamento, Comunicação, Configurações, Pedagógico e Pessoas e acessos.':'Os botões desta tela. Toque num deles para ver o que ele faz.',null]:((a.g[+gi]||[])[1]||[])[+ii]; if(!x) return;
+  function acessoAbre(ai,gi,ii){ var a=ACESSOS[+ai]; if(!a) return; var gq=gi==='q'?a.g[+ii]:null; var x=gi==='av'?['📢 Avisos e recados','Avisos, recados, prazos e avisos no celular num lugar só.','avhub']:gi==='qa'?['📋 Quadro de Avisos e Prazos','Avisos, pendências e prazos num lugar só.','@quadroeq']:gq?(function(){ var ns=/Pedagógico/.test(gq[0])?a.g.filter(function(g){ return /Pedagógico|Acompanhamento|Comunicação/.test(g[0]); }):[gq]; return [gq[0],'Botões: '+[].concat.apply([],ns.map(function(g){ return g[1]; })).map(function(y){ return y[0].replace(/^\S+\s/,''); }).join(', ')+'.','q:'+ns.map(function(g){ return g[0]; }).join('|')]; })():gi==='*'?[a.t,a.p==='coordenacao'?'Gestão da escola em cinco sanfonas: Acessos e cadastros, Acompanhamento, Comunicação, Configurações e Pedagógico.':'Os botões desta tela. Toque num deles para ver o que ele faz.',null]:((a.g[+gi]||[])[1]||[])[+ii]; if(!x) return;
     var mp=null; try{ mp=JSON.parse(localStorage.getItem('bd_esc_mapa')||'null'); }catch(_){}
     var me=null; ((mp&&mp.papeis)||[]).some(function(p){ if(p.papel===a.p){ me=p.id; return true; } });
     if(me){ try{ sessionStorage.setItem('bd_tree_volta',JSON.stringify(treeOpenKeys())); }catch(_){}
@@ -6299,7 +6298,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v469', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v470', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7825,7 +7824,7 @@ if ('serviceWorker' in navigator) {
 .efturmas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px;margin:4px 0}.efturmas .escchk{margin:2px 0}.efturbts{display:flex;gap:6px;margin-top:4px}.efturbts .escbtn2{padding:4px 10px;font-size:.8rem}
 .pnm[data-ea]{cursor:pointer;transition:transform .12s,box-shadow .12s}.pnm[data-ea]:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.08)}.pnm[data-ea]::after{content:'ver lista ›';font-size:.7rem;color:var(--accent);margin-top:2px}
 .pndl{max-height:60vh;overflow:auto}.pndl div{padding:7px 2px;border-bottom:1px solid var(--line)}.pndl div b{display:block;font-weight:600}.pndl small{color:var(--muted)}
-.coordgr{columns:3 220px;column-gap:12px}.coordgr>.escturcol{break-inside:avoid;margin:0 0 12px}.coordgr .escturbt{flex-wrap:wrap}
+.coordgr{columns:3 220px;column-gap:12px}.coordsf{margin:0 0 10px}.mcchecks{display:flex;flex-wrap:wrap;gap:4px 14px}.coordsfl{display:flex;flex-direction:column;gap:6px;padding:8px 0 2px}.coordsf .escturbt{flex-wrap:wrap}.coordsfd{flex-basis:100%;font-weight:400;color:var(--dim,#6b6458);font-size:.8rem}.coordgr>.escturcol{break-inside:avoid;margin:0 0 12px}.coordgr .escturbt{flex-wrap:wrap}
 .escoculto{display:none!important}.escfocobar{margin:4px 0 12px}.escfocobar .escbtn2{font-weight:700}
 .escfoco{outline:3px solid var(--accent);outline-offset:3px;border-radius:12px;transition:outline-color .6s}
 .pnmini{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pnm{display:flex;flex-direction:column;align-items:flex-start}.pnm b{font-size:1.7rem;line-height:1.1;margin-top:6px}
@@ -7871,7 +7870,7 @@ if ('serviceWorker' in navigator) {
   // quem grava passa na frente e avisa que a tela precisa recarregar na próxima abertura
   var cargaEm=0, cargaDe='', rpcVoo=0, rpcFila=[];
   function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso|salvar_lembretes|ia_regras_ler)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
-  var RPCFOCO={xbib:/bib_/,xcard:/cardapio/,xmural:/mural|imagem_aut/,quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
+  var RPCFOCO={xmatcad:/materia/,xbib:/bib_/,xcard:/cardapio/,xmural:/mural|imagem_aut/,quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
   function rpcPrimeiro(fn){ var r=RPCFOCO[String(foco||'').slice(2)]; return !!(r&&r.test(fn)); }
   function rpcProx(){ while(rpcVoo<6&&rpcFila.length){ rpcVoo++; rpcFila.shift()(); } }
   function rpc(fn,args){
@@ -8039,9 +8038,10 @@ if ('serviceWorker' in navigator) {
       +[['Celular',cel],['Comunicação',msg],['Prazos',qd]].filter(function(x){ return x[1]; }).map(function(x){ return '<div class="escturcol"><h4>'+x[0]+'</h4>'+x[1]+'</div>'; }).join('')+'</div>';
     hd.after(d); }
   function coordQuadrosHTML(){ var so=window.bdCoordSo, g=(window.bdAcessoCoord||[]).filter(function(q){ return !so||String(so).split('|').indexOf(q[0])>=0; }).sort(porNome); if(!g.length) return '';
-    if(so||aberto.cqtop===undefined) aberto.cqtop=true;
-    return '<div class="coordq"><details class="esccard escturma" data-tk="cqtop"'+(aberto.cqtop?' open':'')+'><summary><span class="escturcar">▶</span><b>🏫 Acesso Coordenação</b><span class="escdim escturn"></span></summary><div class="coordgr">'
-      +g.map(function(q){ return '<div class="escturcol"><h4>'+E(q[0])+'</h4>'+q[1].filter(function(x){ return so||(x[2]!=='g:avrec'&&x[2]!=='k:avcel'); }).sort(porNome).map(function(x){ return '<button type="button" class="escturbt" data-ea="coordpag" data-a="'+E(x[2])+'" title="'+E(x[1])+'">'+E(x[0])+'</button>'; }).join('')+'</div>'; }).join('')+'</div></details></div>'; }
+    // 10/12/2026: pedido do dono: cada quadro vira uma sanfona, em ordem alfabética, com um botão embaixo do outro
+    return '<div class="coordq">'+g.map(function(q,qi){ var tk='cq_'+semEmoji(q[0]).replace(/\W+/g,''); if(so) aberto[tk]=true;
+      return '<details class="esccard escturma coordsf" data-tk="'+tk+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>'+E(q[0])+'</b><span class="escdim escturn"></span></summary><div class="coordsfl">'
+        +q[1].filter(function(x){ return so||(x[2]!=='g:avrec'&&x[2]!=='k:avcel'); }).sort(porNome).map(function(x){ return '<button type="button" class="escturbt" data-ea="coordpag" data-a="'+E(x[2])+'" title="'+E(x[1])+'">'+E(x[0])+'<small class="coordsfd">'+E(x[1])+'</small></button>'; }).join('')+'</div></details>'; }).join('')+'</div>'; }
   // sem parte escolhida: ficam só os quadros; os avisos de novidade de cada parte aparecem no botão dela
   function coordArruma(){ var m=atual(), q=box&&box.querySelector(':scope>.coordq'); if(!q||!m||m.papel!=='coordenacao'||foco) return;
     [].forEach.call(box.querySelectorAll(':scope>.escsec'),function(e){ e.classList.add('escoculto'); });
@@ -8097,10 +8097,10 @@ if ('serviceWorker' in navigator) {
     });
     if(!tur.length) h+='<div class="escdim">Nenhuma turma ainda.</div>';
     h+='<button type="button" class="escbtn escadd" data-ea="turma">＋ Nova turma</button>';
-    h=h0+secao('turmas','📚 Turmas',tur.length+' turma'+(tur.length===1?'':'s'),h);
+    h=h0+secao('turmas','📚 Cadastro de turmas',tur.length+' turma'+(tur.length===1?'':'s'),h);
     var sem=al.filter(function(a){ return !a.turma_id || !tur.some(function(t){ return t.id===a.turma_id; }); });
     var hs=sem.length?pesAlunos('Alunos sem turma',sem,rs):''; h+=secao('semturma','🎒 Alunos sem turma',sem.length+' aluno'+(sem.length===1?'':'s'),hs||'<div class="escdim" style="padding:6px 2px">Todos os alunos estão em alguma turma.</div>');
-    var verProf=foco==='g:prof'||aberto.profs; h+=secao('profs','🧑‍🏫 Cadastro e turmas dos professores',pr.length+' professor'+(pr.length===1?'':'es'),tbHTML('Professores',['Nome','Matéria','Turmas','Situação',''],pr.map(function(p){ return ['<b>'+E(p.nome)+'</b>',E(p.materia||''),tur.filter(function(t){ return (p.turmas||[]).indexOf(t.id)>=0; }).map(function(t){ return E(t.nome); }).join(', '),pesSit(p),pesBts(p)]; }))+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="professor">＋ Professor</button>'+(verProf?'<details class="esccard escturma" data-tk="prof_hor"'+(aberto.prof_hor?' open':'')+'><summary><span class="escturcar">▶</span><b>⏱ Horários das aulas</b></summary>'+rcPerChips()+rcHorHTML(m)+'</details>':''));
+    var verProf=foco==='g:prof'||aberto.profs; h+=secao('profs','🧑‍🏫 Cadastro de professores',pr.length+' professor'+(pr.length===1?'':'es'),tbHTML('Professores',['Nome','Matéria','Turmas','Situação',''],pr.map(function(p){ return ['<b>'+E(p.nome)+'</b>',E(p.materia||''),tur.filter(function(t){ return (p.turmas||[]).indexOf(t.id)>=0; }).map(function(t){ return E(t.nome); }).join(', '),pesSit(p),pesBts(p)]; }))+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="professor">＋ Professor</button>'+(verProf?'<details class="esccard escturma" data-tk="prof_hor"'+(aberto.prof_hor?' open':'')+'><summary><span class="escturcar">▶</span><b>⏱ Horários das aulas</b></summary>'+rcPerChips()+rcHorHTML(m)+'</details>':''));
     h+=secao('coord','🏫 Coordenação',co.length+' pessoa'+(co.length===1?'':'s'),tbHTML('Coordenação',['Nome','Situação',''],co.map(function(p){ return ['<b>'+E(p.nome)+'</b>',pesSit(p),pesBts(p)]; }))+'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="coordenacao">＋ Coordenação</button>');
     h+=segAparelhoHTML();
     if(m.escola.modelo) h+='<div class="esccard escaviso"><h3>🧪 Esta é a escola de exemplo</h3><p>Os nomes são inventados. Para ver o app como um aluno ou um responsável vê: <b>1)</b> abra <b>PESSOAS E ACESSOS</b> e, na lista de alunos ou responsáveis, toque no botão <b>📨</b> (um envelope) que fica à direita do nome; <b>2)</b> na janela que abrir, toque em <b>🔗 Copiar só o link</b>; <b>3)</b> cole o link em <b>outra conta</b>: outro celular ou uma janela anônima do navegador. Assim você continua como coordenação aqui e vê a tela do aluno lá.</p><div class="escacts"><button type="button" class="escbtn" data-ea="completar">🧪 Refazer a demonstração completa</button><button type="button" class="escbtn2" data-ea="caderno">📚 Preencher o caderno de exemplo</button><button type="button" class="escbtn2" data-ea="apagar">🗑 Apagar a escola de exemplo</button></div><p class="escdim" style="font-size:.8rem;margin:6px 0 0">Completar cria notas, chamadas, simulados, avisos, Disque-denúncia, acessos, horários e liberações de exemplo, para todos os relatórios aparecerem cheios. Pode tocar de novo: refaz tudo.</p></div>';
@@ -8897,6 +8897,14 @@ if ('serviceWorker' in navigator) {
   // 10/12/2026: atalho 🎒 Cadastrar aluno (quadro Pedagógico/Acompanhamento da coordenação)
   window.bdNovoAluno=function(){ var m=atual(); if(!m||m.papel!=='coordenacao'||ocupadoForm()) return false; formPessoa(null,{papel:'aluno'}); return true; };
   function ocupadoForm(){ return !!document.querySelector('.escmodal,.escmbox'); }
+  // 10/12/2026: matéria do professor escolhida da lista (📘 Cadastro de matérias); o campo de texto continua para o que não está na lista
+  function mcProfLista(m,d){ function monta(ls){ var box=d.querySelector('#efMatL'), inp=d.querySelector('#efMat'); if(!box||!inp||!ls.length) return;
+      var tem=function(){ return inp.value.split(',').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean); };
+      box.querySelector('.mcchecks').innerHTML=ls.map(function(n){ return '<label><input type="checkbox" value="'+E(n)+'"'+(tem().indexOf(n.toLowerCase())>=0?' checked':'')+'> '+E(n)+'</label>'; }).join(''); box.hidden=false;
+      box.addEventListener('change',function(){ var marc=[].map.call(box.querySelectorAll('input:checked'),function(c){ return c.value; }), low=ls.map(function(x){ return x.toLowerCase(); });
+        var extra=inp.value.split(',').map(function(x){ return x.trim(); }).filter(function(x){ return x&&low.indexOf(x.toLowerCase())<0; });
+        inp.value=marc.concat(extra).join(', '); }); }
+    var ls=mcNomes(m,monta); if(ls.length) monta(ls); }
   function formPessoa(x,pre){
     var m=atual(), papel=x?x.papel:pre.papel, tur=m.turmas||[];
     var corpo=campo('Nome','<input id="efNome" value="'+E(x?x.nome:'')+'" autocomplete="off">');
@@ -8910,11 +8918,12 @@ if ('serviceWorker' in navigator) {
       corpo+=campo('Parentesco','<select id="efPar">'+opts(lp.map(function(p){ return [p,p]; }),par)+'</select>');
     }
     if(papel==='professor'){
-      corpo+=campo('Matéria','<input id="efMat" value="'+E(x?(x.materia||''):'')+'" placeholder="Ex.: Matemática" autocomplete="off">');
+      corpo+=campo('Matéria','<input id="efMat" value="'+E(x?(x.materia||''):'')+'" placeholder="Ex.: Matemática" autocomplete="off">')+'<div class="escf" id="efMatL" hidden><span>Escolha da lista de matérias <small class="escdim">(📘 Cadastro de matérias)</small></span><div class="mcchecks"></div></div>';
       corpo+='<div class="escf"><span>Dá aula nas turmas</span><div class="escchecks">'+(tur.map(function(t){ var on=x&&(x.turmas||[]).indexOf(t.id)>=0; return '<label><input type="checkbox" value="'+t.id+'"'+(on?' checked':'')+'> '+E(t.nome)+'</label>'; }).join('')||'<span class="escdim">Crie uma turma primeiro.</span>')+'</div></div>';
     }
     corpo+=campo('WhatsApp ou e-mail <small>(para mandar o convite)</small>','<input id="efCont" value="'+E(x?(x.contato||''):'')+'" inputmode="email" autocomplete="off" placeholder="Ex.: (49) 99999-0000">');
     var d=janela((x?'✏️ Editar ':'＋ ')+(PAPEL[papel]||''),corpo,'<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    if(papel==='professor') mcProfLista(m,d);
     ligar(d,function(){
       function v(id){ var el=d.querySelector(id); return el?el.value:''; }
       var p={papel:papel,nome:v('#efNome'),contato:v('#efCont'),turma_id:v('#efTurma'),aluno_id:v('#efAluno'),parentesco:v('#efPar'),materia:v('#efMat'),
@@ -9828,7 +9837,7 @@ if ('serviceWorker' in navigator) {
     clearTimeout(pendTimer); pendTimer=setTimeout(function(){ if(!el.isConnected) return; var y=el.getBoundingClientRect().top+window.pageYOffset-(window.bdFolgaTopo?window.bdFolgaTopo():70); window.scrollTo(0,Math.max(0,y));
       el.classList.add('escfoco'); setTimeout(function(){ el.classList.remove('escfoco'); },1800); },350); return true; }
   var foco=null, focoNovo=false, viaAcesso=false;   // 03/12/2026: viaAcesso = aberta por um Acesso (Aluno, Pais...): sem trocar de papel por ali
-  var GRUPOS={'g:prof':['🧑‍🏫 Professores',['profs','xavprof','xpesq','xrprof','xplano','xtarefas']],'g:avrec':['💬 Avisos e recados',['avisos','rels','xcom','xfale','xld']]};
+  var GRUPOS={'g:prof':['🧑‍🏫 Professores',['xavprof','xpesq','xrprof','xplano','xtarefas']],'g:avrec':['💬 Avisos e recados',['avisos','rels','xcom','xfale','xld']]};
   function achaFoco(a){ var el=null, keep=[], tx;
     if(GRUPOS[a]){ GRUPOS[a][1].forEach(function(k){ var g=box.querySelector(':scope>.escsec>.escgh[data-k="'+k+'"]'); if(g) keep.push(g.parentNode); }); return keep.length?{el:keep[0],keep:keep,grupo:GRUPOS[a][0]}:null; }
     function bloco(h){ var k=[h], n=h.nextElementSibling; while(n&&!(n.tagName==='H2'||n.classList.contains('escsec')||n.classList.contains('esccomo')||n.classList.contains('escseg')||n.classList.contains('escrodape'))){ k.push(n); n=n.nextElementSibling; } return k; }
@@ -11678,6 +11687,45 @@ if ('serviceWorker' in navigator) {
       '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     ligar(w,function(){ return rpc('bib_config_salvar',{p_escola:m.escola.id,p_prazo:+w.querySelector('#brP').value,p_max:+w.querySelector('#brM').value}).then(function(){ X.bib={}; },function(e){ throw new Error(novErro(e)); }); });
   }
+  // ---------- 📘 Cadastro de matérias (10/12/2026) · servidor\materias_escola.sql ----------
+  // origem única das matérias: alimenta o cadastro de professores e a grade de horários
+  var MCDIA=['','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  function mcDados(m){ var c=xCarrega('mc',m.escola.id,'materias_quadro',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):null; }
+  function mcSecao(m){ if(!m||m.papel!=='coordenacao') return ''; var d=aberto.xmatcad?mcDados(m):null, n=d?(d.materias||[]).length:0;
+    return secao('xmatcad','📘 Cadastro de matérias',d?n+' matéria'+(n===1?'':'s')+((d.fora||[]).length?' · ⚠️ '+d.fora.length+' fora da lista':''):'professores, turmas e horários',aberto.xmatcad?mcHTML(m):'<div class="escdim">Abra para ver as matérias.</div>'); }
+  function mcHorarios(l){ var por={}, ord=[]; (l||[]).forEach(function(x){ if(!por[x.turma]){ por[x.turma]=[]; ord.push(x.turma); } por[x.turma].push(MCDIA[x.dia]+' '+x.aula+'ª'+(x.inicio?' '+x.inicio+(x.fim?'–'+x.fim:''):'')); });
+    return ord.map(function(t){ return '<b>'+E(t)+'</b>: '+E(por[t].join(', ')); }).join('<br>'); }
+  function mcHTML(m){ var d=mcDados(m);
+    if(!d){ var c=X.mc[m.escola.id]; return '<div class="escdim">'+(c&&c.erro?E(/materias_quadro|could not find|does not exist|schema cache/i.test(c.erro)?'O cadastro de matérias ainda não foi ativado no servidor (falta rodar o SQL materias_escola.sql).':c.erro):'Carregando…')+'</div>'; }
+    var l=d.materias||[], fora=(d.fora||[]).slice().sort(function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); });
+    var h='<p class="escdim" style="margin:0 0 8px">Esta lista é a origem das matérias da escola: o cadastro de professores e a grade de horários escolhem daqui. Mudar o nome aqui muda também nos professores e nas grades.</p>'
+      +'<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="mcnovo">＋ Matéria</button><button type="button" class="escbtn2" data-ea="mcatu">🔄 Atualizar</button></div>';
+    if(fora.length) h+='<div class="esccard" style="border-left:4px solid #d08a1f"><b>⚠️ Nomes usados em professores ou grades que não estão na lista</b><p class="escdim" style="margin:4px 0 8px">Pode ser a mesma matéria escrita de outro jeito (sem acento, abreviada). Junte com a certa ou inclua na lista.</p>'
+      +fora.map(function(f){ return '<div class="escacts" style="align-items:center;margin:4px 0"><span style="min-width:140px"><b>'+E(f)+'</b></span><button type="button" class="escbtn2" data-ea="mcjunta" data-n="'+E(f)+'">🔗 Juntar com…</button><button type="button" class="escbtn2" data-ea="mcinclui" data-n="'+E(f)+'">＋ Incluir na lista</button></div>'; }).join('')+'</div>';
+    if(!l.length) return h+'<div class="escvazio">Nenhuma matéria ainda. Toque em <b>＋ Matéria</b>.</div>';
+    return h+tbHTML('Quadro de matérias, professores e horários',['Matéria','Professores e turmas','Horários','Aulas por semana',''],l.map(function(x){
+      var pr=(x.professores||[]).map(function(p){ return '<b>'+E(p.nome)+'</b>'+((p.turmas||[]).length?' <span class="escdim">('+E(p.turmas.join(', '))+')</span>':''); }).join('<br>');
+      return ['<b>'+E(x.nome)+'</b>',pr||'<span class="escdim">sem professor</span>',mcHorarios(x.aulas)||'<span class="escdim">fora da grade</span>',String((x.aulas||[]).length),
+        '<button type="button" class="esclink" data-ea="mcedit" data-n="'+E(x.nome)+'" title="Mudar o nome (muda também nos professores e nas grades)">✏️</button> <button type="button" class="esclink" data-ea="mcdel" data-n="'+E(x.nome)+'" title="Tirar da lista">🗑</button>']; })); }
+  function mcSalva(m,nome,antigo){ return rpc('materia_salvar',{p_escola:m.escola.id,p_nome:nome,p_antigo:antigo||null}).then(function(n){ X.mc={}; X.mn={}; X.grade={}; return n; },function(e){ throw new Error(novErro(e)); }); }
+  function mcClique(a,b,id,m){
+    if(a==='mcatu'){ X.mc={}; desenhar(); return true; }
+    if(a==='mcnovo'){ var w=janela('＋ Matéria',campo('Nome da matéria','<input id="mcN" maxlength="60" placeholder="Ex.: Matemática" autocomplete="off">'),'<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      ligar(w,function(){ return mcSalva(m,w.querySelector('#mcN').value,''); }); setTimeout(function(){ var i=w.querySelector('#mcN'); if(i) i.focus(); },50); return true; }
+    if(a==='mcedit'){ var nm=b.getAttribute('data-n'), w2=janela('✏️ Matéria',campo('Nome da matéria','<input id="mcN" maxlength="60" value="'+E(nm)+'" autocomplete="off">')+'<p class="escdim" style="font-size:.85rem">O nome novo vai também para os professores e as grades de horários que usam “'+E(nm)+'”.</p>','<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      ligar(w2,function(){ return mcSalva(m,w2.querySelector('#mcN').value,nm); }); return true; }
+    if(a==='mcjunta'){ var f=b.getAttribute('data-n'), d=mcDados(m)||{}, ls=(d.materias||[]).map(function(x){ return x.nome; });
+      if(!ls.length){ aviso('Cadastre antes a matéria certa com ＋ Matéria.'); return true; }
+      var w3=janela('🔗 Juntar “'+E(f)+'”',campo('É a mesma matéria que','<select id="mcJ">'+opts(ls.map(function(x){ return [x,x]; }),'')+'</select>')+'<p class="escdim" style="font-size:.85rem">Os professores e as grades que usam “'+E(f)+'” passam a usar o nome escolhido.</p>','<button type="button" class="escbtn" data-ok>Juntar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+      ligar(w3,function(){ return mcSalva(m,w3.querySelector('#mcJ').value,f); }); return true; }
+    if(a==='mcinclui'){ mcSalva(m,b.getAttribute('data-n'),'').then(function(){ aviso('Incluída na lista'); desenhar(); },function(e){ aviso(e.message); }); return true; }
+    if(a==='mcdel'){ var n2=b.getAttribute('data-n'); if(!confirm('Tirar “'+n2+'” da lista de matérias?\n\nOs professores e as grades que já usam esse nome não mudam; ele vai aparecer em “fora da lista”.')) return true;
+      rpc('materia_excluir',{p_escola:m.escola.id,p_nome:n2}).then(function(){ X.mc={}; X.mn={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false;
+  }
+  // nomes da lista para os destinos (professor, grade); devolve [] enquanto carrega
+  function mcNomes(m,cb){ var c=xCarrega('mn',m.escola.id,'materias_nomes',{p_escola:m.escola.id}); if(xOk(c)) return c.d||[];
+    if(cb){ var n=0, t=setInterval(function(){ n++; var c2=X.mn[m.escola.id]; if(xOk(c2)||(c2&&c2.erro)||n>40){ clearInterval(t); if(xOk(c2)) cb(c2.d||[]); } },150); } return []; }
   // ---------- 🍽 Cardápio da semana (10/12/2026) · servidor\cardapio.sql ----------
   var CARD_REF=['Café da manhã','Lanche da manhã','Almoço','Lanche da tarde','Jantar'];   // ordem do dia: sentido próprio
   var CARD_DIAS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
@@ -13072,12 +13120,12 @@ if ('serviceWorker' in navigator) {
   // 06/11 (2): linha direta pais↔professor, autorizações digitais, Estou chegando (portaria),
   // grade de horários, ocorrências e queda de rendimento (SQL: seção 9 de novidades-escola.sql)
   // =====================================================================
-  var X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{}}, ldTimer=null, faleTimer=null;
+  var X={mc:{},mn:{},opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{}}, ldTimer=null, faleTimer=null;
   function xCarrega(k,id,fn,args){ if(X[k][id]) return X[k][id]; X[k][id]={carregando:true};
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{},card:{},mural:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={mc:{},mn:{},opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{},card:{},mural:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -13212,7 +13260,15 @@ if ('serviceWorker' in navigator) {
     if(c.erro) h='<div class="escvazio">⚠️ '+E(c.erro)+'</div>'; else if(c.carregando) h='<div class="escvazio">Carregando…</div>';
     else h=(coord?'<p class="escdim">Escreva a matéria de cada aula (e, se quiser, o professor). Os horários de cada aula ficam na primeira coluna. Deixe vazio o que não tem aula.</p>':'')+gradeTabela(c.d||[],coord)
       +(coord?'<div class="escacts"><button type="button" class="escbtn" data-ea="grsalvar">💾 Salvar grade</button></div>':'');
-    box.innerHTML=telaNova('🕒 Grade de horários',E(a.nome),h); }
+    box.innerHTML=telaNova('🕒 Grade de horários',E(a.nome),h); if(coord) mcGradeLiga(m,a.t); }
+  // 10/12/2026: na grade, a matéria vem da lista (📘 Cadastro de matérias) e o professor é preenchido com quem dá a matéria na turma
+  function mcGradeLiga(m,tid){ var ls=mcNomes(m,function(){ if(novAb&&novAb.tipo==='grade') mcGradeLiga(m,tid); });
+    var dl=document.getElementById('mcGradeDL'); if(!dl){ dl=document.createElement('datalist'); dl.id='mcGradeDL'; document.body.appendChild(dl); }
+    dl.innerHTML=ls.map(function(n){ return '<option value="'+E(n)+'">'; }).join('');
+    var profs=(m.membros||[]).filter(function(p){ return p.papel==='professor'&&!p.bloqueado&&(p.turmas||[]).indexOf(tid)>=0; });
+    [].forEach.call(box.querySelectorAll('.grm'),function(x){ x.setAttribute('list','mcGradeDL'); if(x.dataset.mc) return; x.dataset.mc='1';
+      x.addEventListener('change',function(){ var v=x.value.trim().toLowerCase(), p=box.querySelector('.grp[data-d="'+x.getAttribute('data-d')+'"][data-a="'+x.getAttribute('data-a')+'"]'); if(!p||!v||p.value.trim()) return;
+        var q=profs.filter(function(pr){ return matsDe(pr).map(function(y){ return y.toLowerCase(); }).indexOf(v)>=0; }); if(q.length===1) p.value=q[0].nome; }); }); }
   function gradeSalvar(){ var a=novAb, l=[], ini={}, fim={};
     [].forEach.call(box.querySelectorAll('.gri'),function(x){ (x.getAttribute('data-c')==='ini'?ini:fim)[x.getAttribute('data-a')]=x.value; });
     [].forEach.call(box.querySelectorAll('.grm'),function(x){ var d=x.getAttribute('data-d'), au=x.getAttribute('data-a'), p=box.querySelector('.grp[data-d="'+d+'"][data-a="'+au+'"]');
@@ -15325,6 +15381,7 @@ if ('serviceWorker' in navigator) {
     h+=dcSecao(m);
     h+=bibSecao(m);
     h+=cardSecao(m);
+    h+=mcSecao(m);
     h+=muralSecao(m);
     h+=stSecao(m);
     h+=mtSecao(m);
@@ -15361,6 +15418,7 @@ if ('serviceWorker' in navigator) {
     if(dcClique(a,b,id,m)) return true;
     if(bibClique(a,b,id,m)) return true;
     if(cardClique(a,b,id,m)) return true;
+    if(mcClique(a,b,id,m)) return true;
     if(muralClique(a,b,id,m)) return true;
     if(stClique(a,b,id,m)) return true;
     if(mtClique(a,b,id,m)) return true;
