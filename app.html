@@ -6267,7 +6267,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v458', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v459', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7764,6 +7764,7 @@ if ('serviceWorker' in navigator) {
 .escredb{height:7px;border-radius:5px;background:#e3e8f0;margin:4px 0}.escredb i{display:block;height:100%;border-radius:5px;background:var(--accent,#1f4e8c)}.escredc p{margin:2px 0;font-size:.9rem}
 .escredtx{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;line-height:1.7;padding:12px;border:1px solid var(--line,#cfd6e0);border-radius:10px;background:repeating-linear-gradient(#fff 0 calc(1.7em - 1px),#e8edf4 calc(1.7em - 1px) 1.7em);background-attachment:local}
 .escgab{font-family:Consolas,monospace;letter-spacing:1px}.escgab i{font-style:normal;display:inline-block;width:1.25em;text-align:center;border-radius:4px;margin:1px}.escgab i.ok{background:#dcf1e3;color:#137a3b}.escgab i.er{background:#fbe0e0;color:#c0392b}
+.eschabq{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}.eschabq label{display:flex;flex-direction:column;font-size:.75rem;color:#667}.eschabq input{text-transform:uppercase}
 .escgabin{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}.escgabin label{display:flex;flex-direction:column;align-items:center;font-size:.75rem;color:#667}
 .escgabin input{width:40px;text-align:center;font-size:1.1rem;text-transform:uppercase;padding:5px 0;border:1px solid #cfd6e0;border-radius:6px}.escgabin input.ok{background:#dcf1e3;border-color:#7cc49a}.escgabin input.er{background:#fbe0e0;border-color:#e09090}
 .escdiar textarea{width:100%;box-sizing:border-box}
@@ -11390,7 +11391,7 @@ if ('serviceWorker' in navigator) {
     (mats||[]).forEach(function(x){ if(String(x.turma_id)===String(a.t)&&ehTarefa(x)) poe(x.materia); });
     var ks=Object.keys(nomes).sort(function(p,q){ return p.localeCompare(q,'pt',{sensitivity:'base'}); });
     var sel=nomes[low(avSel[a.t])]||(ks.length?nomes[ks[0]]:'');
-    var h='<div class="escacts" style="margin-bottom:10px"><button type="button" class="escbtn2" data-ea="gabnovo" data-t="'+a.t+'">＋ Nova prova (gabarito)</button><button type="button" class="escbtn2" data-ea="trabnovo" data-t="'+a.t+'">＋ Trabalho, teste ou participação</button><button type="button" class="escbtn2" data-ea="tarefanova" data-t="'+a.t+'" title="Os alunos recebem a tarefa, com prazo, e entregam pelo app.">＋ Tarefa para o aluno entregar</button><button type="button" class="escbtn2" data-ea="rednova" data-t="'+a.t+'" title="Os alunos escrevem no app, a IA corrige e você dá a nota.">＋ Redação</button><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+a.t+'" title="Apostila, lista ou foto para a turma estudar.">＋ Material para estudar</button>'+(m.papel==='professor'?'<button type="button" class="escbtn2" data-ea="avvermat" data-t="'+a.t+'" title="O que você já enviou: material, tarefas e redações.">📚 Ver o que enviei</button>':'')+'</div>';
+    var h='<div class="escacts" style="margin-bottom:10px"><button type="button" class="escbtn2" data-ea="gabnovo" data-t="'+a.t+'">＋ Nova prova (gabarito)</button><button type="button" class="escbtn2" data-ea="trabnovo" data-t="'+a.t+'">＋ Trabalho, teste ou participação</button><button type="button" class="escbtn2" data-ea="tarefanova" data-t="'+a.t+'" title="Os alunos recebem a tarefa, com prazo, e entregam pelo app.">＋ Tarefa para o aluno entregar</button><button type="button" class="escbtn2" data-ea="rednova" data-t="'+a.t+'" title="Os alunos escrevem no app, a IA corrige e você dá a nota.">＋ Redação</button><button type="button" class="escbtn2" data-ea="matnovo" data-t="'+a.t+'" title="Apostila, lista ou foto para a turma estudar.">＋ Material para estudar</button><button type="button" class="escbtn2" data-ea="habturma" data-t="'+a.t+'" title="Soma as provas corrigidas pelo gabarito desta turma e matéria: acerto por habilidade da BNCC e por aluno.">🎯 Desempenho por habilidade</button>'+(m.papel==='professor'?'<button type="button" class="escbtn2" data-ea="avvermat" data-t="'+a.t+'" title="O que você já enviou: material, tarefas e redações.">📚 Ver o que enviei</button>':'')+'</div>';
     if(ks.length>1) h+='<div class="escchips" style="margin:0 0 10px">'+ks.map(function(k){ return '<button type="button" class="'+(nomes[k]===sel?'on':'')+'" data-ea="avmat" data-m="'+E(nomes[k])+'">'+E(nomes[k])+'</button>'; }).join('')+'</div>';
     else if(sel) h+='<h3 style="margin:0 0 8px">'+E(sel)+'</h3>';
     var espera=!!g.carregando;
@@ -11407,14 +11408,99 @@ if ('serviceWorker' in navigator) {
     var g=gabarito(novAb.id); if(!g){ sairChat(); return; }
     var fol={}; (g.folhas||[]).forEach(function(f){ fol[f.aluno_id]=f; });
     var h='<div class="esccard"><p style="margin:0"><b>Gabarito:</b> <span class="escgab">'+g.respostas.replace(/(.{5})/g,'$1 ')+'</span> · '+g.respostas.length+' questões · vale '+g.valor+'</p>'
-      +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn" data-ea="somabim" data-t="'+g.turma_id+'" data-m="'+E(g.materia)+'" data-id="'+g.id+'">📝 Lançar em Notas</button><button type="button" class="escbtn2" data-ea="gabfolha">🖨 Imprimir folhas de resposta</button><button type="button" class="escbtn2" data-ea="gabcsv">📄 Notas em PDF</button><button type="button" class="escbtn2" data-ea="gabedit" data-id="'+g.id+'">✏️ Editar prova</button><button type="button" class="escbtn2" data-ea="gabapagar">🗑 Excluir prova</button>'+((atual()||{}).papel==='coordenacao'?'<button type="button" class="escbtn2" data-ea="gablog">📋 Registro das fotos (quem guardou e apagou)</button>':'')+'</div>'
+      +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn" data-ea="somabim" data-t="'+g.turma_id+'" data-m="'+E(g.materia)+'" data-id="'+g.id+'">📝 Lançar em Notas</button><button type="button" class="escbtn2" data-ea="gabfolha">🖨 Imprimir folhas de resposta</button><button type="button" class="escbtn2" data-ea="gabcsv">📄 Notas em PDF</button><button type="button" class="escbtn2" data-ea="gabhab" title="Marque a habilidade da BNCC de cada questão para ver o resultado por habilidade.">🎯 Habilidades da BNCC</button><button type="button" class="escbtn2" data-ea="gabedit" data-id="'+g.id+'">✏️ Editar prova</button><button type="button" class="escbtn2" data-ea="gabapagar">🗑 Excluir prova</button>'+((atual()||{}).papel==='coordenacao'?'<button type="button" class="escbtn2" data-ea="gablog">📋 Registro das fotos (quem guardou e apagou)</button>':'')+'</div>'
       +'<p class="escdim" style="font-size:.8rem;margin:8px 0 0">Para cada aluno: tire a foto da folha (a IA lê as marcações) ou digite as letras. Confira antes de salvar. Depois toque em 📝 Lançar em Notas: dá para somar com outras provas, tarefas e trabalhos do bimestre.</p></div>';
     h+='<div class="esccard">'+(g.alunos||[]).map(function(a){ var f=fol[a.id];
       return '<div class="escent"><div><b>'+E(a.nome)+'</b> '+(f?'<span class="escok">✔ '+f.acertos+'/'+g.respostas.length+' · nota '+nf(f.nota)+'</span>'+(f.lida_ia?' <span class="escdim">· lida pela IA</span>':''):'<span class="escdim">não corrigida</span>')+'</div>'
         +(f?'<div class="escgab">'+f.respostas.split('').map(function(l,i){ return '<i class="'+(l===g.respostas[i]?'ok':'er')+'" title="Questão '+(i+1)+(l===g.respostas[i]?'':' · certa: '+g.respostas[i])+'">'+l+'</i>'; }).join('')+'</div>':'')
         +'<div class="escacts"><label class="escbtn2">📷 Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-gfoto="'+a.id+'"></label><label class="escbtn2">🖼 Escolher da galeria<input type="file" accept="image/*" hidden data-gfoto="'+a.id+'"></label><button type="button" class="escbtn2" data-ea="gabdig" data-id="'+a.id+'">⌨️ Digitar</button>'+(f&&f.foto?'<button type="button" class="escbtn2" data-ea="gabver" data-id="'+a.id+'">🔍 Ver folha</button>':'')+'</div></div>'; }).join('')+'</div>';
+    h+=gabAnaliseHTML(g);   // 10/12/2026: análise por questão, habilidade e aluno
     box.innerHTML=telaNova('🧮 '+E(g.titulo),E(g.materia)+' · '+E(g.turma),h);
   }
+  // ---------- 🎯 Habilidades da BNCC por questão + análise da prova (10/12/2026) ----------
+  // Servidor: servidor\gabarito_habilidades.sql. O relatório é calculado aqui, a partir das folhas já corrigidas.
+  var gabHab={};
+  function habCarrega(esc0){ if(gabHab[esc0]) return; gabHab[esc0]={carregando:1};
+    rpc('gabarito_habilidades_lista',{p_escola:esc0}).then(function(r){ gabHab[esc0]={d:r||{}}; },function(e){ gabHab[esc0]={d:{},erro:novErro(e)}; })
+      .then(function(){ if(novAb&&novAb.tipo==='gab') desenharGabarito(); }); }
+  function habDe(g){ var m=atual(), c=m&&gabHab[m.escola.id], l=(c&&c.d&&c.d[String(g.id)])||[], r=[]; for(var i=0;i<g.respostas.length;i++) r.push(l[i]||''); return r; }
+  function habPct(a,b){ return b?Math.round(a*100/b):0; }
+  function habCor(p){ return '<b style="color:'+(p<50?'#c0392b':p<70?'#b26a00':'#1b6b2d')+'">'+p+'%</b>'; }
+  function habAz(a,b){ return String(a).localeCompare(String(b),'pt',{sensitivity:'base'}); }
+  function habFaltaSQL(esc0){ var c=gabHab[esc0]; return c&&c.erro&&/gabarito_habilidades|schema cache|Could not find|does not exist/i.test(c.erro)?'<p class="escdim">⚠️ Falta rodar o SQL gabarito_habilidades.sql no servidor.</p>':''; }
+  // junta uma ou mais provas: por habilidade e por aluno
+  function gabAnalise(gs){ var hab={}, alu={};
+    gs.forEach(function(g){ var hs=habDe(g);
+      (g.folhas||[]).forEach(function(f){ var a=alu[f.aluno_id]||(alu[f.aluno_id]={nome:f.nome,ac:0,tot:0,h:{}});
+        for(var i=0;i<g.respostas.length;i++){ var ok=f.respostas[i]===g.respostas[i]; a.tot++; if(ok) a.ac++;
+          var c=hs[i]; if(!c) continue;
+          var H=hab[c]||(hab[c]={c:c,ac:0,tot:0,q:{},al:{}}); H.tot++; if(ok) H.ac++; H.q[g.id+':'+i]=1;
+          var x=H.al[f.aluno_id]||(H.al[f.aluno_id]={nome:f.nome,ac:0,tot:0}); x.tot++; if(ok) x.ac++;
+          var y=a.h[c]||(a.h[c]={ac:0,tot:0}); y.tot++; if(ok) y.ac++; } }); });
+    return {hab:hab,alu:alu}; }
+  function gabQuestoesHTML(g){ var fs=g.folhas||[], hs=habDe(g), n=fs.length;
+    return tbHTML('Resultado por questão · '+g.titulo,['Questão','Certa','Acertos','Errada mais marcada','Em branco ou rasurada','Habilidade'],g.respostas.split('').map(function(c,i){ var ac=0, br=0, er={};
+      fs.forEach(function(f){ var l=f.respostas[i]; if(l===c) ac++; else if(!l||l==='-'||l==='*') br++; else er[l]=(er[l]||0)+1; });
+      var mx=Object.keys(er).sort(function(p,q){ return er[q]-er[p]||habAz(p,q); })[0];
+      return [String(i+1),c,habCor(habPct(ac,n))+' <small class="escdim">('+ac+' de '+n+')</small>',mx?mx+' <small class="escdim">('+er[mx]+' aluno'+(er[mx]===1?'':'s')+')</small>':'',br||'',hs[i]?'<b>'+hs[i]+'</b>':'']; })); }
+  function gabHabHTML(an,tit){ var l=Object.keys(an.hab).map(function(k){ return an.hab[k]; });
+    if(!l.length) return '<p class="escdim">Nenhuma questão com habilidade da BNCC marcada ainda. Na prova, toque em <b>🎯 Habilidades da BNCC</b>.</p>';
+    l.sort(function(a,b){ return habPct(a.ac,a.tot)-habPct(b.ac,b.tot)||habAz(a.c,b.c); });   // do menor para o maior acerto: ordem com sentido próprio (o que precisa de reforço primeiro)
+    return tbHTML('Resultado por habilidade · '+tit,['Habilidade','O que diz a BNCC','Questões','Acerto da turma','Alunos abaixo de 50%'],l.map(function(H){ var x=BNCC&&BNCC.filter(function(y){ return y.c===H.c; })[0], p=habPct(H.ac,H.tot);
+      var baixo=Object.keys(H.al).map(function(k){ return H.al[k]; }).filter(function(a){ return habPct(a.ac,a.tot)<50; }).map(function(a){ return a.nome; }).sort(habAz);
+      return ['<b>'+H.c+'</b>',x?E(x.t.length>160?x.t.slice(0,157)+'…':x.t):(BNCC?'<span class="escdim">código não encontrado na BNCC</span>':'<span class="escdim">carregando…</span>'),Object.keys(H.q).length,habCor(p)+' <small class="escdim">('+H.ac+' de '+H.tot+')</small>',baixo.length?E(baixo.join(', ')):'<span class="escdim">nenhum</span>']; })); }
+  function gabAluHTML(an,tit){ var l=Object.keys(an.alu).map(function(k){ return an.alu[k]; }).sort(function(a,b){ return habAz(a.nome,b.nome); });
+    if(!l.length) return '';
+    return tbHTML('Resultado por aluno · '+tit,['Aluno','Acertos','Habilidades abaixo de 50%'],l.map(function(a){ var fr=Object.keys(a.h).filter(function(c){ return habPct(a.h[c].ac,a.h[c].tot)<50; }).sort(habAz);
+      return [E(a.nome),habCor(habPct(a.ac,a.tot))+' <small class="escdim">('+a.ac+' de '+a.tot+')</small>',fr.length?fr.join(', '):'']; })); }
+  function gabAnaliseHTML(g){ var m=atual(), esc0=m.escola.id; habCarrega(esc0);
+    if(!BNCC) bnccCarrega().then(function(){ if(novAb&&novAb.tipo==='gab') desenharGabarito(); },function(){});
+    var n=(g.folhas||[]).length;
+    if(!n) return '<div class="esccard"><h3>📊 Análise da turma</h3><p class="escdim" style="margin:0">Aparece depois que a primeira folha for corrigida: acerto de cada questão, a alternativa errada mais marcada e o resultado por habilidade da BNCC.</p>'+habFaltaSQL(esc0)+'</div>';
+    var an=gabAnalise([g]);
+    return '<details class="esccard" open><summary><b>📊 Análise da turma</b> <span class="escdim">· '+n+' folha'+(n===1?'':'s')+' corrigida'+(n===1?'':'s')+'</span></summary>'+habFaltaSQL(esc0)
+      +gabQuestoesHTML(g)+gabHabHTML(an,g.titulo)+gabAluHTML(an,g.titulo)+'</details>'; }
+  function formHabilidades(g){ var hs=habDe(g), alvo=0, RE=/^E[FIM]\d{2}[A-Z]{2,3}\d{2,3}[A-Z]?$/;
+    var d=janela('🎯 Habilidades da BNCC · '+E(g.titulo),'<p class="escdim" style="margin-top:0">Para cada questão, escreva o código da habilidade ou toque na questão e escolha na lista abaixo. Pode deixar em branco. Questões com a mesma habilidade são somadas no relatório.</p>'
+      +'<div class="eschabq">'+g.respostas.split('').map(function(c,i){ return '<label><small>Questão '+(i+1)+'</small><input data-q="'+i+'" value="'+E(hs[i])+'" placeholder="EF06MA03" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14"></label>'; }).join('')+'</div>'
+      +'<p style="margin:10px 0 4px"><b>Buscar na BNCC</b> <small class="escdim">· o código vai para a questão <b id="hbAlvo">1</b></small></p>'
+      +'<div class="escnotf">'+campo('Componente','<select id="hbK"><option value="">Todos</option></select>')+campo('Ano','<select id="hbA"><option value="">Todos</option>'+BNCCANOS.map(function(a){ return '<option>'+E(a)+'</option>'; }).join('')+'</select>')+'</div>'
+      +'<input id="hbQ" type="search" placeholder="Buscar por código ou palavra (ex.: frações, EF06MA03)" style="width:100%;margin:6px 0" autocomplete="off"><div id="hbL" style="max-height:260px;overflow:auto"><div class="escdim">Carregando a BNCC…</div></div>'
+      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Fonte: Base Nacional Comum Curricular, documento do MEC (versão de 19/12/2018).</p>',
+      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    d.querySelector('.escmbox').classList.add('escmlarga');
+    var ins=d.querySelectorAll('.eschabq input');
+    function marca(i){ alvo=i; [].forEach.call(ins,function(x,k){ x.style.outline=k===i?'2px solid var(--accent)':''; }); d.querySelector('#hbAlvo').textContent=i+1; }
+    [].forEach.call(ins,function(x,i){ x.addEventListener('focus',function(){ marca(i); }); x.addEventListener('pointerdown',function(){ marca(i); }); x.addEventListener('input',function(){ marca(i); x.value=x.value.toUpperCase().replace(/\s/g,''); }); }); marca(0);
+    function lista(){ if(!BNCC) return; var q=semAcento(d.querySelector('#hbQ').value).split(/\s+/).filter(Boolean), k=d.querySelector('#hbK').value, a=d.querySelector('#hbA').value;
+      var ach=BNCC.filter(function(x){ return (!k||x.k===k)&&(!a||x.a===a)&&q.every(function(w){ return x.n.indexOf(w)>=0; }); });
+      d.querySelector('#hbL').innerHTML=(ach.length?'<div class="escdim" style="font-size:.85rem;margin-bottom:4px">'+(ach.length>30?'Mostrando 30 de '+ach.length+'. Use os filtros ou a busca.':ach.length+' habilidade'+(ach.length===1?'':'s'))+'</div>':'<div class="escvazio">Nenhuma habilidade com essa busca.</div>')
+        +ach.slice(0,30).map(function(x){ return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid rgba(128,128,128,.25)"><button type="button" class="escbtn" data-c="'+x.c+'" style="flex:none;min-width:3.2em" title="Põe este código na questão selecionada">＋</button><div><b>'+x.c+'</b> <small class="escdim">'+E(x.k)+' · '+E(x.a)+'</small><br><span style="font-size:.9rem">'+E(x.t)+'</span></div></div>'; }).join(''); }
+    bnccCarrega().then(function(){ var ks=[]; BNCC.forEach(function(x){ if(ks.indexOf(x.k)<0) ks.push(x.k); }); ks.sort(habAz); var mat=bnccMateria(g.materia);
+      d.querySelector('#hbK').innerHTML='<option value="">Todos</option>'+ks.map(function(k){ return '<option'+(k===mat?' selected':'')+'>'+E(k)+'</option>'; }).join(''); lista(); },
+      function(e){ d.querySelector('#hbL').innerHTML='<div class="escdim">'+E(e.message)+'</div>'; });
+    d.querySelector('#hbK').addEventListener('change',lista); d.querySelector('#hbA').addEventListener('change',lista);
+    var hq=d.querySelector('#hbQ'); hq.addEventListener('input',lista); hq.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); } });
+    d.querySelector('#hbL').addEventListener('click',function(e){ var b=e.target.closest('button[data-c]'); if(!b) return; var q0=alvo; ins[q0].value=b.getAttribute('data-c'); if(q0+1<ins.length) marca(q0+1); aviso('Questão '+(q0+1)+': '+b.getAttribute('data-c')); });
+    ligar(d,function(){ var l=[].map.call(ins,function(x){ return x.value.trim().toUpperCase(); });
+      var ruim=l.filter(function(c){ return c&&!RE.test(c); })[0];
+      if(ruim) return Promise.reject(new Error('O código "'+ruim+'" não parece da BNCC (ex.: EF06MA03, EM13MAT101).'));
+      var esc0=atual().escola.id;
+      return rpc('gabarito_habilidades_salvar',{p_id:g.id,p_hab:l}).then(function(){ delete gabHab[esc0]; setTimeout(function(){ if(novAb&&novAb.tipo==='gab') desenharGabarito(); },60); },function(e){ throw new Error(novErro(e)); }); });
+  }
+  // na página Provas, trabalhos e notas: soma todas as provas de gabarito da turma na matéria escolhida
+  function habTurma(tid){ var m=atual(), esc0=m.escola.id, mat=avSel[tid]||'', t=((m&&m.turmas)||[]).filter(function(x){ return String(x.id)===String(tid); })[0];
+    var d=janela('🎯 Desempenho por habilidade','<div id="htB"><div class="escdim">Carregando…</div></div>','<button type="button" class="escbtn2" data-x>Fechar</button>');
+    d.querySelector('.escmbox').classList.add('escmlarga'); d.querySelector('[data-x]').addEventListener('click',fechar);
+    Promise.all([rpc('gabaritos_lista',{p_escola:esc0}),rpc('gabarito_habilidades_lista',{p_escola:esc0}).then(function(r){ return {d:r||{}}; },function(e){ return {d:{},erro:novErro(e)}; }),bnccCarrega().catch(function(){ return null; })]).then(function(r){
+      gabEsc[esc0]={l:r[0]||[]}; gabHab[esc0]=r[1];
+      var low=function(v){ return String(v||'').trim().toLowerCase(); };
+      var gs=(r[0]||[]).filter(function(g){ return String(g.turma_id)===String(tid)&&(!mat||low(g.materia)===low(mat))&&(g.folhas||[]).length; });
+      var tit=(t?t.nome:'')+(mat?' · '+mat:'');
+      var h='<p class="escdim" style="margin-top:0"><b>'+E(tit)+'</b> · soma de '+gs.length+' prova'+(gs.length===1?'':'s')+' corrigida'+(gs.length===1?'':'s')+' pelo gabarito'+(gs.length?': '+E(gs.map(function(g){ return g.titulo; }).sort(habAz).join(', ')):'')+'.</p>'+habFaltaSQL(esc0);
+      if(!gs.length) h+='<div class="escvazio">Nenhuma prova corrigida pelo gabarito nesta turma e matéria.</div>';
+      else { var an=gabAnalise(gs); h+=gabHabHTML(an,tit)+gabAluHTML(an,tit); }
+      d.querySelector('#htB').innerHTML=h; },function(e){ d.querySelector('#htB').innerHTML='<div class="escdim">⚠️ '+E(novErro(e))+'</div>'; }); }
   function fotoDataURL(f){ return new Promise(function(ok,no){ var img=new Image(), u=URL.createObjectURL(f);
     img.onload=function(){ var k=Math.min(1,1800/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg',0.85)); };
@@ -11664,6 +11750,8 @@ if ('serviceWorker' in navigator) {
     if(a==='gabver'){ var gv=gabarito(novAb&&novAb.id); if(gv) gabVerFolha(gv,id); return true; }
     if(a==='gablog'){ gabLog(); return true; }
     if(a==='gabfolha'){ gabFolhas(); return true; }
+    if(a==='gabhab'){ var gh=gabarito(novAb&&novAb.id); if(gh) formHabilidades(gh); return true; }
+    if(a==='habturma'){ habTurma(b.getAttribute('data-t')||(novAb&&novAb.t)); return true; }
     if(a==='gabcsv'){ gabCSV(); return true; }
     if(a==='gabedit'){ formEditarProva(id); return true; }
     if(a==='gabapagar'||a==='gabexc'){ var gx=gabarito(a==='gabexc'?id:novAb.id); if(!gx) return true; var nc=(gx.folhas||[]).length;
@@ -12911,7 +12999,7 @@ if ('serviceWorker' in navigator) {
         +(k.status==='aberto'?'<button type="button" class="escbtn" data-if="notificar">🏛️ Marcar como notificado ao Conselho Tutelar</button>':'')
         +'<button type="button" class="escbtn2" data-if="fin">✅ Voltou às aulas</button><button type="button" class="escbtn2" data-if="transf">↪ Transferido</button><button type="button" class="escbtn2" data-if="cancel">✖ Cancelar (lançado por engano ou com atestado)</button></div>';
     } else if(k.encerrado_nota) h+='<p class="escdim">Observação do encerramento: '+E(k.encerrado_nota)+'</p>';
-    h+='<div style="margin-top:12px"><button type="button" class="escbtn" data-if="pdf">📄 Relatório para o Conselho Tutelar (PDF)</button></div>';
+    h+='<div style="margin-top:12px"><button type="button" class="escbtn" data-if="pdf">📄 Relatório para o Conselho Tutelar (PDF)</button> <button type="button" class="escbtn2" data-if="apoia" title="Texto pronto, na ordem das etapas do APOIA, para a escola copiar e colar no sistema do Estado.">📋 Ficha para lançar no APOIA</button></div>';
     var w=janela('🚸 Caso de infrequência',h,'<button type="button" class="escbtn2" data-x>Fechar</button>');
     w.querySelector('[data-x]').addEventListener('click',function(){ fechar(); ifApos(); });
     function v(i){ var e=w.querySelector('#'+i); return e?e.value:''; }
@@ -12925,7 +13013,28 @@ if ('serviceWorker' in navigator) {
       else if(a==='notificar'){ var re=confirm('Houve reunião intersetorial (escola + rede de proteção) para tratar deste caso?\n\nOK = sim, houve   ·   Cancelar = não houve'), jj=null;
         if(!re){ jj=prompt('Justifique por que não houve reunião intersetorial:',''); if(jj===null) return; }
         if(confirm('Marcar como notificado ao Conselho Tutelar? O app NÃO envia nada: gere o relatório em PDF e entregue à entidade.')) faz('infreq_encerrar',{p_caso:k.id,p_status:'notificado',p_reuniao:re,p_reuniao_just:jj},'✔ Marcado como notificado. Gere o relatório em PDF.'); }
-      else if(a==='pdf') ifPdf(det); });
+      else if(a==='pdf') ifPdf(det);
+      else if(a==='apoia') ifApoia(det); });
+  }
+  // 10/12/2026: a escola que usa o APOIA (sistema do MPSC/SED) copia daqui o que já registrou no app. O app não acessa o APOIA.
+  function ifApoia(det){ var k=det.caso;
+    var blocos=[
+      ['Aluno',[det.aluno,(det.turma||'')+(det.turno?' ('+det.turno+')':''),'Responsáveis: '+((det.responsaveis||[]).map(function(r){ return r.nome+(r.parentesco?' ('+r.parentesco+')':''); }).join('; ')||'conforme cadastro da escola')].join('\n')],
+      ['Faltas sem justificativa (últimos 120 dias)',(det.faltas||[]).map(ifD).join(', ')||'nenhuma registrada'],
+      ['Busca ativa (contatos feitos pela escola)',(det.contatos||[]).map(function(c){ return ifD(c.em)+' · '+c.canal+(c.resultado?' · '+c.resultado:'')+(c.obs?' · '+c.obs:'')+(c.por?' (por '+c.por+')':''); }).join('\n')||'nenhum contato registrado ainda'],
+      ['Motivo da infrequência',(k.motivo||'não informado')+(k.motivo_obs?' · '+k.motivo_obs:'')],
+      ['Medidas adotadas pela escola',k.medidas||'não informado'],
+      ['Reunião intersetorial',k.reuniao==null?'não informado':(k.reuniao?'Sim, houve':'Não houve'+(k.reuniao_just?' · justificativa: '+k.reuniao_just:''))]];
+    var falta=[]; if(!(det.contatos||[]).length) falta.push('ao menos um contato de busca ativa'); if(!k.motivo) falta.push('o motivo'); if(!k.medidas) falta.push('as medidas');
+    var tudo=blocos.map(function(b){ return b[0].toUpperCase()+'\n'+b[1]; }).join('\n\n');
+    var h='<p class="escdim" style="margin-top:0">Texto pronto, na ordem das etapas do APOIA, para copiar e colar no sistema. <b>O BoraDiploma não acessa nem envia nada ao APOIA</b>: quem lança é a escola, com o próprio login.</p>'
+      +(falta.length?'<p style="background:#fff4e5;border-radius:8px;padding:6px 10px;margin:0 0 8px">⚠️ Ainda falta registrar: '+E(falta.join(', '))+'.</p>':'')
+      +blocos.map(function(b,i){ return '<div style="margin:0 0 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+E(b[0])+'</b><button type="button" class="escbtn2" data-cp="'+i+'">📋 Copiar</button></div><div style="white-space:pre-wrap;background:rgba(128,128,128,.1);border-radius:8px;padding:6px 10px;margin-top:3px">'+E(b[1])+'</div></div>'; }).join('');
+    var w=janela('📋 Ficha para lançar no APOIA',h,'<button type="button" class="escbtn" data-cpall>📋 Copiar tudo</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+    function copia(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ aviso('Copiado'); },function(){ prompt('Copie o texto:',t); }); }
+    w.querySelector('[data-x]').addEventListener('click',function(){ fechar(); ifCaso(k.id); });
+    w.querySelector('[data-cpall]').addEventListener('click',function(){ copia(tudo); });
+    w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-cp]'); if(b) copia(blocos[+b.getAttribute('data-cp')][1]); });
   }
   function ifPdf(det){ var k=det.caso, cab=(window.bdCabecalho&&window.bdCabecalho())||{};
     function t(s){ return E(s==null?'':s); }
