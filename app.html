@@ -1703,6 +1703,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['🗳 Avaliar a escola','Pesquisa anônima sobre os professores, a escola e a coordenação.','p:🗳'],
       ['🎥 Aulas on-line','Aulas de recuperação e aulas virtuais.','p:🎥'],
       ['📚 Biblioteca','Catálogo da escola e os livros que estão com você.','k:xbib'],
+      ['🍽 Cardápio da semana','O que a escola vai servir em cada dia da semana.','k:xcard'],
       ['💬 Grupo da turma','Conversa da turma, com moderação da escola.','p:💬 Grupo|k:grupos'],
       ['💬 Fale com a escola','Mensagem para a coordenação ou para um professor da turma.','p:💬 Fale'],
       ['🏆 Ranking','Destaques da turma e do colégio.','p:🏆 Ranking'],
@@ -1714,6 +1715,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📅 Provas e prazos','Provas e trabalhos que o filho anotou no app dele.','p:📅 Provas'],
       ['📒 Notas','Notas oficiais do filho.','p:📒'],
       ['📚 Biblioteca','Catálogo da escola e os livros que estão com o filho.','k:xbib'],
+      ['🍽 Cardápio da semana','O que a escola vai servir em cada dia da semana.','k:xcard'],
       ['✅ Frequência','Presenças e faltas do filho.','p:✅'],
       ['📊 Simulados','Acertos do filho nos simulados.','p:📊'],
       ['⏱ Tempo de estudo','Quanto o filho estudou no app na semana.','p:⏱'],
@@ -1731,6 +1733,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📋 Quadro de Avisos e Prazos','Avisos, pendências, agenda e as suas tarefas num lugar só.','@quadroeq'],
       ['🗓 Minhas tarefas','O calendário do ano: o que fazer, até quando e o que está atrasado.','k:xtarefas'],
       ['📚 Biblioteca','Catálogo da escola e os livros que estão com você.','k:xbib'],
+      ['🍽 Cardápio da semana','O que a escola vai servir em cada dia da semana.','k:xcard'],
       ['✨ Assistente de IA','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.','k:xiae'],
       ['🧩 Alunos com plano de apoio','Adaptações combinadas para alunos das suas turmas.','k:xpei'],
       ['🧸 Diário da Educação Infantil','Rotina, atividades e recado do dia, publicados para a família.','k:xdinf'],
@@ -1749,6 +1752,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['💬 Grupos das turmas','Grupos de alunos e de pais, com moderação.','k:grupos'],
         ['🏅 Reconhecimentos','Metas de rendimento e parabéns enviados pelos professores.','k:xrecon'],
         ['🚪 Portaria · Estou chegando','Avisos de pais chegando para buscar.','k:xport'],
+        ['🍽 Cardápio da semana','Refeições de cada dia, alergênicos e aviso às famílias no celular.','k:xcard'],
         ['📲 WhatsApp com as famílias','Botão que abre a conversa com mensagem pronta, só para quem autorizou.','k:xwa'],
         ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]],
       ['📚 Pedagógico',[
@@ -6273,7 +6277,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v462', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v463', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7845,7 +7849,7 @@ if ('serviceWorker' in navigator) {
   // quem grava passa na frente e avisa que a tela precisa recarregar na próxima abertura
   var cargaEm=0, cargaDe='', rpcVoo=0, rpcFila=[];
   function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso|salvar_lembretes|ia_regras_ler)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
-  var RPCFOCO={xbib:/bib_/,quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
+  var RPCFOCO={xbib:/bib_/,xcard:/cardapio/,quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
   function rpcPrimeiro(fn){ var r=RPCFOCO[String(foco||'').slice(2)]; return !!(r&&r.test(fn)); }
   function rpcProx(){ while(rpcVoo<6&&rpcFila.length){ rpcVoo++; rpcFila.shift()(); } }
   function rpc(fn,args){
@@ -11647,6 +11651,59 @@ if ('serviceWorker' in navigator) {
       '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     ligar(w,function(){ return rpc('bib_config_salvar',{p_escola:m.escola.id,p_prazo:+w.querySelector('#brP').value,p_max:+w.querySelector('#brM').value}).then(function(){ X.bib={}; },function(e){ throw new Error(novErro(e)); }); });
   }
+  // ---------- 🍽 Cardápio da semana (10/12/2026) · servidor\cardapio.sql ----------
+  var CARD_REF=['Café da manhã','Lanche da manhã','Almoço','Lanche da tarde','Jantar'];   // ordem do dia: sentido próprio
+  var CARD_DIAS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+  var cardRef='';   // dia de referência da semana mostrada ('' = hoje)
+  function cardIso(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function cardData(v){ var p=String(v).slice(0,10).split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+  function cardHoje(){ return cardIso(new Date()); }
+  function cardSeg(v){ var d=cardData(v), w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return cardIso(d); }
+  function cardMais(v,n){ var d=cardData(v); d.setDate(d.getDate()+n); return cardIso(d); }
+  function cardDados(m){ var ini=cardSeg(cardRef||cardHoje()), c=xCarrega('card',m.escola.id+'|'+ini,'cardapio_semana',{p_escola:m.escola.id,p_dia:ini}); return xOk(c)?(c.d||{}):null; }
+  function cardSecao(m){ var ini=cardSeg(cardRef||cardHoje());
+    return secao('xcard','🍽 Cardápio da semana',ifD(ini).slice(0,5)+' a '+ifD(cardMais(ini,4)).slice(0,5),aberto.xcard?cardHTML(m):'<div class="escdim">Abra para ver o cardápio.</div>'); }
+  function cardHTML(m){ var ini=cardSeg(cardRef||cardHoje()), d=cardDados(m);
+    var nav='<div class="escacts" style="margin:0 0 8px;align-items:center"><button type="button" class="escbtn2" data-ea="cardsem" data-v="-7">◀ Semana anterior</button>'+(ini!==cardSeg(cardHoje())?'<button type="button" class="escbtn2" data-ea="cardsem" data-v="0">Esta semana</button>':'')+'<button type="button" class="escbtn2" data-ea="cardsem" data-v="7">Próxima semana ▶</button></div>';
+    if(!d){ var cc=X.card[m.escola.id+'|'+ini]; return nav+'<div class="escdim">'+(cc&&cc.erro?E(/ativada no servidor|ainda não foi ativada|cardapio_semana/.test(cc.erro)?'O cardápio ainda não foi ativado no servidor (falta rodar o SQL cardapio.sql).':cc.erro):'Carregando…')+'</div>'; }
+    var it=d.itens||[], ed=!!d.pode_editar, por={}, usadas={}, hoje=cardHoje();
+    it.forEach(function(x){ var k=String(x.dia).slice(0,10); (por[k]=por[k]||{})[x.refeicao]=x; usadas[x.refeicao]=1; });
+    var refs=CARD_REF.filter(function(r){ return usadas[r]; }).concat(Object.keys(usadas).filter(function(r){ return CARD_REF.indexOf(r)<0; }).sort(function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); }));
+    var h=nav;
+    if(ed) h+='<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="cardnovo">＋ Refeição</button><button type="button" class="escbtn2" data-ea="cardcopia" title="Copia esta semana para a semana seguinte">📋 Copiar para a próxima semana</button>'
+      +(d.avisado_em?'<span class="escok" style="align-self:center">✔ Famílias avisadas em '+dataHora(d.avisado_em)+'</span>':'<button type="button" class="escbtn2" data-ea="cardavisa"'+(it.length?'':' disabled')+'>📢 Avisar as famílias</button>')+'</div>';
+    if(!it.length) return h+'<div class="escvazio">'+(ed?'Nenhuma refeição nesta semana. Toque em <b>＋ Refeição</b> ou copie de outra semana.':'A escola ainda não publicou o cardápio desta semana.')+'</div>';
+    var dias=[]; for(var i=0;i<7;i++){ var k=cardMais(ini,i); if(i<5||por[k]) dias.push([i,k]); }
+    h+=tbHTML('Cardápio da semana '+ifD(ini),['Dia'].concat(refs.map(E)),dias.map(function(x){ var k=x[1];
+      return {cls:k===hoje?'nova':'',c:['<b>'+CARD_DIAS[x[0]]+'</b><br><small class="escdim">'+ifD(k).slice(0,5)+(k===hoje?' · hoje':'')+'</small>'].concat(refs.map(function(r){ var c=(por[k]||{})[r];
+        var t=c?E(c.itens).replace(/\n/g,'<br>')+(c.contem?'<br><small style="color:#b26a00">⚠️ Contém: '+E(c.contem)+'</small>':''):'';
+        return ed?'<button type="button" class="esclink" data-ea="cardedit" data-d="'+k+'" data-r="'+E(r)+'" style="text-align:left">'+(t||'<span class="escdim">＋</span>')+'</button>':t; }))}; }));
+    return h+'<p class="escdim" style="font-size:.8rem;margin:4px 0 0">O cardápio pode mudar. Em caso de alergia ou restrição alimentar, fale com a escola.</p>';
+  }
+  function cardForm(m,dia,ref){ var d=cardDados(m)||{}, ini=cardSeg(cardRef||cardHoje()), c=null;
+    (d.itens||[]).forEach(function(x){ if(String(x.dia).slice(0,10)===dia&&x.refeicao===ref) c=x; });
+    var dias=[]; for(var i=0;i<7;i++) dias.push([cardMais(ini,i),CARD_DIAS[i]+' '+ifD(cardMais(ini,i)).slice(0,5)]);
+    var w=janela(c?'✏️ Refeição':'＋ Refeição',campo('Dia','<select id="cfD">'+opts(dias,dia||(ini<=cardHoje()&&cardHoje()<=cardMais(ini,6)?cardHoje():ini))+'</select>')
+      +campo('Refeição','<select id="cfR">'+opts(CARD_REF.map(function(r){ return [r,r]; }),ref||'Almoço')+'</select>')
+      +campo('O que vai ser servido','<textarea id="cfI" rows="4" maxlength="600" style="width:100%" placeholder="ex.: Arroz, feijão, frango assado, salada de alface e tomate. Sobremesa: banana.">'+E(c?c.itens:'')+'</textarea>')
+      +campo('Contém <small>(alergênicos, opcional)</small>','<input type="text" id="cfC" maxlength="200" value="'+E(c&&c.contem||'')+'" placeholder="ex.: leite, glúten, ovo">')
+      +(c?'<p class="escdim" style="font-size:.8rem">Para tirar esta refeição, apague o texto e salve.</p>':''),
+      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    if(c){ w.querySelector('#cfD').disabled=true; w.querySelector('#cfR').disabled=true; }
+    ligar(w,function(){ return rpc('cardapio_salvar',{p_escola:m.escola.id,p_dia:w.querySelector('#cfD').value,p_refeicao:w.querySelector('#cfR').value,p_itens:w.querySelector('#cfI').value,p_contem:w.querySelector('#cfC').value||null}).then(function(){ X.card={}; },function(e){ throw new Error(novErro(e)); }); });
+  }
+  function cardClique(a,b,id,m){
+    if(a==='cardsem'){ var v=+b.getAttribute('data-v'); cardRef=v?cardMais(cardSeg(cardRef||cardHoje()),v):''; desenhar(); return true; }
+    if(a==='cardnovo'){ cardForm(m,'',''); return true; }
+    if(a==='cardedit'){ cardForm(m,b.getAttribute('data-d'),b.getAttribute('data-r')); return true; }
+    if(a==='cardcopia'){ var ini=cardSeg(cardRef||cardHoje()), prx=cardMais(ini,7);
+      if(!confirm('Copiar o cardápio desta semana para a semana de '+ifD(prx)+'? O que já estiver lá será substituído.')) return true;
+      rpc('cardapio_copiar',{p_escola:m.escola.id,p_de:ini,p_para:prx}).then(function(n){ aviso('📋 '+n+' refeiç'+(n===1?'ão copiada':'ões copiadas')); X.card={}; cardRef=prx; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='cardavisa'){ var i2=cardSeg(cardRef||cardHoje());
+      if(!confirm('Mandar o aviso "🍽 Cardápio da semana" no celular das famílias, alunos e professores? Só dá para mandar uma vez por semana.')) return true;
+      rpc('cardapio_avisar',{p_escola:m.escola.id,p_dia:i2}).then(function(n){ aviso('📢 Aviso mandado para '+n+' pessoa'+(n===1?'':'s')); X.card={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false;
+  }
   function bibClique(a,b,id,m){
     if(a==='bibnovo'){ bibLivroForm(m,null); return true; }
     if(a==='bibcolar'){ bibColar(m); return true; }
@@ -12915,7 +12972,7 @@ if ('serviceWorker' in navigator) {
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{},card:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -14326,11 +14383,11 @@ if ('serviceWorker' in navigator) {
 
 
   // ---------- encaixe nas telas ----------
-  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+bibSecao(m)+mtSecao(m)+cdSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
+  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+bibSecao(m)+cardSecao(m)+mtSecao(m)+cdSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+waSecao(m)+crSecao(m)+eduSecao(m)+rsmSecao(m)+dcSecao(m)+bibSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+waSecao(m)+crSecao(m)+eduSecao(m)+rsmSecao(m)+dcSecao(m)+bibSecao(m)+cardSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -15123,7 +15180,7 @@ if ('serviceWorker' in navigator) {
   window.bdQuadroEquipe=function(membro){ var m=membro?dados.filter(function(x){ return x.membro_id===membro; })[0]:null; eqAbrir(false,m||null); if(!m&&!eqMembro()&&window.bdEscolaIr&&membro){ window.bdEscolaIr(membro,null); irQuadro=membro; } };
   // abre sozinho uma vez, para quem é só da equipe e tem algo pedindo atenção
   function eqAuto(){ if(eqAutoFeito||!window.bdSoEquipe()||!eqMembro()) return; var vi=document.getElementById('view-index'); eqAutoFeito=true; if(vi&&vi.hidden) return; eqAbrir(true); }
-  function extProf(m){ var h=ldHTML(m)+faleHTML(m)+bibSecao(m);
+  function extProf(m){ var h=ldHTML(m)+faleHTML(m)+bibSecao(m)+cardSecao(m);
     h+=secao('dest','📌 Destaques para as suas turmas',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' publicado'+(destLista[m.escola.id].length===1?'':'s'):'aparecem na tela inicial dos alunos e pais'),destCoordHTML(m));
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
     h+=secao('xautz','✍️ Autorizações','passeios e saídas',autzHTML(m));
@@ -15144,6 +15201,7 @@ if ('serviceWorker' in navigator) {
     h+=secao('xqueda','📉 Queda de rendimento','últimos 30 dias',quedaHTML(m,false));
     h+=dcSecao(m);
     h+=bibSecao(m);
+    h+=cardSecao(m);
     h+=stSecao(m);
     h+=mtSecao(m);
     h+=cdSecao(m);
@@ -15178,6 +15236,7 @@ if ('serviceWorker' in navigator) {
     if(ifClique(a,b,id,m)) return true;
     if(dcClique(a,b,id,m)) return true;
     if(bibClique(a,b,id,m)) return true;
+    if(cardClique(a,b,id,m)) return true;
     if(stClique(a,b,id,m)) return true;
     if(mtClique(a,b,id,m)) return true;
     if(cdClique(a,b,id,m)) return true;
