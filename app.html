@@ -1704,6 +1704,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['🎥 Aulas on-line','Aulas de recuperação e aulas virtuais.','p:🎥'],
       ['📚 Biblioteca','Catálogo da escola e os livros que estão com você.','k:xbib'],
       ['🍽 Cardápio da semana','O que a escola vai servir em cada dia da semana.','k:xcard'],
+      ['📸 Mural de fotos','Fotos de atividades e eventos da escola e da turma.','k:xmural'],
       ['💬 Grupo da turma','Conversa da turma, com moderação da escola.','p:💬 Grupo|k:grupos'],
       ['💬 Fale com a escola','Mensagem para a coordenação ou para um professor da turma.','p:💬 Fale'],
       ['🏆 Ranking','Destaques da turma e do colégio.','p:🏆 Ranking'],
@@ -1716,6 +1717,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📒 Notas','Notas oficiais do filho.','p:📒'],
       ['📚 Biblioteca','Catálogo da escola e os livros que estão com o filho.','k:xbib'],
       ['🍽 Cardápio da semana','O que a escola vai servir em cada dia da semana.','k:xcard'],
+      ['📸 Mural de fotos','Fotos de atividades e eventos da escola e da turma.','k:xmural'],
       ['✅ Frequência','Presenças e faltas do filho.','p:✅'],
       ['📊 Simulados','Acertos do filho nos simulados.','p:📊'],
       ['⏱ Tempo de estudo','Quanto o filho estudou no app na semana.','p:⏱'],
@@ -1734,6 +1736,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['🗓 Minhas tarefas','O calendário do ano: o que fazer, até quando e o que está atrasado.','k:xtarefas'],
       ['📚 Biblioteca','Catálogo da escola e os livros que estão com você.','k:xbib'],
       ['🍽 Cardápio da semana','O que a escola vai servir em cada dia da semana.','k:xcard'],
+      ['📸 Mural de fotos','Fotos de atividades e eventos da escola e da turma.','k:xmural'],
       ['✨ Assistente de IA','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.','k:xiae'],
       ['🧩 Alunos com plano de apoio','Adaptações combinadas para alunos das suas turmas.','k:xpei'],
       ['🧸 Diário da Educação Infantil','Rotina, atividades e recado do dia, publicados para a família.','k:xdinf'],
@@ -1753,6 +1756,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['🏅 Reconhecimentos','Metas de rendimento e parabéns enviados pelos professores.','k:xrecon'],
         ['🚪 Portaria · Estou chegando','Avisos de pais chegando para buscar.','k:xport'],
         ['🍽 Cardápio da semana','Refeições de cada dia, alergênicos e aviso às famílias no celular.','k:xcard'],
+        ['📸 Mural de fotos','Fotos de atividades e eventos, só com alunos autorizados pela família.','k:xmural'],
         ['📲 WhatsApp com as famílias','Botão que abre a conversa com mensagem pronta, só para quem autorizou.','k:xwa'],
         ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]],
       ['📚 Pedagógico',[
@@ -6277,7 +6281,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v463', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v464', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7849,7 +7853,7 @@ if ('serviceWorker' in navigator) {
   // quem grava passa na frente e avisa que a tela precisa recarregar na próxima abertura
   var cargaEm=0, cargaDe='', rpcVoo=0, rpcFila=[];
   function rpcGrava(fn){ return !/^(uso_config|chat_exemplo|rk_lib_salvar|escola_demo_novidades|esc_registrar_acesso|salvar_lembretes|ia_regras_ler)$/.test(fn)&&/salvar|enviar|apagar|excluir|criar|marcar|lancar|_responder|avisar|entregue|lembrar|ciente|aceitar|silenciar|resolver|encerrar|iniciar|liberar|denunciar|completar|renomear|novo_codigo|controle|_saiu|_abrir|_demo|avaliar|entregar|_visto|cumprido|_editar|_config|_entrar|_ler$|aviso_|prof_aviso|trabalho_/.test(fn); }
-  var RPCFOCO={xbib:/bib_/,xcard:/cardapio/,quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
+  var RPCFOCO={xbib:/bib_/,xcard:/cardapio/,xmural:/mural|imagem_aut/,quadro:/quadro_|ranking|rk_/,xctrl:/controladoria/,planos:/plano/,gabs:/gabarito/,reds:/redacao/,xagenda:/agenda/,relat2:/escola_relatorio|evasao|uso_|escola_acessos/,relat:/simulados_rel/,xqueda:/quedas/,xocorr:/ocorrencia/,xautz:/autorizac/,chpend:/chamadas_pend/,xrecon:/reconhec/,grupos:/chat_/,xport:/chegada/,ginc:/gincana/,celular:/uso_/,mats:/materiais/,aulason:/aulas_online/,xopc:/escola_opcoes/,xinfreq:/infreq_/,xdecl:/declarac/};
   function rpcPrimeiro(fn){ var r=RPCFOCO[String(foco||'').slice(2)]; return !!(r&&r.test(fn)); }
   function rpcProx(){ while(rpcVoo<6&&rpcFila.length){ rpcVoo++; rpcFila.shift()(); } }
   function rpc(fn,args){
@@ -11704,6 +11708,82 @@ if ('serviceWorker' in navigator) {
       rpc('cardapio_avisar',{p_escola:m.escola.id,p_dia:i2}).then(function(n){ aviso('📢 Aviso mandado para '+n+' pessoa'+(n===1?'':'s')); X.card={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     return false;
   }
+  // ---------- 📸 Mural de fotos com autorização de imagem (10/12/2026) · servidor\mural.sql ----------
+  var muralUrl={};
+  function muralDados(m){ var c=xCarrega('mural',m.escola.id,'mural_lista',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):null; }
+  function muralSecao(m){ var d=aberto.xmural?muralDados(m):null, pend=d?(d.filhos||[]).filter(function(f){ return f.autoriza==null; }).length:0;
+    return secao('xmural','📸 Mural de fotos',pend?'<b style="color:#c0392b">responda a autorização</b>':(d?(d.posts||[]).length+' publicaç'+((d.posts||[]).length===1?'ão':'ões'):'fotos da escola'),aberto.xmural?muralHTML(m):'<div class="escdim">Abra para ver as fotos.</div>'); }
+  function muralAutTexto(nome){ return 'A escola quer publicar no mural do app fotos de atividades e eventos. O mural só é visto por quem é da escola (as fotos de uma turma, só pela turma). Você autoriza que fotos em que <b>'+E(nome)+'</b> aparece sejam publicadas no mural? Você pode mudar a resposta quando quiser; se retirar a autorização, as fotos em que '+E(primeiro(nome))+' aparece saem do mural na hora.'; }
+  function muralHTML(m){ var d=muralDados(m);
+    if(!d){ var cc=X.mural[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/ativada no servidor|ainda não foi ativada|mural_lista/.test(cc.erro)?'O mural ainda não foi ativado no servidor (falta rodar o SQL mural.sql).':cc.erro):'Carregando…')+'</div>'; }
+    var h='';
+    (d.filhos||[]).forEach(function(f){
+      if(f.autoriza==null) h+='<div class="esccard" style="border:2px solid #e0a800;background:#fff9e6;margin:0 0 10px;padding:10px 12px"><b>📸 Autorização de imagem: '+E(f.nome)+'</b><p style="margin:6px 0;font-size:.9rem">'+muralAutTexto(f.nome)+'</p><div class="escacts"><button type="button" class="escbtn" data-ea="imgaut" data-id="'+f.aluno_id+'" data-v="1">✅ Autorizo</button><button type="button" class="escbtn2" data-ea="imgaut" data-id="'+f.aluno_id+'" data-v="0">Não autorizo</button></div></div>';
+      else h+='<p class="escdim" style="margin:0 0 8px;font-size:.85rem">Imagem de '+E(primeiro(f.nome))+': '+(f.autoriza?'<b style="color:#1b6b2d">✅ autorizada</b>':'<b style="color:#c0392b">não autorizada</b>')+(f.por?' (por '+E(primeiro(f.por))+(f.em?' em '+ifD(f.em):'')+')':'')+' · <button type="button" class="esclink" data-ea="imgaut" data-id="'+f.aluno_id+'" data-v="'+(f.autoriza?'0':'1')+'">'+(f.autoriza?'Retirar autorização':'Autorizar')+'</button></p>'; });
+    if(d.pode_publicar) h+='<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="muralnovo">＋ Publicar fotos</button>'+(m.papel==='coordenacao'?'<button type="button" class="escbtn2" data-ea="muralaut">📋 Autorizações de imagem</button>':'')+'</div>';
+    var ps=d.posts||[];
+    if(!ps.length) return h+'<div class="escvazio">Nenhuma foto no mural ainda.</div>';
+    h+=ps.map(function(p){ return '<div class="esccard" style="margin:0 0 10px;padding:10px 12px'+(p.oculta?';opacity:.75':'')+'"><b>'+E(p.titulo)+'</b><br><small class="escdim">'+(p.turma?E(p.turma):'🏫 Escola toda')+' · '+dataHora(p.em)+(p.autor?' · '+E(p.autor):'')+'</small>'
+      +(p.oculta?'<p style="margin:6px 0;color:#c0392b;font-size:.85rem">🔒 Escondida do mural: um aluno que aparece não tem mais autorização de imagem. Só você vê. Apague ou publique de novo sem ele.</p>':'')
+      +(p.texto?'<div class="esctxt" style="margin:6px 0">'+E(p.texto).replace(/\n/g,'<br>')+'</div>':'')
+      +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+(p.fotos||[]).map(function(f){ var u=muralUrl[f.path]; return '<button type="button" data-ea="muralver" data-p="'+E(f.path)+'" style="padding:0;border:0;background:#eee;border-radius:8px;width:104px;height:104px;overflow:hidden;cursor:pointer"><img data-mp="'+E(f.path)+'" alt="Foto"'+(u?' src="'+E(u)+'"':'')+' style="width:100%;height:100%;object-fit:cover;display:block"></button>'; }).join('')+'</div>'
+      +(p.pode_apagar?'<p style="margin:6px 0 0"><button type="button" class="esclink" data-ea="muraldel" data-id="'+p.id+'">🗑 Apagar publicação</button></p>':'')+'</div>'; }).join('');
+    setTimeout(muralFotos,0);
+    return h; }
+  function muralFotos(){ var st=window.bdSb&&window.bdSb.storage&&window.bdSb.storage.from('escola-mural'); if(!st) return;
+    [].forEach.call(document.querySelectorAll('img[data-mp]:not([src])'),function(im){ var pth=im.getAttribute('data-mp'); if(muralUrl[pth]===0) return; muralUrl[pth]=0;
+      Promise.resolve(st.createSignedUrl(pth,3600)).then(function(r){ var u=r&&r.data&&r.data.signedUrl; if(!u){ delete muralUrl[pth]; return; } muralUrl[pth]=u; [].forEach.call(document.querySelectorAll('img[data-mp]'),function(x){ if(x.getAttribute('data-mp')===pth) x.src=u; }); },function(){ delete muralUrl[pth]; }); }); }
+  function muralForm(m){ var tur=((m&&m.turmas)||[]).slice().sort(function(a,b){ return String(a.nome).localeCompare(b.nome,'pt',{numeric:true,sensitivity:'base'}); }), coord=m.papel==='coordenacao', fotos=[], als=[];
+    var op=(coord?[['','🏫 Escola toda']]:[]).concat(tur.map(function(t){ return [t.id,t.nome]; }));
+    var w=janela('📸 Publicar fotos',campo('Para quem','<select id="muT">'+opts(op,coord?'':(tur[0]?tur[0].id:''))+'</select>')
+      +campo('Título','<input type="text" id="muTi" maxlength="120" placeholder="ex.: Feira de Ciências do 6º ano">')
+      +campo('Texto <small>(opcional)</small>','<textarea id="muTx" rows="2" maxlength="1000" style="width:100%"></textarea>')
+      +'<div class="escf"><span>Fotos <small>(até 12)</small></span><div class="escmatbt"><label class="escbtn2">📷 Tirar foto<input type="file" id="muCam" accept="image/*" capture="environment" multiple hidden></label><label class="escbtn2">🖼 Escolher fotos<input type="file" id="muArq" accept="image/*" multiple hidden></label></div><div id="muLista" class="esclarqs"></div></div>'
+      +'<div class="escf"><span>Alunos que aparecem nas fotos</span><input type="search" id="muQ" placeholder="Buscar aluno" autocomplete="off" style="width:100%;margin:0 0 4px"><div id="muAl" style="max-height:220px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px"><span class="escdim">Carregando…</span></div><small class="escdim">Só dá para marcar quem tem autorização da família (✅). Se ninguém aparece de forma reconhecível, não marque ninguém.</small></div>'
+      +'<label style="display:flex;gap:6px;align-items:flex-start;font-size:.88rem;margin-top:6px"><input type="checkbox" id="muOk"> <span>Confirmo que <b>nenhum aluno sem autorização</b> aparece nas fotos de forma reconhecível.</span></label><p id="muProg" class="escdim"></p>',
+      '<button type="button" class="escbtn" data-ok>Publicar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    w.querySelector('.escmbox').classList.add('escmlarga');
+    function lista(){ w.querySelector('#muLista').innerHTML=fotos.map(function(f,i){ return '<span class="escarqit">🖼 '+E(f.name)+' <button type="button" data-rm="'+i+'" title="Tirar">×</button></span>'; }).join(''); }
+    function pega(e){ [].forEach.call(e.target.files||[],function(f){ if(/^image\//.test(f.type)&&fotos.length<12) fotos.push(f); }); e.target.value=''; lista(); }
+    w.querySelector('#muCam').addEventListener('change',pega); w.querySelector('#muArq').addEventListener('change',pega);
+    w.querySelector('#muLista').addEventListener('click',function(e){ var b=e.target.closest('[data-rm]'); if(b){ fotos.splice(+b.getAttribute('data-rm'),1); lista(); } });
+    function desenhaAl(){ var q=semAcento(w.querySelector('#muQ').value).split(/\s+/).filter(Boolean), box2=w.querySelector('#muAl'), marc={};
+      [].forEach.call(box2.querySelectorAll('input:checked'),function(i){ marc[i.value]=1; });
+      box2.innerHTML=als.length?als.map(function(a){ var vis=q.every(function(p){ return semAcento(a.nome).indexOf(p)>=0; }), ok=a.autoriza===true;
+        return '<label style="display:'+(vis?'flex':'none')+';gap:6px;align-items:center;padding:2px 0;font-size:.88rem'+(ok?'':';color:#999')+'"><input type="checkbox" value="'+E(a.id)+'"'+(ok?'':' disabled')+(marc[a.id]?' checked':'')+'> '+E(a.nome)+(a.turma&&!w.querySelector('#muT').value?' <small>· '+E(a.turma)+'</small>':'')+' <small>'+(ok?'✅':a.autoriza===false?'⛔ não autorizou':'⏳ sem resposta')+'</small></label>'; }).join(''):'<span class="escdim">Nenhum aluno.</span>'; }
+    function carregaAl(){ als=[]; w.querySelector('#muAl').innerHTML='<span class="escdim">Carregando…</span>';
+      rpc('mural_alunos',{p_escola:m.escola.id,p_turma:w.querySelector('#muT').value||null}).then(function(l){ als=(l||[]).slice().sort(function(a,b){ return String(a.nome).localeCompare(b.nome,'pt',{sensitivity:'base'}); }); desenhaAl(); },function(e){ w.querySelector('#muAl').innerHTML='<span class="escdim">⚠️ '+E(novErro(e))+'</span>'; }); }
+    w.querySelector('#muT').addEventListener('change',carregaAl); w.querySelector('#muQ').addEventListener('input',desenhaAl); carregaAl();
+    w.querySelector('[data-x]').addEventListener('click',fechar);
+    w.querySelector('[data-ok]').addEventListener('click',function(){ var bt=this, tu=w.querySelector('#muT').value, tit=w.querySelector('#muTi').value.trim();
+      if(!tit){ aviso('Dê um título.'); return; } if(!fotos.length){ aviso('Escolha ao menos uma foto.'); return; } if(!w.querySelector('#muOk').checked){ aviso('Marque a confirmação de autorização.'); return; }
+      var alv=[].map.call(w.querySelectorAll('#muAl input:checked'),function(i){ return i.value; }), st=window.bdSb.storage.from('escola-mural'), feitos=[], base=m.escola.id+'/'+(tu||'geral')+'/', prog=w.querySelector('#muProg');
+      bt.disabled=true;
+      fotos.reduce(function(pr,f,i){ return pr.then(function(){ prog.textContent='Enviando foto '+(i+1)+' de '+fotos.length+'…'; return comprimir(f); }).then(function(g){ var path=base+Date.now().toString(36)+'-'+i+'.jpg';
+        return st.upload(path,g,{contentType:g.type||'image/jpeg',upsert:false}).then(function(r){ if(r&&r.error) throw new Error('Não consegui enviar a foto: '+r.error.message); feitos.push({path:path}); }); }); },Promise.resolve())
+      .then(function(){ prog.textContent='Publicando…'; return rpc('mural_publicar',{p_escola:m.escola.id,p_turma:tu||null,p_titulo:tit,p_texto:w.querySelector('#muTx').value,p_fotos:feitos,p_alunos:alv,p_confirmo:true}); })
+      .then(function(){ fechar(); aviso('📸 Publicado no mural · famílias avisadas'); X.mural={}; desenhar(); },
+        function(e){ if(feitos.length) Promise.resolve(st.remove(feitos.map(function(a){ return a.path; }))).catch(function(){}); bt.disabled=false; prog.textContent=''; aviso(novErro(e)); }); });
+  }
+  function muralAutTabela(m){ var w=janela('📋 Autorizações de imagem','<div id="maL" class="escdim">Carregando…</div>','<button type="button" class="escbtn2" data-x>← Voltar</button>'); w.querySelector('.escmbox').classList.add('escmlarga'); w.querySelector('[data-x]').addEventListener('click',fechar);
+    rpc('mural_alunos',{p_escola:m.escola.id,p_turma:null}).then(function(l){ l=(l||[]).slice().sort(function(a,b){ return String(a.nome).localeCompare(b.nome,'pt',{sensitivity:'base'}); });
+      var s_=l.filter(function(a){ return a.autoriza===true; }).length, n_=l.filter(function(a){ return a.autoriza===false; }).length;
+      w.querySelector('#maL').outerHTML='<p style="margin-top:0">✅ <b>'+s_+'</b> autorizaram · ⛔ <b>'+n_+'</b> não autorizaram · ⏳ <b>'+(l.length-s_-n_)+'</b> sem resposta</p><p class="escdim" style="font-size:.8rem">Quem responde é o responsável, no próprio app (Mural de fotos). A resposta pode mudar a qualquer hora e fica registrada.</p>'
+        +tbHTML('Autorizações de imagem',['Aluno','Turma','Imagem','Respondido por','Quando'],l.map(function(a){ return {cls:a.autoriza===false?'falta':'',c:[E(a.nome),E(a.turma||''),a.autoriza===true?'✅ autorizada':a.autoriza===false?'⛔ não autorizada':'⏳ sem resposta',E(a.por||''),a.em?ifD(a.em):'']}; })); },
+      function(e){ w.querySelector('#maL').textContent='⚠️ '+novErro(e); }); }
+  function muralVer(path){ var u=muralUrl[path]; if(!u){ aviso('Carregando a foto…'); return; }
+    var w=janela('📸 Foto','<img src="'+E(u)+'" alt="Foto" style="max-width:100%;max-height:75vh;display:block;margin:0 auto;border-radius:8px">','<button type="button" class="escbtn2" data-x>← Voltar</button>'); w.querySelector('.escmbox').classList.add('escmlarga'); w.querySelector('[data-x]').addEventListener('click',fechar); }
+  function muralClique(a,b,id,m){
+    if(a==='imgaut'){ var sim=b.getAttribute('data-v')==='1', f=((muralDados(m)||{}).filhos||[]).filter(function(x){ return x.aluno_id===id; })[0];
+      if(!sim&&f&&f.autoriza&&!confirm('Retirar a autorização de imagem de '+f.nome+'? As fotos em que '+primeiro(f.nome)+' aparece saem do mural na hora.')) return true;
+      rpc('imagem_aut_salvar',{p_aluno:id,p_autoriza:sim}).then(function(){ aviso(sim?'✅ Autorização registrada':'Resposta registrada: não autorizo'); X.mural={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    if(a==='muralnovo'){ muralForm(m); return true; }
+    if(a==='muralaut'){ muralAutTabela(m); return true; }
+    if(a==='muralver'){ muralVer(b.getAttribute('data-p')); return true; }
+    if(a==='muraldel'){ if(!confirm('Apagar esta publicação e as fotos dela? Não dá para desfazer.')) return true;
+      rpc('mural_apagar',{p_id:+id}).then(function(fs){ var ps=(fs||[]).map(function(x){ return x.path; }).filter(Boolean); if(ps.length) Promise.resolve(window.bdSb.storage.from('escola-mural').remove(ps)).catch(function(){}); aviso('Publicação apagada'); X.mural={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
+    return false;
+  }
   function bibClique(a,b,id,m){
     if(a==='bibnovo'){ bibLivroForm(m,null); return true; }
     if(a==='bibcolar'){ bibColar(m); return true; }
@@ -12972,7 +13052,7 @@ if ('serviceWorker' in navigator) {
     rpc(fn,args).then(function(d){ X[k][id]={d:d}; },function(e){ X[k][id]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); else if(novAb&&novAb.tipo==='grade'&&k==='grade') desenharGrade(); else if(novAb&&novAb.tipo==='agenda'&&k==='agenda') desenharAgendaT(); });
     return X[k][id]; }
   function xOk(c){ return c&&!c.carregando&&!c.erro; }
-  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{},card:{}}; if(RC) rcLimpa(); }
+  function xLimpa(){ X={opc:{},ld:{},autz:{},cheg:{},grade:{},ocorr:{},queda:{},fale:{},agenda:{},pend:{},infreq:{},decl:{},stat:{},mat:{},cad:{},cons:{},gest:{},ct:{},iae:{},pei:{},dinf:{},fin:{},wa:{},crm:{},edu:{},rsm:{},bib:{},card:{},mural:{}}; if(RC) rcLimpa(); }
   function opc(m){ var c=xCarrega('opc',m.escola.id,'escola_opcoes',{p_escola:m.escola.id}); return xOk(c)?(c.d||{}):{}; }
   function dmh(iso){ var d=new Date(iso); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 
@@ -14383,11 +14463,11 @@ if ('serviceWorker' in navigator) {
 
 
   // ---------- encaixe nas telas ----------
-  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+bibSecao(m)+cardSecao(m)+mtSecao(m)+cdSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
+  function extAluno(m){ return agendaHTML(m,false)+dcSecao(m)+bibSecao(m)+cardSecao(m)+muralSecao(m)+mtSecao(m)+cdSecao(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências')
     // 04/12/2026: a gincana tem lugar fixo no acesso do aluno (antes só aparecia quando estava ao vivo)
     +secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',(gincAvisoHTML(m)||'<div class="escvazio">Nenhuma gincana aberta agora.</div>')
       +'<p class="escdim" style="margin:8px 0 0">A gincana é criada pelo professor ou pela coordenação (Acesso Professor → Atividades e provas → Gincana). No dia, ela passa no telão da sala e você responde aqui pelo celular.</p>'); }
-  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+waSecao(m)+crSecao(m)+eduSecao(m)+rsmSecao(m)+dcSecao(m)+bibSecao(m)+cardSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
+  function extResp(m){ return agendaHTML(m,false)+ctSecao(m)+peiSecao(m)+dinfSecao(m)+finSecao(m)+waSecao(m)+crSecao(m)+eduSecao(m)+rsmSecao(m)+dcSecao(m)+bibSecao(m)+cardSecao(m)+muralSecao(m)+mtSecao(m)+cdSecao(m)+quedaHTML(m,true)+chegadaPaisHTML(m)+autzHTML(m)+ldHTML(m)+faleHTML(m)+gradeAlunoHTML(m)+ocorrHTML(m,'📋 Ocorrências'); }
   // =====================================================================
   // 06/12/2026: reconhecimentos (professor → aluno e pais, com a coordenação ciente),
   // relatório de comunicação (tudo que pais, alunos e professores escrevem) e relatório dos professores (faltas e substituições)
@@ -15180,7 +15260,7 @@ if ('serviceWorker' in navigator) {
   window.bdQuadroEquipe=function(membro){ var m=membro?dados.filter(function(x){ return x.membro_id===membro; })[0]:null; eqAbrir(false,m||null); if(!m&&!eqMembro()&&window.bdEscolaIr&&membro){ window.bdEscolaIr(membro,null); irQuadro=membro; } };
   // abre sozinho uma vez, para quem é só da equipe e tem algo pedindo atenção
   function eqAuto(){ if(eqAutoFeito||!window.bdSoEquipe()||!eqMembro()) return; var vi=document.getElementById('view-index'); eqAutoFeito=true; if(vi&&vi.hidden) return; eqAbrir(true); }
-  function extProf(m){ var h=ldHTML(m)+faleHTML(m)+bibSecao(m)+cardSecao(m);
+  function extProf(m){ var h=ldHTML(m)+faleHTML(m)+bibSecao(m)+cardSecao(m)+muralSecao(m);
     h+=secao('dest','📌 Destaques para as suas turmas',(destLista[m.escola.id]&&destLista[m.escola.id].length?destLista[m.escola.id].length+' publicado'+(destLista[m.escola.id].length===1?'':'s'):'aparecem na tela inicial dos alunos e pais'),destCoordHTML(m));
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
     h+=secao('xautz','✍️ Autorizações','passeios e saídas',autzHTML(m));
@@ -15202,6 +15282,7 @@ if ('serviceWorker' in navigator) {
     h+=dcSecao(m);
     h+=bibSecao(m);
     h+=cardSecao(m);
+    h+=muralSecao(m);
     h+=stSecao(m);
     h+=mtSecao(m);
     h+=cdSecao(m);
@@ -15237,6 +15318,7 @@ if ('serviceWorker' in navigator) {
     if(dcClique(a,b,id,m)) return true;
     if(bibClique(a,b,id,m)) return true;
     if(cardClique(a,b,id,m)) return true;
+    if(muralClique(a,b,id,m)) return true;
     if(stClique(a,b,id,m)) return true;
     if(mtClique(a,b,id,m)) return true;
     if(cdClique(a,b,id,m)) return true;
