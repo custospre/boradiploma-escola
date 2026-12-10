@@ -6267,7 +6267,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v459', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v460', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11501,6 +11501,60 @@ if ('serviceWorker' in navigator) {
       if(!gs.length) h+='<div class="escvazio">Nenhuma prova corrigida pelo gabarito nesta turma e matéria.</div>';
       else { var an=gabAnalise(gs); h+=gabHabHTML(an,tit)+gabAluHTML(an,tit); }
       d.querySelector('#htB').innerHTML=h; },function(e){ d.querySelector('#htB').innerHTML='<div class="escdim">⚠️ '+E(novErro(e))+'</div>'; }); }
+  // ---------- 📋 Informações para o APOIA (10/12/2026) · servidor\apoia_ficha.sql ----------
+  // Ficha pelo nome do aluno, na ordem do Manual do APOIA 2025 (cadastro do estudante, novo APOIA, busca ativa, motivos, medidas, reunião intersetorial).
+  // Proteções: só coordenação; cada abertura/cópia/alteração fica registrada no servidor; documento mascarado na tela.
+  var APOIA_CAMPOS=[['mae','Nome completo da mãe'],['sexo','Sexo'],['naturalidade','Naturalidade (cidade/UF)'],['pais','País'],['estado_civil','Estado civil'],['endereco','Endereço do aluno'],['telefone_resp','Telefone de um responsável'],['documento','RG ou CPF do aluno'],['matricula','Matrícula'],['etapa','Etapa (ex.: anos finais do ensino fundamental)']];
+  function apoiaMasc(doc){ var t=String(doc||''), n=t.replace(/\D/g,'').length, i=0; if(n<6) return t?'•••':''; return t.replace(/\d/g,function(c){ i++; return (i<=3||i>n-2)?'•':c; }); }
+  function apoiaBuscar(){ var m=atual(); if(!m) return;
+    var al=((m.membros)||[]).filter(function(x){ return x.papel==='aluno'&&!x.bloqueado; }).sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome),'pt',{sensitivity:'base'}); });
+    var d=janela('📋 Informações para o APOIA','<p class="escdim" style="margin-top:0">Digite o nome do aluno. Aparece tudo o que o APOIA pede, pronto para copiar. Só a coordenação vê, e cada consulta fica registrada.</p><input id="apB" type="search" placeholder="Nome do aluno" style="width:100%" autocomplete="off"><div id="apL" style="max-height:340px;overflow:auto;margin-top:6px"></div>','<button type="button" class="escbtn2" data-x>Fechar</button>');
+    d.querySelector('[data-x]').addEventListener('click',fechar);
+    function lista(){ var q=semAcento(d.querySelector('#apB').value).split(/\s+/).filter(Boolean);
+      var r=al.filter(function(a){ var n=semAcento(a.nome); return q.every(function(w){ return n.indexOf(w)>=0; }); }).slice(0,40);
+      d.querySelector('#apL').innerHTML=r.length?r.map(function(a){ var t=turma(a.turma_id); return '<button type="button" class="escbtn2" data-ap="'+E(a.id)+'" style="display:block;width:100%;text-align:left;margin:3px 0">'+E(a.nome)+(t?' <small class="escdim">· '+E(t.nome)+'</small>':'')+'</button>'; }).join(''):'<div class="escvazio">Nenhum aluno com esse nome.</div>'; }
+    d.querySelector('#apB').addEventListener('input',lista); lista(); setTimeout(function(){ var b=d.querySelector('#apB'); if(b) b.focus(); },50);
+    d.querySelector('#apL').addEventListener('click',function(e){ var b=e.target.closest('[data-ap]'); if(!b) return; fechar(); apoiaFicha(b.getAttribute('data-ap')); });
+  }
+  function apoiaFicha(aid,seFalhar){ rpc('apoia_ficha',{p_aluno:aid}).then(function(f){ apoiaJanela(aid,f); },function(e){ var msg=novErro(e); if(seFalhar&&/ativada no servidor|ainda não foi ativada|apoia_ficha/.test(msg)){ seFalhar(); return; } aviso(/ativada no servidor|ainda não foi ativada/.test(msg)?'Falta rodar o SQL apoia_ficha.sql no servidor.':msg); }); }
+  function apoiaJanela(aid,f){ var dd=f.dados||{}, k=f.caso, cr=f.criterio||{}, ct=f.conta||{};
+    var resp=(f.responsaveis||[]).map(function(r){ return r.nome+(r.parentesco?' ('+r.parentesco+')':''); }).join('; ');
+    var enq=(ct.seguidas>=cr.seguidas)||(ct.no_periodo>=cr.alternadas);
+    function v(x){ return x==null||x===''?'':String(x); }
+    var cad=[['Nome completo',f.aluno],['Data de nascimento',f.nascimento?ifD(f.nascimento)+(f.idade!=null?' ('+f.idade+' anos)':''):'']].concat(APOIA_CAMPOS.slice(0,8).map(function(c){ return [c[1],v(dd[c[0]])]; }));
+    if(resp) cad.push(['Responsáveis no app',resp]);
+    var nov=[['Escola',f.escola],['Etapa',v(dd.etapa)],['Turma',f.turma],['Turno',v(f.turno)],['Matrícula',v(dd.matricula)],['Datas das faltas sem justificativa (últimos 120 dias)',(f.faltas||[]).map(ifD).join(', ')]];
+    var caso=k?[['Busca ativa',(f.contatos||[]).map(function(c){ return ifD(c.em)+' · '+c.canal+(c.resultado?' · '+c.resultado:'')+(c.obs?' · '+c.obs:'')+(c.por?' (por '+c.por+')':''); }).join('\n')],['Motivos',v(k.motivo)+(k.motivo_obs?' · '+k.motivo_obs:'')],['Medidas',v(k.medidas)],['Reunião intersetorial',k.reuniao==null?(k.status==='aberto'?'(responder ao mandar o caso ao Conselho Tutelar)':''):(k.reuniao?'Sim, houve':'Não houve'+(k.reuniao_just?' · justificativa: '+k.reuniao_just:''))]]:[];
+    function txt(l,cheio){ return l.map(function(x){ var val=x[0]==='RG ou CPF do aluno'&&!cheio?apoiaMasc(x[1]):x[1]; return x[0]+': '+(val||'(não informado)'); }).join('\n'); }
+    function bloco(tit,l,i){ var falta=l.filter(function(x){ return !x[1]; }).length;
+      return '<div class="esccard" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>'+tit+'</b><span>'+(falta?'<small style="color:#b26a00">'+falta+' sem informação</small> ':'')+'<button type="button" class="escbtn2" data-apc="'+i+'">📋 Copiar</button></span></div>'
+        +'<table style="width:100%;font-size:.9rem;margin-top:4px">'+l.map(function(x){ var val=x[0]==='RG ou CPF do aluno'?apoiaMasc(x[1]):x[1]; return '<tr><td style="width:40%;vertical-align:top;color:#667;padding:2px 6px 2px 0">'+E(x[0])+'</td><td style="white-space:pre-wrap;padding:2px 0">'+(val?E(val):'<span style="color:#b26a00">— falta preencher</span>')+'</td></tr>'; }).join('')+'</table></div>'; }
+    var blocos=[['1. Cadastro do estudante',cad],['2. Novo APOIA',nov]]; if(k) blocos.push(['3. Busca ativa, motivos, medidas e reunião',caso]);
+    var h='<p style="margin:0 0 6px"><b>'+E(f.aluno)+'</b> · '+E(f.turma||'')+'</p>'
+      +'<div style="border-radius:8px;padding:6px 10px;margin:0 0 6px;background:'+(enq?'#fdecea':'#eef7ee')+'">'+(enq?'🚸 <b>Já se enquadra no critério</b>':'✅ Ainda não se enquadra no critério')+' da escola: '+ct.seguidas+' dia'+(ct.seguidas===1?'':'s')+' seguido'+(ct.seguidas===1?'':'s')+' (critério '+cr.seguidas+') e '+ct.no_periodo+' nos últimos '+cr.janela+' dias (critério '+cr.alternadas+'). Faltas no ano: '+ct.faltas_ano+' de '+ct.aulas_ano+' aulas.</div>'
+      +(k?'<p class="escdim" style="margin:0 0 6px">Caso de busca ativa: <b>'+E(IF_SIT[k.status]||k.status)+'</b>, aberto em '+ifD(k.aberto_em)+'.</p>':'<p class="escdim" style="margin:0 0 6px">Sem caso de busca ativa no app. A parte 3 aparece quando houver um caso.</p>')
+      +blocos.map(function(b,i){ return bloco(b[0],b[1],i); }).join('')
+      +'<details style="margin-top:6px"><summary class="escdim">🔒 Últimos acessos a esta ficha</summary><div style="font-size:.85rem">'+(f.acessos||[]).map(function(a){ return ifD(a.em)+' '+new Date(a.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · '+E(a.quem||'')+' · '+E(a.acao||''); }).join('<br>')+'</div></details>'
+      +'<p class="escdim" style="font-size:.8rem;margin:8px 0 0">Dados para a escola cumprir a comunicação de infrequência. Só a coordenação vê; cada consulta, cópia e alteração fica registrada. O BoraDiploma não acessa nem envia nada ao APOIA.</p>';
+    var w=janela('📋 Informações para o APOIA',h,'<button type="button" class="escbtn" data-apall>📋 Copiar tudo</button><button type="button" class="escbtn2" data-aped>✏️ Dados de cadastro</button><button type="button" class="escbtn2" data-x>Fechar</button>');
+    w.querySelector('.escmbox').classList.add('escmlarga');
+    function copia(t,acao){ rpc('apoia_registrar',{p_aluno:aid,p_acao:acao}).catch(function(){});
+      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ aviso('Copiado'); },function(){ prompt('Copie o texto:',t); }); }
+    w.querySelector('[data-x]').addEventListener('click',fechar);
+    w.querySelector('[data-apall]').addEventListener('click',function(){ copia(blocos.map(function(b){ return b[0].toUpperCase()+'\n'+txt(b[1],true); }).join('\n\n'),'copiou a ficha inteira'); });
+    w.querySelector('[data-aped]').addEventListener('click',function(){ fechar(); apoiaEditar(aid,f); });
+    w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-apc]'); if(!b) return; var bl=blocos[+b.getAttribute('data-apc')]; copia(txt(bl[1],true),'copiou: '+bl[0]); });
+  }
+  function apoiaEditar(aid,f){ var dd=f.dados||{};
+    var w=janela('✏️ Dados de cadastro para o APOIA · '+E(f.aluno),'<p class="escdim" style="margin-top:0">Preencha só o que o APOIA ainda não tiver (alunos da rede estadual costumam já estar cadastrados lá). Só a coordenação vê; a alteração fica registrada.</p><div class="escnotf">'
+      +APOIA_CAMPOS.map(function(c){ return campo(c[1],'<input type="text" data-k="'+c[0]+'" value="'+E(dd[c[0]]||'')+'" maxlength="'+(c[0]==='endereco'?300:120)+'" autocomplete="off">'); }).join('')+'</div>',
+      '<button type="button" class="escbtn" data-ok>Salvar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
+    w.querySelector('.escmbox').classList.add('escmlarga');
+    w.querySelector('[data-x]').addEventListener('click',function(){ fechar(); apoiaFicha(aid); });
+    w.querySelector('[data-ok]').addEventListener('click',function(){ var p={}; [].forEach.call(w.querySelectorAll('[data-k]'),function(x){ p[x.getAttribute('data-k')]=x.value.trim(); });
+      this.disabled=true; var bt=this;
+      rpc('apoia_dados_salvar',{p_aluno:aid,p:p}).then(function(){ aviso('Salvo'); fechar(); apoiaFicha(aid); },function(e){ bt.disabled=false; aviso(novErro(e)); }); });
+  }
   function fotoDataURL(f){ return new Promise(function(ok,no){ var img=new Image(), u=URL.createObjectURL(f);
     img.onload=function(){ var k=Math.min(1,1800/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg',0.85)); };
@@ -12943,6 +12997,7 @@ if ('serviceWorker' in navigator) {
     h+='<p class="escdim" style="margin:0 0 8px;font-size:.84rem">A escola é avisada cedo, antes de a falta virar problema. Critério da escola: <b>'+cf.seguidas+'</b> dias seguidos ou <b>'+cf.alternadas+'</b> dias alternados em '+cf.janela_dias+' dias abrem um caso de busca ativa; o prazo para agir é de '+cf.prazo_dias+' dias. Dias com justificativa não contam.'+(coord?' <button type="button" class="esclink" data-ea="ifcfg">⚙️ Mudar critérios</button>':'')+'</p>';
     if(coord){
       h+='<div class="esccard" style="display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem"><span><b style="font-size:1.3rem;color:'+(r.atrasados?'#c0392b':'inherit')+'">'+(r.atrasados||0)+'</b><br>atrasados</span><span><b style="font-size:1.3rem">'+(r.abertos||0)+'</b><br>abertos no prazo</span><span><b style="font-size:1.3rem">'+(r.notificados||0)+'</b><br>no Conselho Tutelar</span><span><b style="font-size:1.3rem">'+(r.finalizados_ano||0)+'</b><br>voltaram às aulas (ano)</span><span><b style="font-size:1.3rem">'+(r.transferidos_ano||0)+'</b><br>transferidos (ano)</span></div>';
+      h+='<div style="margin:8px 0"><button type="button" class="escbtn" data-ea="apoiabusca" title="Digite o nome do aluno e veja tudo o que o APOIA pede, pronto para copiar.">📋 Informações para o APOIA</button></div>';
       var cs=d.casos||[];
       h+='<h4 style="margin:12px 0 4px">📂 Casos de busca ativa</h4>';
       if(!cs.length) h+='<div class="escdim" style="padding:4px 2px">Nenhum caso aberto. Quando um aluno bater o critério, o caso abre sozinho e a coordenação recebe um aviso.</div>';
@@ -13014,7 +13069,7 @@ if ('serviceWorker' in navigator) {
         if(!re){ jj=prompt('Justifique por que não houve reunião intersetorial:',''); if(jj===null) return; }
         if(confirm('Marcar como notificado ao Conselho Tutelar? O app NÃO envia nada: gere o relatório em PDF e entregue à entidade.')) faz('infreq_encerrar',{p_caso:k.id,p_status:'notificado',p_reuniao:re,p_reuniao_just:jj},'✔ Marcado como notificado. Gere o relatório em PDF.'); }
       else if(a==='pdf') ifPdf(det);
-      else if(a==='apoia') ifApoia(det); });
+      else if(a==='apoia'){ fechar(); apoiaFicha(k.aluno_id,function(){ ifApoia(det); }); } });
   }
   // 10/12/2026: a escola que usa o APOIA (sistema do MPSC/SED) copia daqui o que já registrou no app. O app não acessa o APOIA.
   function ifApoia(det){ var k=det.caso;
@@ -13058,6 +13113,7 @@ if ('serviceWorker' in navigator) {
   function ifClique(a,b,id,m){
     if(a==='ifcfg'){ ifCfg(); return true; }
     if(a==='ifcaso'){ ifCaso(+id); return true; }
+    if(a==='apoiabusca'){ apoiaBuscar(); return true; }
     if(a==='ifjust'){ ifJust(b.getAttribute('data-a'),b.getAttribute('data-n')); return true; }
     if(a==='ifabrir'){ if(confirm('Abrir um caso de busca ativa para '+b.getAttribute('data-n')+'? O prazo da escola passa a contar a partir de hoje.')) rpc('infreq_abrir',{p_aluno:b.getAttribute('data-a'),p_gatilho:'Aberto pela coordenação (alerta de prevenção)'}).then(function(cid){ aviso('✔ Caso aberto'); X.infreq={}; desenhar(); ifCaso(+cid); },function(e){ aviso(novErro(e)); }); return true; }
     return false;
