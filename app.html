@@ -1559,8 +1559,10 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       return '<div class="'+cls+(n.open?' open':'')+'"'+oattr+(n.dropsec?(' data-dropsec="'+n.dropsec+'" data-dsub="'+escAttr(n.dsub)+'"'):'')+'><div class="trow trow-group"><span class="tcaret">▶</span>'
         +'<span class="tlabel">'+esc(n.label)+'</span>'+vzHTML(n)+'</div><div class="tkids">'+pre+kids+'</div></div>';
     }
-    return '<div class="'+cls+' tleaf"'+oattr+' data-act="'+escAttr(n.act||'')+'"><div class="trow">'
-      +(lvl>1?'<span class="tcaret" style="visibility:hidden">▶</span>':'')+'<span class="tlabel">'+esc(n.label)+'</span>'+(n.extra||'')+vzHTML(n)+'</div></div>';
+    // 10/12/2026: descrição do item vai no balão (title), não embaixo do título (pedido do dono)
+    var dica='', ext=String(n.extra||'').replace(/<small class="tdesc">([\s\S]*?)<\/small>/,function(_,t){ dica=t.replace(/<[^>]+>/g,''); return ''; });
+    return '<div class="'+cls+' tleaf"'+oattr+' data-act="'+escAttr(n.act||'')+'"><div class="trow"'+(dica?' title="'+dica+'"':'')+'>'
+      +(lvl>1?'<span class="tcaret" style="visibility:hidden">▶</span>':'')+'<span class="tlabel">'+esc(n.label)+'</span>'+ext+vzHTML(n)+'</div></div>';
   }
   // 05/12/2026: regra do dono: índice sempre em ordem alfabética (ignora emoji e acento).
   // Botões de ação (＋ Nova…, ↔ Mudar…, 📚 Preencher…) e "Todas as matérias" não entram na ordem: ficam onde estão (fim/início).
@@ -6298,7 +6300,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v470', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v471', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7824,7 +7826,7 @@ if ('serviceWorker' in navigator) {
 .efturmas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px;margin:4px 0}.efturmas .escchk{margin:2px 0}.efturbts{display:flex;gap:6px;margin-top:4px}.efturbts .escbtn2{padding:4px 10px;font-size:.8rem}
 .pnm[data-ea]{cursor:pointer;transition:transform .12s,box-shadow .12s}.pnm[data-ea]:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.08)}.pnm[data-ea]::after{content:'ver lista ›';font-size:.7rem;color:var(--accent);margin-top:2px}
 .pndl{max-height:60vh;overflow:auto}.pndl div{padding:7px 2px;border-bottom:1px solid var(--line)}.pndl div b{display:block;font-weight:600}.pndl small{color:var(--muted)}
-.coordgr{columns:3 220px;column-gap:12px}.coordsf{margin:0 0 10px}.mcchecks{display:flex;flex-wrap:wrap;gap:4px 14px}.coordsfl{display:flex;flex-direction:column;gap:6px;padding:8px 0 2px}.coordsf .escturbt{flex-wrap:wrap}.coordsfd{flex-basis:100%;font-weight:400;color:var(--dim,#6b6458);font-size:.8rem}.coordgr>.escturcol{break-inside:avoid;margin:0 0 12px}.coordgr .escturbt{flex-wrap:wrap}
+.coordgr{columns:3 220px;column-gap:12px}.coordsf{margin:0 0 10px}.mcchecks{display:flex;flex-wrap:wrap;gap:4px 14px}.coordsfl{display:flex;flex-direction:column;gap:6px;padding:8px 0 2px}.coordgr>.escturcol{break-inside:avoid;margin:0 0 12px}.coordgr .escturbt{flex-wrap:wrap}
 .escoculto{display:none!important}.escfocobar{margin:4px 0 12px}.escfocobar .escbtn2{font-weight:700}
 .escfoco{outline:3px solid var(--accent);outline-offset:3px;border-radius:12px;transition:outline-color .6s}
 .pnmini{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pnm{display:flex;flex-direction:column;align-items:flex-start}.pnm b{font-size:1.7rem;line-height:1.1;margin-top:6px}
@@ -8041,7 +8043,7 @@ if ('serviceWorker' in navigator) {
     // 10/12/2026: pedido do dono: cada quadro vira uma sanfona, em ordem alfabética, com um botão embaixo do outro
     return '<div class="coordq">'+g.map(function(q,qi){ var tk='cq_'+semEmoji(q[0]).replace(/\W+/g,''); if(so) aberto[tk]=true;
       return '<details class="esccard escturma coordsf" data-tk="'+tk+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>'+E(q[0])+'</b><span class="escdim escturn"></span></summary><div class="coordsfl">'
-        +q[1].filter(function(x){ return so||(x[2]!=='g:avrec'&&x[2]!=='k:avcel'); }).sort(porNome).map(function(x){ return '<button type="button" class="escturbt" data-ea="coordpag" data-a="'+E(x[2])+'" title="'+E(x[1])+'">'+E(x[0])+'<small class="coordsfd">'+E(x[1])+'</small></button>'; }).join('')+'</div></details>'; }).join('')+'</div>'; }
+        +q[1].filter(function(x){ return so||(x[2]!=='g:avrec'&&x[2]!=='k:avcel'); }).sort(porNome).map(function(x){ return '<button type="button" class="escturbt" data-ea="coordpag" data-a="'+E(x[2])+'" title="'+E(x[1])+'">'+E(x[0])+'</button>'; }).join('')+'</div></details>'; }).join('')+'</div>'; }
   // sem parte escolhida: ficam só os quadros; os avisos de novidade de cada parte aparecem no botão dela
   function coordArruma(){ var m=atual(), q=box&&box.querySelector(':scope>.coordq'); if(!q||!m||m.papel!=='coordenacao'||foco) return;
     [].forEach.call(box.querySelectorAll(':scope>.escsec'),function(e){ e.classList.add('escoculto'); });
