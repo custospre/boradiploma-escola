@@ -6267,7 +6267,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v456', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v457', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -13431,6 +13431,8 @@ if ('serviceWorker' in navigator) {
       +(l.length?tbHTML('Alunos com plano de apoio',['Aluno','Turma',''],l.map(function(x){ return [E(x.aluno),E(x.turma||''),'<button type="button" class="esclink" data-ea="peiver" data-id="'+x.aluno_id+'">Ver o plano</button>']; })):'<div class="escdim" style="padding:4px 2px">Nenhum aluno das suas turmas tem plano de apoio.</div>'); }
   function peiCorpo(v){ var d=v.dados||{}; return PEI_CAMPOS.filter(function(c){ return d[c[0]]; }).map(function(c){ return '<p style="margin:8px 0 0"><b>'+c[1]+'</b><br><span style="white-space:pre-wrap">'+E(d[c[0]])+'</span></p>'; }).join('')||'<div class="escdim">Plano sem texto.</div>'; }
   function peiVer(m,al){ rpc('pei_ver',{p_aluno:al}).then(function(v){ if(!v||!v.existe){ aviso('Este aluno não tem plano de apoio.'); return; }
+      // 10/12/2026: pelo Acesso Professor, mostra como professor mesmo que a conta também seja da coordenação
+      if(m&&m.papel==='professor'&&v.nivel!=='familia'){ v.nivel='equipe'; if(v.dados) delete v.dados.familia; v.historico=null; }
       var n=v.nivel, bt='';
       var cab='<p class="escdim" style="margin:0 0 4px">'+E(v.aluno)+(v.turma?' · '+E(v.turma):'')+' · versão '+v.versao+' · '+(v.status==='ativo'?'em vigor':'<b>encerrado</b>')+'<br>'+(v.vigencia_ini||v.vigencia_fim?'Vigência: '+peiData(v.vigencia_ini)+' a '+peiData(v.vigencia_fim)+' · ':'')+(v.proxima_revisao?'Próxima revisão: '+peiData(v.proxima_revisao)+' · ':'')+'atualizado em '+peiData(v.atualizado_em)+' por '+E(v.atualizado_por||'')+'</p>'
         +'<p class="escdim" style="font-size:.78rem;margin:0">🔒 Conteúdo reservado. Cada consulta fica registrada.</p>';
