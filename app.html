@@ -6302,7 +6302,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v474', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v475', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8041,6 +8041,10 @@ if ('serviceWorker' in navigator) {
     d.innerHTML='<button type="button" class="escbtn2" data-ea="sair" data-avpg="1" title="Voltar (tecla Esc)">← Voltar</button><h2 class="esch2">📢 Avisos e recados</h2><div class="escturgr">'
       +[['Celular',cel],['Comunicação',msg],['Prazos',qd]].filter(function(x){ return x[1]; }).map(function(x){ return '<div class="escturcol"><h4>'+x[0]+'</h4>'+x[1]+'</div>'; }).join('')+'</div>';
     hd.after(d); }
+  // 10/12/2026: pedido do dono: em todo o app, os grupos de botões viram sanfonas (como no Painel da Coordenação),
+  // com os botões em colunas dentro de um quadro cinza (3 no computador, 1 no celular)
+  function sfGrupo(tk,tit,inner,extra){ return '<details class="esccard escturma coordsf" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>'+tit+'</b><span class="escdim escturn"></span>'+(extra||'')+'</summary><div class="coordsfl">'+inner+'</div></details>'; }
+  window.bdSfGrupo=sfGrupo;
   function coordQuadrosHTML(){ var so=window.bdCoordSo, g=(window.bdAcessoCoord||[]).filter(function(q){ return !so||String(so).split('|').indexOf(q[0])>=0; }).sort(porNome); if(!g.length) return '';
     // 10/12/2026: pedido do dono: cada quadro vira uma sanfona, em ordem alfabética, com um botão embaixo do outro
     return '<div class="coordq">'+g.map(function(q,qi){ var tk='cq_'+semEmoji(q[0]).replace(/\W+/g,''); if(so) aberto[tk]=true;
@@ -8216,7 +8220,7 @@ if ('serviceWorker' in navigator) {
     function ordena(l){ return l.slice().sort(function(p,q){ return chave(p).localeCompare(chave(q),'pt',{sensitivity:'base'}); }); }
     col[2]=col[2].concat(resto);
     var cs=G.map(function(g,j){ return {t:g[0],l:ordena(col[j]),x:extra[j]||''}; }).sort(function(p,q){ return chave(p.t).localeCompare(chave(q.t),'pt',{sensitivity:'base'}); });
-    return '<div class="escturgr">'+cs.map(function(c){ return (c.l.length||c.x)?'<div class="escturcol"><h4>'+c.t+'</h4>'+c.l.join('')+c.x+'</div>':''; }).join('')+'</div>'; }
+    return '<div class="coordq">'+cs.map(function(c){ return (c.l.length||c.x)?sfGrupo('tsf_'+tid+'_'+String(c.t).replace(/[^0-9A-Za-zÀ-ÿ]+/g,''),c.t,c.l.join('')+c.x):''; }).join('')+'</div>'; }
   (function(){ if(document.getElementById('escTurCss2')) return; var st=document.createElement('style'); st.id='escTurCss2';
     st.textContent='.escturma>summary:focus{outline:none}.escturma>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}'
       +'.esctural{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.esctural>summary{cursor:pointer;font-weight:700;font-size:.92rem}.esctural[open]>summary{margin-bottom:8px}'
@@ -9868,8 +9872,8 @@ if ('serviceWorker' in navigator) {
       var bt='<button type="button" class="escturbt" data-ea="paisab" data-k="'+E(g.getAttribute('data-k'))+'">'+E(tit)+(nov?' <b class="escnovas">novo</b>':'')+'</button>';
       if(/Avisos no celular|Avisos da escola/.test(tit)) hubN=hubN||nov; else col[onde].push([tit,bt]);
       sx.classList.add('escoculto'); });
-    var d=document.createElement('div'); d.className='escturgr escpaismenu'; d.style.margin='0 0 12px';
-    d.innerHTML=avHub(hubN?' <b class="escnovas">novo</b>':'')+Object.keys(col).filter(function(k){ return col[k].length; }).map(function(k){ return '<div class="escturcol"><h4>'+k+'</h4>'+col[k].sort(function(a,b){ return nome(a[0]).localeCompare(nome(b[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return x[1]; }).join('')+'</div>'; }).join('');
+    var d=document.createElement('div'); d.className='coordq escpaismenu'; d.style.margin='0 0 12px';
+    d.innerHTML=avHub(hubN?' <b class="escnovas">novo</b>':'')+Object.keys(col).filter(function(k){ return col[k].length; }).map(function(k){ return sfGrupo('psf_'+k.replace(/[^0-9A-Za-zÀ-ÿ]+/g,''),E(k),col[k].sort(function(a,b){ return nome(a[0]).localeCompare(nome(b[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return x[1]; }).join('')); }).join('');
     var card=box.querySelector(':scope>.esccard'); box.insertBefore(d,card&&(card.compareDocumentPosition(secs[0])&Node.DOCUMENT_POSITION_FOLLOWING)?card:secs[0]); }
   function aplicaFoco(){ if(!box) return; var bar=box.querySelector('.escfocobar'); if(bar) bar.remove();
     var mn=box.querySelector(':scope>.escpaismenu'); if(mn) mn.remove();
