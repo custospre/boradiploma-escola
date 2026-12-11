@@ -6314,7 +6314,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v490', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v491', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8312,10 +8312,9 @@ if ('serviceWorker' in navigator) {
     var sel=atalhoT; if(sel!=='*'||ts.length<2){ if(!ts.some(function(t){ return t.id===sel; })) sel=ts[0].id; }
     var chips=ts.length>1?'<div class="escchips" style="margin:6px 0"><button type="button" class="'+(sel==='*'?'on':'')+'" data-ea="atalhoturma" data-t="*">🌐 Todas as turmas</button>'+ts.map(function(t){ return '<button type="button" class="'+(t.id===sel?'on':'')+'" data-ea="atalhoturma" data-t="'+E(t.id)+'">'+E(t.nome)+'</button>'; }).join('')+'</div>':'';
     // 11/12/2026: pedido do dono: as 3 sanfonas da turma (Acompanhamento, Atividades, Aula de hoje) aqui, para a turma escolhida; continuam também dentro de cada turma
-    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Chamada'+chamSelo()+'</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>',['<button type="button" class="escturbt" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material</button>','<button type="button" class="escturbt" data-ea="avturma" data-t="'+sel+'">📢 Enviar aviso</button>','<button type="button" class="escturbt" data-ea="tarefanova" data-t="'+sel+'">📝 Tarefa para o aluno entregar</button>'],true);
-    var ir=function(a,t){ return '<button type="button" class="escturbt" data-ea="profir" data-a="'+a+'">'+t+'</button>'; };
-    return '<p class="escdim" style="margin:0 0 6px">Escolha a turma e toque no que vai fazer.'+(sel==='*'?' Em “Todas as turmas”, material e tarefa vão para várias turmas de uma vez; nos outros botões o app pergunta a turma.':'')+'</p>'+chips+board
-      +'<div class="coordsfl" style="margin-top:10px">'+ir('k:xiae','✨ Assistente de IA')+ir('p:📚 Minhas','📚 Turmas')+'</div>'; }
+    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Chamada'+chamSelo()+'</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>',['<button type="button" class="escturbt" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material</button>','<button type="button" class="escturbt" data-ea="avturma" data-t="'+sel+'">📢 Enviar aviso</button>','<button type="button" class="escturbt" data-ea="tarefanova" data-t="'+sel+'">📝 Tarefa para o aluno entregar</button>','<button type="button" class="escturbt" data-ea="profir" data-a="k:xiae">✨ Assistente de IA</button>','<button type="button" class="escturbt" data-ea="profir" data-a="p:📚 Minhas">📚 Turmas</button>'],true);   // 11/12/2026: IA e Turmas no mesmo quadro (layout)
+
+    return '<p class="escdim" style="margin:0 0 6px">Escolha a turma e toque no que vai fazer.'+(sel==='*'?' Em “Todas as turmas”, material e tarefa vão para várias turmas de uma vez; nos outros botões o app pergunta a turma.':'')+'</p>'+chips+board; }
   function profPagHTML(m){
     var p=profPag, c='', id=m.escola.id;
     var novo=function(ea,txt){ return '<button type="button" class="escbtn escadd" data-ea="'+ea+'" data-t="'+profPagT+'">'+txt+'</button>'; };
@@ -9900,18 +9899,22 @@ if ('serviceWorker' in navigator) {
     var k=m.membro_id+'|'+ini+'|'+fim, c=ctD[k], co=m.papel==='coordenacao';
     var chip=function(v,t,on){ return '<button type="button" class="'+(on?'on':'')+'" data-ea="ctper" data-v="'+v+'">'+t+'</button>'; };
     var h='<p class="escdim" style="margin:0 0 6px">'+(co?'Tudo o que foi lançado na escola no período: o que foi, quem lançou e quando.':'Tudo o que você lançou no período, para conferir.')+'</p>'
-      +'<div class="escchips" style="margin:0 0 8px">'+[[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[365,'1 ano']].map(function(x){ return chip(x[0],x[1],!ctF.ini&&!ctF.fim&&ctF.dias===x[0]); }).join('')+'</div>'
+      +'<div class="escchips" style="margin:0 0 8px">'+[[1,'Hoje'],[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[365,'1 ano']].map(function(x){ return chip(x[0],x[1],!ctF.ini&&!ctF.fim&&ctF.dias===x[0]); }).join('')+'</div>'
       +'<div class="escnotf">'+campo('De','<input type="date" data-ctd="ini" value="'+ini+'">')+campo('Até','<input type="date" data-ctd="fim" value="'+fim+'">')+'</div>';
     if(!c){ c=ctD[k]={carregando:true}; rpc('controladoria',{p_escola:m.escola.id,p_ini:ini,p_fim:fim,p_papel:m.papel}).then(function(d){ ctD[k]={l:d||[]}; },function(e){ ctD[k]={erro:/controladoria|ativada no servidor|does not exist|Could not find/i.test(e.message||'')?'Falta rodar no Supabase o SQL controladoria.sql (pasta servidor).':novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); }); }
     if(c.carregando) return h+'<div class="escdim">Carregando…</div>';
     if(c.erro) return h+'<div class="escvazio">⚠️ '+E(c.erro)+'</div>';
-    var uni=function(campoN){ var v={}; c.l.forEach(function(x){ if(x[campoN]) v[x[campoN]]=(v[x[campoN]]||0)+1; }); return Object.keys(v).sort(function(a,b){ return a.localeCompare(b,'pt'); }).map(function(n){ return [n,n+' ('+v[n]+')']; }); };
+    // 11/12/2026: pedido do dono: filtros de turma, matéria e professor (este só para a coordenação) valem para todos os botões
+    var cf=function(x,sem){ return (sem==='turma'||!ctF.turma||x.turma===ctF.turma)&&(sem==='materia'||!ctF.materia||x.materia===ctF.materia)&&(sem==='quem'||!co||!ctF.quem||x.quem===ctF.quem); };
+    var base=c.l.filter(function(x){ return cf(x); });
+    var uni=function(campoN,src){ var v={}; (src||c.l).forEach(function(x){ if(x[campoN]) v[x[campoN]]=(v[x[campoN]]||0)+1; }); return Object.keys(v).sort(function(a,b){ return a.localeCompare(b,'pt'); }).map(function(n){ return [n,n+' ('+v[n]+')']; }); };
     // 11/12/2026: pedido do dono: um botão para cada tipo de lançamento (no lugar da lista Item)
     var tb=function(v,t){ return '<button type="button" class="escturbt'+(ctF.item===v?' ctOn':'')+'" data-ea="ctitem" data-v="'+E(v)+'">'+t+'</button>'; };
-    h+='<div class="coordsfl" style="margin:4px 0 8px">'+tb('*','📅 Avisos por data ('+c.l.length+')')+uni('item').map(function(x){ return tb(x[0],E(x[1])); }).join('')+'</div>'+(co?'<div class="escnotf">'+campo('Quem','<select data-ctd="quem">'+opts([['','Todas as pessoas']].concat(uni('quem')),ctF.quem)+'</select>')+'</div>':'');
+    h+='<div class="escnotf">'+campo('Turma','<select data-ctd="turma">'+opts([['','Todas as turmas']].concat(uni('turma',c.l.filter(function(x){ return cf(x,'turma'); }))),ctF.turma||'')+'</select>')+campo('Matéria','<select data-ctd="materia">'+opts([['','Todas as matérias']].concat(uni('materia',c.l.filter(function(x){ return cf(x,'materia'); }))),ctF.materia||'')+'</select>')+(co?campo('Professor','<select data-ctd="quem">'+opts([['','Todas as pessoas']].concat(uni('quem',c.l.filter(function(x){ return cf(x,'quem'); }))),ctF.quem||'')+'</select>'):'')+((ctF.turma||ctF.materia||(co&&ctF.quem))?'<button type="button" class="esclink" data-ea="ctlimpa">✖ Limpar filtros</button>':'')+'</div>'
+      +'<div class="coordsfl" style="margin:4px 0 8px">'+tb('*','📅 Avisos por data ('+base.length+')')+uni('item',base).map(function(x){ return tb(x[0],E(x[1])); }).join('')+'</div>';
     // 11/12/2026: pedido do dono: a lista só aparece depois de tocar num botão; "Avisos por data" = todos, do mais antigo ao mais recente
     if(!ctF.item) return h+'<div class="escdim" style="padding:6px 2px">Toque num botão acima para ver os lançamentos.</div>';
-    var l=c.l.filter(function(x){ return (ctF.item==='*'||x.item===ctF.item)&&(!co||!ctF.quem||x.quem===ctF.quem); });
+    var l=base.filter(function(x){ return ctF.item==='*'||x.item===ctF.item; });
     if(ctF.item==='*') l=l.slice().sort(function(a,b){ return String(a.quando||'').localeCompare(String(b.quando||'')); });
     if(!l.length) return h+'<div class="escvazio">Nada lançado neste período e filtro.</div>';
     return h+'<p class="escdim" style="margin:4px 0">'+l.length+' lançamento'+(l.length===1?'':'s')+'</p>'+tbHTML('Controladoria '+dmY(ini)+' a '+dmY(fim),['Lançado em','Item','O quê','De','Para','Canal','Turma','Matéria','Data de referência','Situação'],l.map(function(x){ return [dmh(x.quando),E(x.item),E(x.oque||''),E(x.quem||''),E(x.para||x.turma||''),x.canal==='WhatsApp'?'🟢 WhatsApp':'📱 App',E(x.turma||''),E(x.materia||''),x.ref?dmY(x.ref):'',E(x.situacao||'')]; })); /* 11/12/2026: De / Para / Canal */ }
@@ -15878,6 +15881,7 @@ if ('serviceWorker' in navigator) {
     if(a==='profficha'){ var mF=atual(); if(mF) numLista('👤 Ficha do aluno',fichaAlunos(mF).map(function(x){ return [x.nome+' '+x.turma,'🎒 '+E(x.nome)+(x.turma?' <small class="escdim">· '+E(x.turma)+'</small>':''),function(){ fichaAbrir(x.nome,x.tid); }]; })); return true; }
     if(a==='profir'){ var mI=atual(); if(mI&&window.bdEscolaIr) window.bdEscolaIr(mI.membro_id,b.getAttribute('data-a')); return true; }
   if(a==='profpag'){ if(!profPag) window.bdDoIndice=false; if(b.getAttribute('data-p')==='tar') tpFechaTudo(); profDe=profPag==='tur'?'tur':''; profPag=b.getAttribute('data-p'); profPagT=b.getAttribute('data-t')||'*'; profY=window.pageYOffset; desenhar(); window.scrollTo(0,0); return; }
+    if(a==='ctlimpa'){ ctF.turma=''; ctF.materia=''; ctF.quem=''; var yl=window.pageYOffset; desenhar(); window.scrollTo(0,yl); return; }
     if(a==='ctitem'){ ctF.item=b.getAttribute('data-v')||''; var yi=window.pageYOffset; desenhar(); window.scrollTo(0,yi); return; }
     if(a==='ctper'){ ctF.dias=+b.getAttribute('data-v'); ctF.ini=''; ctF.fim=''; ctD={}; var yc=window.pageYOffset; desenhar(); window.scrollTo(0,yc); return; }
     if(a==='ficturma'){ aberto.ficT=b.getAttribute('data-t'); aberto.ficbusca=true; var yf=window.pageYOffset; desenhar(); window.scrollTo(0,yf); return; }
