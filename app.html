@@ -6314,7 +6314,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v493', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v494', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11077,7 +11077,7 @@ if ('serviceWorker' in navigator) {
     else { h='<div class="esccard"><p style="margin:0">Você está substituindo na <b>'+E(it.turma)+'</b>, em <b>'+E(it.materia)+'</b>, hoje ('+pp[2]+'/'+pp[1]+'). Registre o que foi dado e as anotações e ocorrências da aula. Alunos e pais veem o conteúdo e o seu nome como professor substituto; as anotações são só da equipe.</p></div>'
       +'<div class="esccard"><h3>'+(A.edAula?'✏️ Corrigir a '+f.aula+'ª aula':'＋ Registrar uma aula')+'</h3>'
       +campo('Aula nº','<input id="suAula" type="number" min="1" max="12" value="'+(+f.aula||1)+'">')
-      +campo('O que foi dado nesta aula','<textarea id="suTxt" rows="4" maxlength="4000" placeholder="Ex.: Revisão de funções do 1º grau. Exercícios 1 a 8 da apostila." style="width:100%">'+E(f.cont||'')+'</textarea>')
+      +campo('O que foi ensinado nesta aula','<textarea id="suTxt" rows="4" maxlength="4000" placeholder="Ex.: Revisão de funções do 1º grau. Exercícios 1 a 8 da apostila." style="width:100%">'+E(f.cont||'')+'</textarea>')
       +campo('Anotações e ocorrências da aula <small>(só professores e coordenação veem)</small>','<textarea id="suObs" rows="3" maxlength="2000" placeholder="Ex.: dois alunos conversaram durante a explicação; turma entregou a atividade." style="width:100%">'+E(f.obs||'')+'</textarea>')
       +'<div class="escacts"><button type="button" class="escbtn" data-ea="subsalvar">💾 Salvar conteúdo do dia</button>'+(A.edAula?'<button type="button" class="escbtn2" data-ea="subnovo">Cancelar</button>':'')+'</div></div>';
       h+='<h2 class="esch2">📓 Registrado hoje</h2>'+(!A.l?'<div class="escvazio">Carregando…</div>':(A.l.length?'<div class="esccard escdiario">'+A.l.map(function(d,ix){ return '<div class="escdi"><div><b>'+d.aula+'ª aula</b> <span class="escdim">· '+E(d.substituto||d.autor||'')+'</span></div>'+(d.conteudo?'<div class="esctxt">'+linkify(d.conteudo)+'</div>':'')+(d.obs?'<div class="escdim">🔒 '+E(d.obs)+'</div>':'')+'<button type="button" class="escbtn2" data-ea="subedit" data-i="'+ix+'" style="margin-top:6px">✏️ Editar</button></div>'; }).join('')+'</div>':'<div class="escvazio">Nada registrado hoje ainda.</div>')); }
@@ -11087,6 +11087,20 @@ if ('serviceWorker' in navigator) {
     rpc('diario_lista',{p_turma:tid,p_materia:mat||null,p_limite:120}).then(function(l){ if(novAb&&novAb.tipo==='diario'){ novAb.l=l||[]; desenharDiario(); } },function(e){ if(novAb){ novAb.erro=novErro(e); desenharDiario(); } });
     subsRecarrega(novAb);
     window.scrollTo({top:0});
+  }
+  // 11/12/2026: pedido do dono: "Histórico de substituições" por matéria e professor; o professor vê só o que é dele, a coordenação vê tudo
+  function subsHist(subs,mm){
+    var nz=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(prof[aª]?\.?\s+)/,'').trim(); };
+    var co=mm.papel==='coordenacao', ms=String(mm.materia||'').split(',').map(nz).filter(Boolean), eu=nz(mm.nome);
+    var l=(subs||[]).filter(function(x){ return co||ms.indexOf(nz(x.materia))>=0||(eu&&nz(x.substituto)===eu); });
+    if(!l.length) return '';
+    var g={}; l.forEach(function(x){ var k=x.materia||'—'; (g[k]=g[k]||{}); var p=x.substituto||'—'; (g[k][p]=g[k][p]||[]).push(x); });
+    var cmp=function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); };
+    return '<div class="esccard" style="margin-bottom:10px"><h3>🔄 Histórico de substituições</h3><p class="escdim" style="margin:0 0 6px">'+(co?'Todas as substituições, por matéria e professor.':'Só as substituições das suas matérias e as que você fez.')+'</p>'
+      +Object.keys(g).sort(cmp).map(function(mt){ return '<h4 style="margin:10px 0 2px">'+E(mt)+'</h4>'+Object.keys(g[mt]).sort(function(a,b){ return cmp(nz(a),nz(b)); }).map(function(p){ var it=g[mt][p].slice().sort(function(a,b){ return String(b.data).localeCompare(String(a.data)); });
+          return '<div class="escdim" style="margin:6px 0 2px;font-weight:700">'+E(p)+' · '+it.length+' aula'+(it.length===1?'':'s')+'</div>'+it.map(function(x){ var pp=String(x.data).split('-');
+            return '<div class="escpz"><span class="escpzd">'+pp[2]+'/'+pp[1]+'</span><span class="escpzt">'+E(x.materia)+' <small class="escdim">marcado por '+E(x.marcado_por||'')+'</small></span>'
+              +(x.pode_apagar?'<button type="button" class="escbtn2 agx" data-ea="subapagar" data-id="'+x.id+'" title="Desfazer esta substituição">🗑</button>':'')+'</div>'; }).join(''); }).join(''); }).join('')+'</div>';
   }
   function desenharDiario(){
     var a=novAb, h;
@@ -11100,32 +11114,30 @@ if ('serviceWorker' in navigator) {
       function pode(d){ if(mm.papel==='coordenacao') return true; if(mm.papel!=='professor') return false; var ms=String(mm.materia||'').split(',').map(nz).filter(Boolean); return !ms.length||ms.indexOf(nz(d.materia))>=0; }
       h='<div class="esccard escdiario">'+a.l.map(function(d,ix){ var cab=d.data!==ult?'<div class="escdia"><span>'+dataBR(d.data)+'</span></div>':''; ult=d.data;
         var topo='<div><b>'+E(d.materia)+'</b> <span class="escdim">· '+d.aula+'ª aula'+(d.substituto?'':(d.autor?' · '+E(d.autor):''))+'</span></div>'+(d.substituto?'<div class="escsubst" style="margin:2px 0">🔄 Aula dada por <b>'+E(d.substituto)+'</b> <span class="escdim">(professor substituto)</span></div>':'');
-        if(a.ed===ix) return cab+'<div class="escdi">'+topo+campoSubst('diSub',d.substituto,mm)+'<textarea id="diTxt" rows="4" maxlength="4000" placeholder="O que foi dado nesta aula" style="width:100%;margin-top:6px">'+E(d.conteudo||'')+'</textarea>'
-          +'<textarea id="diObs" rows="2" maxlength="2000" placeholder="🔒 Anotações e ocorrências da aula (só professores da turma e coordenação veem; alunos e pais não)" style="width:100%;margin-top:6px">'+E(d.obs||'')+'</textarea>'
+        if(a.ed===ix) return cab+'<div class="escdi">'+topo+campoSubst('diSub',d.substituto,mm)+'<div class="escdim" style="margin:8px 0 2px;font-weight:700">O que foi ensinado nesta aula</div>'+'<textarea id="diTxt" rows="4" maxlength="4000" style="width:100%">'+E(d.conteudo||'')+'</textarea>'
+          +'<div class="escdim" style="margin:8px 0 2px;font-weight:700">🔒 Anotações e ocorrências da aula <small style="font-weight:400">(só professores da turma e coordenação veem; alunos e pais não)</small></div>'+'<textarea id="diObs" rows="2" maxlength="2000" style="width:100%">'+E(d.obs||'')+'</textarea>'
           +'<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn" data-ea="disalvar">💾 Salvar</button><button type="button" class="escbtn2" data-ea="dicancel">Cancelar</button><button type="button" class="escbtn2" data-ea="diapagar">🗑 Apagar</button></div></div>';
         return cab+'<div class="escdi">'+topo
           +(d.conteudo?'<div class="esctxt">'+linkify(d.conteudo)+'</div>':'')+(d.obs?'<div class="escdim">🔒 '+E(d.obs)+'</div>':'')
-          +(pode(d)?'<button type="button" class="escbtn2" data-ea="diedit" data-i="'+ix+'" style="margin-top:6px" title="Editar o que foi dado nesta aula. A mudança vale também na tela da chamada.">✏️ Editar</button>':'')+'</div>'; }).join('')+'</div>';
+          +(pode(d)?'<button type="button" class="escbtn2" data-ea="diedit" data-i="'+ix+'" style="margin-top:6px" title="Editar o que foi ensinado nesta aula. A mudança vale também na tela da chamada.">✏️ Editar</button>':'')+'</div>'; }).join('')+'</div>';
     }
     // 06/12/2026: campo para incluir uma aula no diário (coordenação em qualquer matéria; professor na matéria dele)
     if(!a.erro&&a.l){ var m9=atual()||{}; if(m9.papel==='coordenacao'||m9.papel==='professor'){
       var hoje9=hojeISO(), mats9=String(m9.materia||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
-      var novo9=a.novo?'<div class="esccard" style="margin-bottom:10px"><h3>＋ Registrar o que foi dado numa aula</h3>'
+      var novo9=a.novo?'<div class="esccard" style="margin-bottom:10px"><h3>＋ Registrar o que foi ensinado numa aula</h3>'
         +'<div class="escnotf">'+campo('Matéria',(mats9.length===1?'<input id="diMat" value="'+E(mats9[0])+'" readonly>':'<input id="diMat" list="diMats" value="'+E(a.mat||mats9[0]||'')+'" placeholder="Ex.: Matemática" autocomplete="off">'+(mats9.length?'<datalist id="diMats">'+mats9.map(function(x){ return '<option value="'+E(x)+'">'; }).join('')+'</datalist>':'')))
         +campo('Dia','<input id="diData" type="date" value="'+hoje9+'" max="'+hoje9+'">')+campo('Aula nº','<input id="diAula" type="number" min="1" max="12" value="1">')+'</div>'
-        +campoSubst('diSubN','',mm)+'<textarea id="diTxtN" rows="4" maxlength="4000" placeholder="O que foi dado nesta aula" style="width:100%"></textarea>'
-        +'<textarea id="diObsN" rows="2" maxlength="2000" placeholder="🔒 Anotações e ocorrências da aula (só professores da turma e coordenação veem; alunos e pais não)" style="width:100%;margin-top:6px"></textarea>'
+        +campoSubst('diSubN','',mm)+'<div class="escdim" style="margin:8px 0 2px;font-weight:700">O que foi ensinado nesta aula</div>'+'<textarea id="diTxtN" rows="4" maxlength="4000" style="width:100%"></textarea>'
+        +'<div class="escdim" style="margin:8px 0 2px;font-weight:700">🔒 Anotações e ocorrências da aula <small style="font-weight:400">(só professores da turma e coordenação veem; alunos e pais não)</small></div>'+'<textarea id="diObsN" rows="2" maxlength="2000" style="width:100%"></textarea>'
         +'<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn" data-ea="dinovosalvar">💾 Salvar conteúdo do dia</button><button type="button" class="escbtn2" data-ea="dinovo">Cancelar</button></div></div>'
-        :'<button type="button" class="escbtn2 escadd" data-ea="dinovo" style="margin-bottom:10px">＋ Registrar o que foi dado numa aula</button>';
+        :'<button type="button" class="escbtn2 escadd" data-ea="dinovo" style="margin-bottom:10px">＋ Registrar o que foi ensinado numa aula</button>';
       var sb9=a.subs?('<button type="button" class="escbtn2 escadd" data-ea="submarcar" style="margin:0 0 10px 8px" title="O professor substituto só registra o conteúdo daquela aula, no dia marcado.">🔄 Marcar professor substituto para um dia</button>'
-        +(a.subs.length?'<div class="esccard" style="margin-bottom:10px"><h3>🔄 Substituições marcadas</h3>'+a.subs.map(function(x){ var pp=String(x.data).split('-');
-          return '<div class="escpz"><span class="escpzd">'+pp[2]+'/'+pp[1]+'</span><span class="escpzt"><b>'+E(x.materia)+'</b> · '+E(x.substituto)+' <small class="escdim">marcado por '+E(x.marcado_por||'')+'</small></span>'
-            +(x.pode_apagar?'<button type="button" class="escbtn2 agx" data-ea="subapagar" data-id="'+x.id+'" title="Desfazer esta substituição">🗑</button>':'')+'</div>'; }).join('')+'</div>':'')):'';
+        +subsHist(a.subs,m9)):'';
       h=novo9+sb9+h; } }
     box.innerHTML=telaNova('📓 Conteúdo do dia',E(a.nome)+(a.mat?' · '+E(a.mat):' · todas as matérias'),(a.erro?'':dQuadroHTML(a))+h);
   }
   // ---------------- 📓 DIÁRIO RÁPIDO (08/12/2026): tópicos do plano, um toque na aula e confirmação em lote ----------------
-  var DIAVALOR='O diário de aula serve para o aluno recuperar aulas e agrega valor à qualidade do ensino: ele pode voltar a qualquer momento e estudar em cima do conteúdo que foi dado em cada aula.';
+  var DIAVALOR='O diário de aula serve para o aluno recuperar aulas e agrega valor à qualidade do ensino: ele pode voltar a qualquer momento e estudar em cima do conteúdo que foi ensinado em cada aula.';
   var dTop={}, dPrazo={};
   function dTopChave(t,mat){ return t+'|'+String(mat||'').trim().toLocaleLowerCase('pt'); }
   function dTopCarrega(t,mat){ return rpc('topicos_lista',{p_turma:t,p_materia:mat}).then(function(l){ return (dTop[dTopChave(t,mat)]=Array.isArray(l)?l:[]); }); }
@@ -11150,11 +11162,11 @@ if ('serviceWorker' in navigator) {
     dTopCarrega(t,mat).then(function(l){
       var outras=(m.turmas||[]).filter(function(x){ return x.id&&x.id!==t; });
       var dados=l.filter(function(x){ return x.dado_em; }).length;
-      var d=janela('📝 Tópicos do plano · '+E(mat)+(T.nome?' · '+E(T.nome):''),
+      var d=janela('📝 Tópicos do Plano de Ensino · '+E(mat)+(T.nome?' · '+E(T.nome):''),
         '<p class="escdim" style="margin:0 0 6px">Um tópico por linha, na ordem em que vai ensinar. Pode colar de um documento. Faça uma vez (no ano ou no bimestre).</p>'
         +'<textarea id="dtTx" rows="9" style="width:100%" placeholder="Funções do 1º grau: conceito&#10;Funções do 1º grau: gráfico&#10;Exercícios de revisão">'+E(l.map(function(x){ return x.texto; }).join('\n'))+'</textarea>'
         +(outras.length?'<div class="escf"><span>Usar a mesma lista também em</span><div class="escchecks">'+outras.map(function(x){ return '<label><input type="checkbox" value="'+x.id+'"> '+E(x.nome)+'</label>'; }).join('')+'</div></div>':'')
-        +(l.length?'<details class="esctural"><summary class="escdim">Já dados: '+dados+' de '+l.length+' (marque ou desmarque)</summary>'+l.map(function(x){ return '<label style="display:block;margin:4px 0"><input type="checkbox" data-dado="'+x.id+'"'+(x.dado_em?' checked':'')+'> '+E(x.texto)+(x.dado_em?' <span class="escdim">· '+dmY(x.dado_em)+'</span>':'')+'</label>'; }).join('')+'</details>':''),
+        +(l.length?'<details class="esctural"><summary class="escdim">Conteúdo já ensinado: '+dados+' de '+l.length+' (marque ou desmarque)</summary>'+l.map(function(x){ return '<label style="display:block;margin:4px 0"><input type="checkbox" data-dado="'+x.id+'"'+(x.dado_em?' checked':'')+'> '+E(x.texto)+(x.dado_em?' <span class="escdim">· '+dmY(x.dado_em)+'</span>':'')+'</label>'; }).join('')+'</details>':''),
         '<button type="button" class="escbtn" data-ok>💾 Salvar tópicos</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
       d.querySelector('.escmbox').classList.add('escmlarga');
       d.querySelector('[data-x]').addEventListener('click',fechar);
@@ -11170,10 +11182,10 @@ if ('serviceWorker' in navigator) {
     if(!mat){ aviso('Escolha a matéria primeiro.'); return; }
     Promise.all([rpc('diario_pendentes',{p_turma:t,p_materia:mat}),dTopCarrega(t,mat)]).then(function(r){
       var P=r[0]||{}, itens=P.itens||[], fila=(r[1]||[]).filter(function(x){ return !x.dado_em; }), q=dQuando(P.dias);
-      var corpo=!P.grade?'<p>Esta matéria ainda não está na grade de horários desta turma, então o app não sabe os dias das aulas. Registre em <b>＋ Registrar o que foi dado numa aula</b>.</p>'
+      var corpo=!P.grade?'<p>Esta matéria ainda não está na grade de horários desta turma, então o app não sabe os dias das aulas. Registre em <b>＋ Registrar o que foi ensinado numa aula</b>.</p>'
         :!itens.length?'<p>✅ Todas as aulas desta '+q+' já estão no diário.</p>'
         :'<p class="escdim" style="margin:0 0 6px">Aulas desta '+q+' sem registro, já com os próximos tópicos. Ajuste o que for preciso, desmarque a aula que não houve e confirme.</p>'
-          +itens.map(function(x,i){ var tp=fila[i]; return '<div class="dlin" style="margin:0 0 8px"><label style="display:block;font-weight:700"><input type="checkbox" data-i="'+i+'"'+(tp?' checked':'')+'> '+dataBR(x.data)+' · '+x.aula+'ª aula</label><textarea data-tx="'+i+'" rows="2" maxlength="4000" style="width:100%" placeholder="O que foi dado nesta aula">'+E(tp?tp.texto:'')+'</textarea></div>'; }).join('');
+          +itens.map(function(x,i){ var tp=fila[i]; return '<div class="dlin" style="margin:0 0 8px"><label style="display:block;font-weight:700"><input type="checkbox" data-i="'+i+'"'+(tp?' checked':'')+'> '+dataBR(x.data)+' · '+x.aula+'ª aula</label><div class="escdim" style="margin:2px 0">O que foi ensinado nesta aula</div><textarea data-tx="'+i+'" rows="2" maxlength="4000" style="width:100%">'+E(tp?tp.texto:'')+'</textarea></div>'; }).join('');
       var d=janela('✔ Confirmar as aulas da '+q+' · '+E(mat)+(T.nome?' · '+E(T.nome):''),corpo,(itens.length&&P.grade?'<button type="button" class="escbtn" data-ok>✔ Confirmar as marcadas</button>':'')+'<button type="button" class="escbtn2" data-x>Fechar</button>');
       d.querySelector('.escmbox').classList.add('escmlarga');
       d.querySelector('[data-x]').addEventListener('click',fechar);
@@ -11196,9 +11208,9 @@ if ('serviceWorker' in navigator) {
     mats.sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); });
     if(!a.dmat||mats.indexOf(a.dmat)<0) a.dmat=mats.indexOf(a.mat)>=0?a.mat:(mats[0]||'');
     return '<div class="esccard" style="margin-bottom:10px"><p style="margin:0 0 8px">📓 <b>Por que o diário importa:</b> '+DIAVALOR+'</p>'
-      +'<p class="escdim" style="margin:0 0 8px">Sem trabalho repetido: <b>1.</b> lance os tópicos do plano uma vez; <b>2.</b> na chamada, toque em <b>✔ Dei</b>; ou <b>3.</b> confirme de uma vez as aulas da '+q+'.</p>'
+      +'<p class="escdim" style="margin:0 0 8px">Sem trabalho repetido: <b>1.</b> lance os tópicos do Plano de Ensino uma vez; <b>2.</b> na chamada, toque em <b>✔ Dei</b>; ou <b>3.</b> confirme de uma vez as aulas da '+q+'.</p>'
       +(mats.length>1?campo('Matéria','<select id="dMat">'+opts(mats.map(function(x){ return [x,x]; }),a.dmat)+'</select>'):'')
-      +'<div class="escacts" style="flex-wrap:wrap"><button type="button" class="escbtn" data-ea="dlote" title="Mostra as aulas sem registro, já preenchidas com os próximos tópicos">✔ Confirmar as aulas da '+q+'</button><button type="button" class="escbtn2" data-ea="dtopicos" title="A lista do que será ensinado, um tópico por linha">📝 Tópicos do plano</button></div>'
+      +'<div class="escacts" style="flex-wrap:wrap"><button type="button" class="escbtn" data-ea="dlote" title="Mostra as aulas sem registro, já preenchidas com os próximos tópicos">✔ Confirmar as aulas da '+q+'</button><button type="button" class="escbtn2" data-ea="dtopicos" title="A lista do que será ensinado, um tópico por linha">📝 Tópicos do Plano de Ensino</button></div>'
       +(m.papel==='coordenacao'?'<div style="margin-top:8px">'+campo('Prazo para os professores confirmarem (vale para a escola)','<select id="dPrazoSel">'+opts([['7','Toda semana'],['14','A cada quinzena']],String(dPrazo[id]||7))+'</select>')+'</div>':'')+'</div>'; }
   function dRecarregaDiario(){ var a=novAb; if(!a||a.tipo!=='diario') return;
     rpc('diario_lista',{p_turma:a.t,p_materia:a.mat||null,p_limite:120}).then(function(l){ if(novAb===a){ a.l=l||[]; desenharDiario(); } },function(){}); }
@@ -12204,7 +12216,7 @@ if ('serviceWorker' in navigator) {
 
   // ---------------- botões das turmas (professor e coordenação) ----------------
   function novBotoesTurma(tid){
-    return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="diario" data-t="'+tid+'">📓 Anotar conteúdo do dia</button><button type="button" class="escbtn2" data-ea="avalia" data-t="'+tid+'">📝 Notas e médias</button>'
+    return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="diario" data-t="'+tid+'">📓 Registrar conteúdo do dia</button><button type="button" class="escbtn2" data-ea="avalia" data-t="'+tid+'">📝 Notas e médias</button>'
       +'<button type="button" class="escbtn2" data-ea="aulanova" data-t="'+tid+'">🎥 Aula on-line</button>'
       +'</div><div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="painelal" data-t="'+tid+'">👤 Ficha do aluno</button><button type="button" class="escbtn2" data-ea="painelag" data-t="'+tid+'">📅 Agenda</button></div>'+extBotoesTurma(tid);
   }
@@ -14838,9 +14850,9 @@ if ('serviceWorker' in navigator) {
     k=t.getAttribute('data-pls'); if(k){ PLS[k]=t.value; aberto.planos=true; desenhar(); return; }
     k=t.getAttribute('data-tkf'); if(k){ TKF[k]=t.value; aberto.tarefas=true; aberto.mats=true; desenhar(); return; }
     k=t.getAttribute('data-tpv'); if(k){ TPV[k]=t.value; desenhar(); } },true);
-  function dResumoHTML(m){ var id=m.escola.id, c=rcCarrega('top',id,'topicos_resumo',{p_escola:id}); var e=rcEstado(c); if(e) return '<h4 style="margin:12px 0 4px">Tópicos do plano já dados</h4>'+e;
+  function dResumoHTML(m){ var id=m.escola.id, c=rcCarrega('top',id,'topicos_resumo',{p_escola:id}); var e=rcEstado(c); if(e) return '<h4 style="margin:12px 0 4px">Tópicos do Plano de Ensino já ensinados</h4>'+e;
     var l=(c.d||[]).slice().sort(function(a,b){ return a.professor.localeCompare(b.professor,'pt',{sensitivity:'base'})||a.turma.localeCompare(b.turma,'pt',{numeric:true,sensitivity:'base'})||a.materia.localeCompare(b.materia,'pt',{sensitivity:'base'}); });
-    return '<h4 style="margin:12px 0 4px">Tópicos do plano já dados</h4>'+(l.length?'<div class="rkordx">'+tbHTML('Tópicos do plano',['Professor','Turma','Matéria','Dados','Cumprido','Último registro'],l.map(function(x){ var p=+x.total?Math.round(100*x.dados/x.total):0; return [E(x.professor),E(x.turma),E(x.materia),x.dados+' de '+x.total,'<b style="color:'+rcCor(p)+'">'+p+'%</b>',x.ultimo?dmY(x.ultimo):'–']; }))+'</div>':'<p class="escdim">Nenhum professor lançou os tópicos ainda (em Conteúdo do dia → 📝 Tópicos do plano).</p>'); }
+    return '<h4 style="margin:12px 0 4px">Tópicos do Plano de Ensino já ensinados</h4>'+(l.length?'<div class="rkordx">'+tbHTML('Tópicos do plano',['Professor','Turma','Matéria','Dados','Cumprido','Último registro'],l.map(function(x){ var p=+x.total?Math.round(100*x.dados/x.total):0; return [E(x.professor),E(x.turma),E(x.materia),x.dados+' de '+x.total,'<b style="color:'+rcCor(p)+'">'+p+'%</b>',x.ultimo?dmY(x.ultimo):'–']; }))+'</div>':'<p class="escdim">Nenhum professor lançou os tópicos ainda (em Conteúdo do dia → 📝 Tópicos do Plano de Ensino).</p>'); }
   function rcPlaHTML(m){ var id=m.escola.id, c=rcCarrega('pla',id+'|'+RC.dias.prof,'professores_plano',{p_escola:id,p_dias:rcDiasSrv()}); var e=rcEstado(c); if(e) return e; var l=c.d||[];
     if(!l.length) return '<div class="escvazio">Nenhum plano ou aula na grade neste período.</div>';
     var por={}, ord=[]; l.forEach(function(x){ if(!por[x.professor]){ por[x.professor]=[]; ord.push(x.professor); } por[x.professor].push(x); }); ord.sort(function(p,q){ return p.localeCompare(q,'pt',{sensitivity:'base'}); });
