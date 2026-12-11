@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v496', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v497', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8308,14 +8308,14 @@ if ('serviceWorker' in navigator) {
   },true);
   // ---------- páginas abertas pelo quadro (07/12/2026) ----------
   var profPag='', profPagT='*', profY=0, profDe='', profDeProx='';
-  var PROFPAG={inf:'📰 Informativo',mtu:'📚 Minhas turmas',subst:'🔄 Substituições',agenda:'📅 Agenda das turmas',grade:'🕒 Grade de horários',ops:'⚙️ Gestão operacional',bib:'📚 Biblioteca',card:'🍽 Cardápio da semana',mural:'📸 Mural de fotos',dinf:'🧸 Diário da Educação Infantil',pei:'🧩 Alunos com plano de apoio',iae:'✨ Assistente de IA',tur:'📚 Minhas turmas',tar:'🗓 Tarefas do professor',autz:'✍️ Autorizações',ctrl:'📤 Avisos enviados',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'💬 Mensagens',sim:'📊 Simulados das suas turmas'};
+  var PROFPAG={subh:'🔄 Histórico de substituições',inf:'📰 Informativo',mtu:'📚 Minhas turmas',subst:'🔄 Substituições',agenda:'📅 Agenda das turmas',grade:'🕒 Grade de horários',ops:'⚙️ Gestão operacional',bib:'📚 Biblioteca',card:'🍽 Cardápio da semana',mural:'📸 Mural de fotos',dinf:'🧸 Diário da Educação Infantil',pei:'🧩 Alunos com plano de apoio',iae:'✨ Assistente de IA',tur:'📚 Minhas turmas',tar:'🗓 Tarefas do professor',autz:'✍️ Autorizações',ctrl:'📤 Avisos enviados',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'💬 Mensagens',sim:'📊 Simulados das suas turmas'};
   // 11/12/2026: pedido do dono: Gestão operacional do professor = os botões do dia a dia, com escolha da turma
   function opsHTML(m){ var ts=(m.turmas||[]).filter(function(t){ return t.id; }); if(!ts.length) return '<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
     var sel=atalhoT; if(sel!=='*'||ts.length<2){ if(!ts.some(function(t){ return t.id===sel; })) sel=ts[0].id; }
     // 11/12/2026: pedido do dono: os botões de turma viraram uma lista "Turmas"; o botão 📚 Turmas saiu
     var chips=ts.length>1?'<div class="escnotf" style="margin:6px 0">'+campo('📚 Turmas','<select id="opsTur">'+opts([['*','Todas as turmas']].concat(ts.map(function(t){ return [t.id,t.nome+(t.turno?' · '+t.turno:'')]; })),sel)+'</select>')+'</div>':'';
     // 11/12/2026: pedido do dono: as 3 sanfonas da turma (Acompanhamento, Atividades, Aula de hoje) aqui, para a turma escolhida; continuam também dentro de cada turma
-    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Chamada'+chamSelo()+'</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>',['<button type="button" class="escturbt" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material de estudo</button>','<button type="button" class="escturbt" data-ea="avturma" data-t="'+sel+'">📢 Enviar aviso</button>','<button type="button" class="escturbt" data-ea="tarefanova" data-t="'+sel+'">📝 Enviar tarefas</button>','<button type="button" class="escturbt" data-ea="profir" data-a="k:xiae">✨ Assistente de IA</button>'],true);   // 11/12/2026: IA e Turmas no mesmo quadro (layout)
+    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Chamada'+chamSelo()+'</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>',['<button type="button" class="escturbt" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material de estudo</button>','<button type="button" class="escturbt" data-ea="avturma" data-t="'+sel+'">📢 Enviar aviso</button>','<button type="button" class="escturbt" data-ea="tarefanova" data-t="'+sel+'">📝 Enviar tarefas</button>','<button type="button" class="escturbt" data-ea="profir" data-a="k:xiae">✨ Assistente de IA</button>','<button type="button" class="escturbt" data-ea="profpag" data-p="subh" data-t="*">🔄 Histórico de substituições</button>'],true);   // 11/12/2026: IA e Turmas no mesmo quadro (layout)
 
     return '<p class="escdim" style="margin:0 0 6px">Escolha a turma e toque no que vai fazer.'+(sel==='*'?' Em “Todas as turmas”, material e tarefa vão para várias turmas de uma vez; nos outros botões o app pergunta a turma.':'')+'</p>'+chips+board; }
   function profPagHTML(m){
@@ -8344,6 +8344,7 @@ if ('serviceWorker' in navigator) {
     else if(p==='avp') c=avpProfHTML(m)+avpPqSan(pqProfHTML(m));
     else if(p==='tar') c=tpProfHTML(m);
     else if(p==='ctrl') c=ctrlHTML(m);
+    else if(p==='subh') c=subProfHTML(m);
     else if(p==='aulas') c=novo('aulanova','＋ Nova aula on-line')+(sem(aulasHTML(m))||vazio('Nenhuma aula on-line marcada.'));
     else if(p==='dest') c=destCoordHTML(m);
     else if(p==='ginc') c=comT(gincListaHTML(m),'ginnova');
@@ -11086,14 +11087,35 @@ if ('serviceWorker' in navigator) {
       +'<div class="escacts"><button type="button" class="escbtn" data-ea="subsalvar">💾 Salvar conteúdo do dia</button>'+(A.edAula?'<button type="button" class="escbtn2" data-ea="subnovo">Cancelar</button>':'')+'</div></div>';
       h+='<h2 class="esch2">📓 Registrado hoje</h2>'+(!A.l?'<div class="escvazio">Carregando…</div>':(A.l.length?'<div class="esccard escdiario">'+A.l.map(function(d,ix){ return '<div class="escdi"><div><b>'+d.aula+'ª aula</b> <span class="escdim">· '+E(d.substituto||d.autor||'')+'</span></div>'+(d.conteudo?'<div class="esctxt">'+linkify(d.conteudo)+'</div>':'')+(d.obs?'<div class="escdim">🔒 '+E(d.obs)+'</div>':'')+'<button type="button" class="escbtn2" data-ea="subedit" data-i="'+ix+'" style="margin-top:6px">✏️ Editar</button></div>'; }).join('')+'</div>':'<div class="escvazio">Nada registrado hoje ainda.</div>')); }
     box.innerHTML=telaNova('🔄 Substituição · '+E(it.turma),E(it.materia)+' · hoje, '+pp[2]+'/'+pp[1],h); }
+  // 11/12/2026: filtros e sanfonas do Conteúdo do dia
+  document.addEventListener('change',function(e){ var c=e.target&&e.target.getAttribute&&e.target.getAttribute('data-dif'); if(!c||!novAb||novAb.tipo!=='diario') return; var A=novAb;
+    if(c==='t'){ var tt=(atual().turmas||[]).filter(function(x){ return x.id===e.target.value; })[0]; abrirDiario(e.target.value,tt?tt.nome:'',A.mat); return; }
+    A[c]=e.target.value; var y=window.pageYOffset; desenharDiario(); window.scrollTo(0,y); });
+  document.addEventListener('toggle',function(e){ var d=e.target; if(!d||!d.getAttribute||!d.hasAttribute('data-difk')||!novAb||novAb.tipo!=='diario') return; novAb.abre=novAb.abre||{}; novAb.abre[d.getAttribute('data-difk')]=d.open; },true);
   function abrirDiario(tid,nomeT,mat){
     pararTudo(); novAb={tipo:'diario',t:tid,volta:tid,nome:nomeT||'',mat:mat||'',l:null}; desenharDiario();
-    rpc('diario_lista',{p_turma:tid,p_materia:mat||null,p_limite:120}).then(function(l){ if(novAb&&novAb.tipo==='diario'){ novAb.l=l||[]; desenharDiario(); } },function(e){ if(novAb){ novAb.erro=novErro(e); desenharDiario(); } });
+    rpc('diario_lista',{p_turma:tid,p_materia:mat||null,p_limite:300}).then(function(l){ if(novAb&&novAb.tipo==='diario'){ novAb.l=l||[]; desenharDiario(); } },function(e){ if(novAb){ novAb.erro=novErro(e); desenharDiario(); } });
     subsRecarrega(novAb);
     window.scrollTo({top:0});
   }
   // 11/12/2026: pedido do dono: Pedagógico → 🔄 Substituição de professores. Guarda/mostra o que vem do Conteúdo do dia
   // quando a aula foi dada por um substituto (situacao "Substituto: ..." na controladoria). Sem SQL novo.
+  // 11/12/2026: pedido do dono: o professor acompanha o próprio histórico de substituições (vem da coordenação; só leitura)
+  var subP={ini:'',fim:'',d:{}};
+  function subProfHTML(m){
+    var fim=subP.fim||hojeISO(), ini=subP.ini||(hojeISO().slice(0,4)+'-01-01'), k=m.membro_id+'|'+ini+'|'+fim, c=subP.d[k];
+    var h='<p class="escdim" style="margin:0 0 6px">Informação registrada pela coordenação no 📓 Conteúdo do dia. Fica aqui só para você acompanhar: as aulas em que você foi substituído e as aulas em que você substituiu um colega.</p>'
+      +'<div class="escnotf">'+campo('De','<input type="date" data-spd="ini" value="'+ini+'">')+campo('Até','<input type="date" data-spd="fim" value="'+fim+'">')+'</div>';
+    if(!c){ c=subP.d[k]={carregando:true}; rpc('substituicoes_relatorio',{p_escola:m.escola.id,p_ini:ini,p_fim:fim}).then(function(l){ subP.d[k]={l:l||[]}; },
+        function(e){ subP.d[k]={erro:/substituicoes_relatorio|does not exist|Could not find|Só a coordenação vê/i.test(e.message||'')?'Falta rodar no Supabase o SQL substituicoes_relatorio.sql (pasta servidor).':e.message}; }).then(function(){ if(!ocupado()) desenhar(); }); }
+    if(c.carregando) return h+'<div class="escdim">Carregando…</div>';
+    if(c.erro) return h+'<div class="escvazio">⚠️ '+E(c.erro)+'</div>';
+    var nz=function(x){ return String(x||'').toLowerCase().trim().replace(/^prof[aª]?\.?\s+/,''); }, eu=nz(m.nome);
+    var fui=c.l.filter(function(x){ return nz(x.titular)===eu; }), fiz=c.l.filter(function(x){ return nz(x.substituto)===eu; });
+    var tab=function(tit,l,col,f){ return '<h4 style="margin:12px 0 4px">'+tit+' · '+l.length+' aula'+(l.length===1?'':'s')+'</h4>'+(l.length?tbHTML(tit,['Data','Aula','Turma','Matéria',col,'O que foi ensinado'],l.map(function(x){ return [dmY(x.data),x.aula+'ª',E(x.turma||''),E(x.materia||''),E(f(x)||''),E(x.conteudo||'')]; })):'<div class="escdim" style="padding:4px 2px">Nenhuma neste período.</div>'); };
+    return h+tab('👤 Aulas em que você foi substituído',fui,'Substituto',function(x){ return x.substituto; })+tab('🔄 Aulas em que você substituiu',fiz,'Professor substituído',function(x){ return x.titular; });
+  }
+  document.addEventListener('change',function(e){ var c=e.target&&e.target.getAttribute&&e.target.getAttribute('data-spd'); if(!c) return; subP[c]=e.target.value; var y=window.pageYOffset; desenhar(); window.scrollTo(0,y); });
   var subH={ini:'',fim:'',turma:'',materia:'',subst:'',tit:'',d:{}};
   // 11/12/2026 (2): pedido do dono: mostrar o professor SUBSTITUÍDO (titular, pela grade) e o substituto, com controle de quantas vezes
   function subHHTML(m){
@@ -11148,14 +11170,31 @@ if ('serviceWorker' in navigator) {
     else { var ult='';
       var mm=atual()||{}, nz=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(); };
       function pode(d){ if(mm.papel==='coordenacao') return true; if(mm.papel!=='professor') return false; var ms=String(mm.materia||'').split(',').map(nz).filter(Boolean); return !ms.length||ms.indexOf(nz(d.materia))>=0; }
-      h='<div class="esccard escdiario">'+a.l.map(function(d,ix){ var cab=d.data!==ult?'<div class="escdia"><span>'+dataBR(d.data)+'</span></div>':''; ult=d.data;
+      var linha=function(d,ix){ var cab=d.data!==ult?'<div class="escdia"><span>'+dataBR(d.data)+'</span></div>':''; ult=d.data;
         var topo='<div><b>'+E(d.materia)+'</b> <span class="escdim">· '+d.aula+'ª aula'+(d.substituto?'':(d.autor?' · '+E(d.autor):''))+'</span></div>'+(d.substituto?'<div class="escsubst" style="margin:2px 0">🔄 Aula dada por <b>'+E(d.substituto)+'</b> <span class="escdim">(professor substituto)</span></div>':'');
         if(a.ed===ix) return cab+'<div class="escdi">'+topo+campoSubst('diSub',d.substituto,mm)+'<div class="escdim" style="margin:8px 0 2px;font-weight:700">O que foi ensinado nesta aula</div>'+'<textarea id="diTxt" rows="4" maxlength="4000" style="width:100%">'+E(d.conteudo||'')+'</textarea>'
           +'<div class="escdim" style="margin:8px 0 2px;font-weight:700">🔒 Anotações e ocorrências da aula <small style="font-weight:400">(só professores da turma e coordenação veem; alunos e pais não)</small></div>'+'<textarea id="diObs" rows="2" maxlength="2000" style="width:100%">'+E(d.obs||'')+'</textarea>'
           +'<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn" data-ea="disalvar">💾 Salvar</button><button type="button" class="escbtn2" data-ea="dicancel">Cancelar</button><button type="button" class="escbtn2" data-ea="diapagar">🗑 Apagar</button></div></div>';
         return cab+'<div class="escdi">'+topo
           +(d.conteudo?'<div class="esctxt">'+linkify(d.conteudo)+'</div>':'')+(d.obs?'<div class="escdim">🔒 '+E(d.obs)+'</div>':'')
-          +(pode(d)?'<button type="button" class="escbtn2" data-ea="diedit" data-i="'+ix+'" style="margin-top:6px" title="Editar o que foi ensinado nesta aula. A mudança vale também na tela da chamada.">✏️ Editar</button>':'')+'</div>'; }).join('')+'</div>';
+          +(pode(d)?'<button type="button" class="escbtn2" data-ea="diedit" data-i="'+ix+'" style="margin-top:6px" title="Editar o que foi ensinado nesta aula. A mudança vale também na tela da chamada.">✏️ Editar</button>':'')+'</div>'; };
+      // 11/12/2026: pedido do dono: separar por turma, matéria, professor e período, em sanfonas por matéria; o professor só vê as matérias dele
+      var ehP=mm.papel==='professor', cmpPt=function(x,y){ return String(x).localeCompare(String(y),'pt',{sensitivity:'base'}); };
+      var vis=a.l.map(function(d,ix){ return {d:d,ix:ix}; }).filter(function(o){ return !ehP||pode(o.d); });
+      var who=function(d){ return d.substituto||d.autor||''; };
+      var dentro=function(o,sem){ var d=o.d; return (sem==='mat'||!a.fMat||d.materia===a.fMat)&&(sem==='prof'||!a.fProf||who(d)===a.fProf)&&(!a.fIni||String(d.data)>=a.fIni)&&(!a.fFim||String(d.data)<=a.fFim); };
+      var lista=function(sem,f){ var v={}; vis.filter(function(o){ return dentro(o,sem); }).forEach(function(o){ var q=f(o.d); if(q) v[q]=(v[q]||0)+1; }); return Object.keys(v).sort(cmpPt).map(function(q){ return [q,q+' ('+v[q]+')']; }); };
+      var turs=(mm.turmas||[]).filter(function(x){ return x.id; });
+      var barra='<div class="escnotf">'+(turs.length>1&&mm.papel!=='aluno'&&mm.papel!=='responsavel'?campo('Turma','<select data-dif="t">'+opts(turs.map(function(x){ return [x.id,x.nome]; }),a.t)+'</select>'):'')
+        +campo('Matéria','<select data-dif="fMat">'+opts([['','Todas as matérias']].concat(lista('mat',function(d){ return d.materia; })),a.fMat||'')+'</select>')
+        +campo('Professor','<select data-dif="fProf">'+opts([['','Todos os professores']].concat(lista('prof',who)),a.fProf||'')+'</select>')
+        +campo('De','<input type="date" data-dif="fIni" value="'+(a.fIni||'')+'">')+campo('Até','<input type="date" data-dif="fFim" value="'+(a.fFim||'')+'">')
+        +((a.fMat||a.fProf||a.fIni||a.fFim)?'<button type="button" class="esclink" data-ea="diflimpa">✖ Limpar filtros</button>':'')+'</div>';
+      var sel=vis.filter(function(o){ return dentro(o); }), g={}; sel.forEach(function(o){ var q=o.d.materia||'—'; (g[q]=g[q]||[]).push(o); });
+      a.abre=a.abre||{}; var ks=Object.keys(g).sort(cmpPt);
+      h=barra+(sel.length?ks.map(function(q){ ult=''; var ab=a.abre[q]!==undefined?a.abre[q]:(ks.length===1||g[q].some(function(o){ return o.ix===a.ed; }));
+          return '<details class="esctural" data-difk="'+E(q)+'"'+(ab?' open':'')+' style="margin:0 0 8px"><summary><b>'+E(q)+'</b> <span class="escdim">· '+g[q].length+' aula'+(g[q].length===1?'':'s')+'</span></summary><div class="esccard escdiario">'+g[q].map(function(o){ return linha(o.d,o.ix); }).join('')+'</div></details>'; }).join('')
+        :'<div class="escvazio">Nada registrado com estes filtros.</div>');
     }
     // 06/12/2026: campo para incluir uma aula no diário (coordenação em qualquer matéria; professor na matéria dele)
     if(!a.erro&&a.l){ var m9=atual()||{}; if(m9.papel==='coordenacao'||m9.papel==='professor'){
@@ -15935,6 +15974,7 @@ if ('serviceWorker' in navigator) {
     if(a==='profficha'){ var mF=atual(); if(mF) numLista('👤 Ficha do aluno',fichaAlunos(mF).map(function(x){ return [x.nome+' '+x.turma,'🎒 '+E(x.nome)+(x.turma?' <small class="escdim">· '+E(x.turma)+'</small>':''),function(){ fichaAbrir(x.nome,x.tid); }]; })); return true; }
     if(a==='profir'){ var mI=atual(); var deI=(profPag==='ops'||profPag==='inf')?profPag:''; if(mI&&window.bdEscolaIr){ window.bdEscolaIr(mI.membro_id,b.getAttribute('data-a')); profDeProx=deI; if(deI&&profPag&&!profDe){ profDe=deI; profDeProx=''; } } return true; }
   if(a==='profpag'){ if(!profPag) window.bdDoIndice=false; if(b.getAttribute('data-p')==='tar') tpFechaTudo(); profDe=(profPag==='tur'||profPag==='ops'||profPag==='inf')?profPag:''; profPag=b.getAttribute('data-p');   /* 11/12/2026: Esc volta para Gestão operacional / Informativo */ profPagT=b.getAttribute('data-t')||'*'; profY=window.pageYOffset; desenhar(); window.scrollTo(0,0); return; }
+    if(a==='diflimpa'&&novAb&&novAb.tipo==='diario'){ novAb.fMat=''; novAb.fProf=''; novAb.fIni=''; novAb.fFim=''; desenharDiario(); return; }
     if(a==='shlimpa'){ subH.turma=''; subH.materia=''; subH.tit=''; subH.subst=''; var ys=window.pageYOffset; desenhar(); window.scrollTo(0,ys); return; }
     if(a==='ctlimpa'){ ctF.turma=''; ctF.materia=''; ctF.quem=''; var yl=window.pageYOffset; desenhar(); window.scrollTo(0,yl); return; }
     if(a==='ctitem'){ ctF.item=b.getAttribute('data-v')||''; var yi=window.pageYOffset; desenhar(); window.scrollTo(0,yi); return; }
