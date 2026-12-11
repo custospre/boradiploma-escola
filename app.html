@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v499', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v500', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10418,8 +10418,7 @@ if ('serviceWorker' in navigator) {
       if(d.offline) h+='<div class="escacts"><button type="button" class="escbtn" data-ea="choff">💾 Guardar neste aparelho</button></div><p class="escdim" style="font-size:.8rem">Os pais não recebem aviso agora. Depois de enviar, a chamada fica salva e você libera quando quiser.</p>'; else if(!c||!c.liberada_em) h+='<div class="escacts"><button type="button" class="escbtn2" data-ea="chsalvar">💾 Salvar (ainda não avisa ninguém)</button><button type="button" class="escbtn" data-ea="chliberar">📣 Liberar para pais e alunos</button>'+(c?'<button type="button" class="escbtn2" data-ea="chexcluir">🗑 Apagar esta chamada</button>':'')+'</div>'
         +'<p class="escdim" style="font-size:.8rem">Pode salvar e voltar depois para corrigir. Os pais só recebem o aviso de falta ou atraso quando você tocar em <b>Liberar</b>.</p>';
       else h+='<div class="escacts"><button type="button" class="escbtn" data-ea="chsalvar">💾 Salvar correção</button></div>';
-      h+='<div class="esccard escdiar"><h3>📓 Conteúdo do dia: o que foi dado nesta aula</h3><p class="escdim" style="margin:0 0 8px;font-size:.85rem">'+DIAVALOR+'</p><div id="chTops">'+dChTopsHTML(a)+'</div>'+campo('Conteúdo da aula <small>(alunos e pais veem)</small>','<textarea id="chCont" rows="3" maxlength="4000" placeholder="Ex.: Funções do 1º grau: gráfico e coeficientes. Exercícios 1 a 8 da apostila.">'+E(a.cont||'')+'</textarea>')
-        +campoSubst('chSub',a.subst,atual())+campo('Anotações e ocorrências da aula <small>(só professores e coordenação veem)</small>','<textarea id="chObs" rows="2" maxlength="2000" placeholder="Ex.: turma agitada; retomar o exercício 5">'+E(a.obs||'')+'</textarea>')+'<p class="escdim" style="font-size:.8rem;margin:0">É salvo junto com a chamada.</p></div>';
+      // 11/12/2026: pedido do dono: o quadro Conteúdo do dia saiu da chamada (era repetido): o conteúdo é registrado em ⚙️ Gestão operacional → 📓 Registrar conteúdo do dia
       var rc=d.recentes||[];
       if(rc.length) h+='<h2 class="esch2">🗓 Chamadas de '+E(a.materia)+' nesta turma</h2><div class="esccard escpzc">'+rc.map(function(r){ var eu=c&&r.id===c.id;
         return '<div class="escpz"><span class="escpzd">'+dmY(r.data)+'</span><span class="escpzt">'+(eu?'<b>':'')+r.aula+'ª aula'+(eu?'</b> <span class="escdim">(aberta)</span>':'')+' · '+r.faltas+' falta'+(+r.faltas===1?'':'s')+(+r.atrasos?' · '+r.atrasos+' atraso'+(+r.atrasos===1?'':'s'):'')+'<br>'
@@ -10436,7 +10435,7 @@ if ('serviceWorker' in navigator) {
     var jaLib=a.d.chamada&&a.d.chamada.liberada_em;
     rpc('chamada_salvar',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula,p_lista:lista,p_liberar:!!lib}).then(function(r){
       aviso(lib?'Chamada liberada'+(nf+na?' · pais de '+(nf+na)+' aluno'+(nf+na===1?'':'s')+' avisados':''):(jaLib?'Correção salva e avisada':'Chamada salva. Ainda não liberada: ninguém foi avisado.'));
-      chamPend=null; relDados={}; var topId=a.topId&&String(a.cont||'').indexOf(a.topTx)>=0?a.topId:null, topDia=a.data; if(a.cont||a.obs||a.subst||a.dmudou) rpc('diario_salvar',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula,p_conteudo:a.cont||'',p_obs:a.obs||'',p_substituto:a.subst||''}).then(function(){ if(topId) return rpc('topico_marcar',{p_id:topId,p_data:topDia}).then(function(){ dChCarrega(a); }); }).catch(function(e2){ aviso('O conteúdo do dia não foi salvo: '+novErro(e2)); }); a.dmudou=false; buscarChamada(); },
+      chamPend=null; relDados={}; var topId=a.topId&&String(a.cont||'').indexOf(a.topTx)>=0?a.topId:null, topDia=a.data; if(a.dmudou) rpc('diario_salvar',{p_turma:a.t.id,p_materia:a.materia,p_data:a.data,p_aula:a.aula,p_conteudo:a.cont||'',p_obs:a.obs||'',p_substituto:a.subst||''}).then(function(){ if(topId) return rpc('topico_marcar',{p_id:topId,p_data:topDia}).then(function(){ dChCarrega(a); }); }).catch(function(e2){ aviso('O conteúdo do dia não foi salvo: '+novErro(e2)); }); a.dmudou=false; buscarChamada(); },
       function(e){ [].forEach.call(box.querySelectorAll('[data-ea="chsalvar"],[data-ea="chliberar"]'),function(b){ b.disabled=false; }); if(chRedeFalhou(e)){ chFilaAdd(a,lista); return; } aviso(e.message); });
   }
   function avisoPais(nf,na){ if(!nf&&!na) return 'Ninguém faltou nem chegou atrasado: os pais não recebem aviso.';
@@ -11172,7 +11171,7 @@ if ('serviceWorker' in navigator) {
     if(a.l) a.l.sort(function(x,y){ return String(x.data).localeCompare(String(y.data))||(x.aula-y.aula)||String(x.materia).localeCompare(String(y.materia),'pt',{sensitivity:'base'}); });
     if(a.erro) h='<div class="escvazio">⚠️ '+E(a.erro)+'</div>';
     else if(!a.l) h='<div class="escvazio">Carregando…</div>';
-    else if(!a.l.length) h='<div class="escvazio">Nada registrado ainda. O professor escreve o conteúdo de cada aula na tela da chamada.</div>';
+    else if(!a.l.length) h='<div class="escvazio">Nada registrado ainda. Toque em ＋ Registrar o que foi ensinado nesta aula.</div>';
     else { var ult='';
       var mm=atual()||{}, nz=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(); };
       function pode(d){ if(mm.papel==='coordenacao') return true; if(mm.papel!=='professor') return false; var ms=String(mm.materia||'').split(',').map(nz).filter(Boolean); return !ms.length||ms.indexOf(nz(d.materia))>=0; }
@@ -11184,7 +11183,7 @@ if ('serviceWorker' in navigator) {
           +'<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn" data-ea="disalvar">💾 Salvar</button><button type="button" class="escbtn2" data-ea="dicancel">Cancelar</button><button type="button" class="escbtn2" data-ea="diapagar">🗑 Apagar</button></div></div>';
         return cab+'<div class="escdi">'+topo
           +(d.conteudo?'<div class="esctxt">'+linkify(d.conteudo)+'</div>':'')+(d.obs?'<div class="escdim">🔒 '+E(d.obs)+'</div>':'')
-          +(pode(d)?'<button type="button" class="escbtn2" data-ea="diedit" data-i="'+ix+'" style="margin-top:6px" title="Editar o que foi ensinado nesta aula. A mudança vale também na tela da chamada.">✏️ Editar</button>':'')+'</div>'; };
+          +(pode(d)?'<button type="button" class="escbtn2" data-ea="diedit" data-i="'+ix+'" style="margin-top:6px" title="Editar o que foi ensinado nesta aula.">✏️ Editar</button>':'')+'</div>'; };
       // 11/12/2026: pedido do dono: separar por turma, matéria, professor e período, em sanfonas por matéria; o professor só vê as matérias dele
       var ehP=mm.papel==='professor', cmpPt=function(x,y){ return String(x).localeCompare(String(y),'pt',{sensitivity:'base'}); };
       var vis=a.l.map(function(d,ix){ return {d:d,ix:ix}; }).filter(function(o){ return !ehP||pode(o.d); });
@@ -11252,7 +11251,7 @@ if ('serviceWorker' in navigator) {
   function dChTopsHTML(a){ if(!a.tops) return '';
     if(!a.tops.length) return '<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn2" data-ea="dtopicos" title="Lance uma vez a lista do que vai ensinar; depois é só um toque em cada aula.">📝 Lançar os tópicos do plano</button></div>';
     return dChipsHTML(a.tops,a.dhist,'dprox')+'<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn2" data-ea="dtopicos" title="Ver ou mudar a lista de tópicos">📝 Tópicos do Plano de Ensino</button></div>'; }
-  function dChCarrega(a){ a.tops=null; a.topId=null; if(!a.materia) return;
+  function dChCarrega(a){ a.tops=null; a.topId=null; return;   /* 11/12/2026: a chamada não tem mais o quadro do conteúdo do dia */
     Promise.all([dTopCarrega(a.t.id,a.materia),rpc('diario_lista',{p_turma:a.t.id,p_materia:a.materia,p_limite:300}).catch(function(){ return []; })]).then(function(rr){ var l=rr[0]; a.dhist=rr[1]||[]; if(chamAb!==a) return; a.tops=l; var el=box.querySelector('#chTops'); if(el) el.innerHTML=dChTopsHTML(a); },function(){}); }
   function dChPoe(a,texto){ a.cont=texto; a.dmudou=true; var c=box.querySelector('#chCont'); if(c) c.value=texto; aviso('Preenchido. É salvo junto com a chamada.'); }
   // lista de tópicos do plano
@@ -11307,7 +11306,7 @@ if ('serviceWorker' in navigator) {
     mats.sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); });
     if(!a.dmat||mats.indexOf(a.dmat)<0) a.dmat=mats.indexOf(a.mat)>=0?a.mat:(mats[0]||'');
     return '<div class="esccard" style="margin-bottom:10px"><p style="margin:0 0 8px">📓 <b>Por que o diário importa:</b> '+DIAVALOR+'</p>'
-      +'<p class="escdim" style="margin:0 0 8px">Sem trabalho repetido: <b>1.</b> lance os tópicos do Plano de Ensino uma vez; <b>2.</b> na chamada (ou em ＋ Registrar), toque no tópico em <b>📘 Conteúdo ensinado</b>; ou <b>3.</b> confirme de uma vez as aulas da '+q+'.</p>'
+      +'<p class="escdim" style="margin:0 0 8px">Sem trabalho repetido: <b>1.</b> lance os tópicos do Plano de Ensino uma vez; <b>2.</b> em ＋ Registrar o que foi ensinado nesta aula, toque no tópico em <b>📘 Conteúdo ensinado</b>; ou <b>3.</b> confirme de uma vez as aulas da '+q+'.</p>'
       +(mats.length>1?campo('Matéria','<select id="dMat">'+opts(mats.map(function(x){ return [x,x]; }),a.dmat)+'</select>'):'')
       +'<div class="escacts" style="flex-wrap:wrap"><button type="button" class="escbtn" data-ea="dlote" title="Mostra as aulas sem registro, já preenchidas com os próximos tópicos">✔ Confirmar as aulas da '+q+'</button><button type="button" class="escbtn2" data-ea="dtopicos" title="A lista do que será ensinado, um tópico por linha">📝 Tópicos do Plano de Ensino</button></div>'
       +(m.papel==='coordenacao'?'<div style="margin-top:8px">'+campo('Prazo para os professores confirmarem (vale para a escola)','<select id="dPrazoSel">'+opts([['7','Toda semana'],['14','A cada quinzena']],String(dPrazo[id]||7))+'</select>')+'</div>':'')+'</div>'; }
@@ -12406,7 +12405,7 @@ if ('serviceWorker' in navigator) {
       if(!mt1.trim()){ aviso('Escreva a matéria.'); return true; } if(!dt1){ aviso('Escolha o dia.'); return true; } if(!tx1.trim()&&!ob1.trim()&&!sb1.trim()){ aviso('Escreva o que foi dado na aula.'); return true; }
       var tp1=A1.topN&&tx1.indexOf(A1.topN.texto)>=0?A1.topN:null; A1.topN=null;
       rpc('diario_salvar',{p_turma:A1.t,p_materia:mt1.trim(),p_data:dt1,p_aula:au1,p_conteudo:tx1,p_obs:ob1,p_substituto:sb1}).then(function(){ if(tp1){ delete dTop[dTopChave(A1.t,mt1.trim())]; rpc('topico_marcar',{p_id:tp1.id,p_data:dt1}).catch(function(){}); }
-        chamPend=null; relDados={}; A1.novo=false; aviso('Registrado no conteúdo do dia · já vale na chamada e para alunos e pais');
+        chamPend=null; relDados={}; A1.novo=false; aviso('Registrado no conteúdo do dia · já vale para alunos e pais');
         return rpc('diario_lista',{p_turma:A1.t,p_materia:A1.mat||null,p_limite:120}); }).then(function(l){ if(novAb===A1){ A1.l=l||[]; desenharDiario(); } },function(e){ aviso('Não salvou: '+novErro(e)); }); return true; }
     if(a==='dicancel'&&novAb&&novAb.tipo==='diario'){ novAb.ed=null; desenharDiario(); return true; }
     if((a==='disalvar'||a==='diapagar')&&novAb&&novAb.tipo==='diario'){ var A0=novAb, d0=(A0.l||[])[A0.ed]; if(!d0) return true;
