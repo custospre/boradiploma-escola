@@ -6311,7 +6311,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v477', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v478', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8322,7 +8322,7 @@ if ('serviceWorker' in navigator) {
     var vazio=function(t){ return '<div class="escdim" style="padding:6px 2px">'+t+'</div>'; };
     var lista=function(h,k,t){ return h||vazio(xOk(X[k][id])?t:(X[k][id]&&X[k][id].erro?'⚠️ '+E(X[k][id].erro):'Carregando…')); };
     if(p==='tur') c=turmasProfHTML(m);
-    else if(p==='subst') c=substHTML(m);
+    else if(p==='subst'){ substCarrega(); c=substHTML(m); }
     else if(p==='agenda') c=agendaHTML(m,true);
     else if(p==='grade') c=(m.turmas||[]).filter(function(t){ return t.id; }).length?'<p class="escdim">Toque na turma para ver a grade de horários dela.</p><div class="coordsfl">'+(m.turmas||[]).filter(function(t){ return t.id; }).map(function(t){ return '<button type="button" class="escturbt" data-ea="grade" data-t="'+E(t.id)+'">🕒 '+E(t.nome)+(t.turno?' <small class="escdim">· '+E(t.turno)+'</small>':'')+'</button>'; }).join('')+'</div>':vazio('A coordenação ainda não ligou você a nenhuma turma.');
     else if(p==='ops') c=opsHTML(m);
