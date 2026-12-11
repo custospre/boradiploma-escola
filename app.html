@@ -1745,8 +1745,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['🔄 Substituições','Aulas em que você substitui um colega: registra o conteúdo do dia só no dia marcado.','k:subst'],
       ['📅 Agenda das turmas','Provas, trabalhos, aulas e eventos das suas turmas.','k:pagenda'],
       ['🕒 Grade de horários','Os horários das aulas de cada uma das suas turmas.','k:pgrade'],
-      ['⚙️ Gestão operacional','Chamada, conteúdo do dia, provas e notas, aulas on-line, liberar uso na sala, tarefas e simulados.','k:pops'],
-      ['📰 Informativo','Agenda, plano de apoio, avisos e recados, cardápio, diário da educação infantil, grade de horários e substituições.','k:pinf'],
+      ['⚙️ Gestão operacional','Turmas, chamada, conteúdo do dia, provas e notas, aulas on-line, material e tarefas, liberar uso na sala, simulados, assistente de IA, biblioteca e segurança (PIN).','k:pops'],
+      ['📰 Informativo','Agenda, plano de apoio, avisos e recados, cardápio, diário da educação infantil, grade de horários, mural de fotos e substituições.','k:pinf'],
       ['📚 Minhas turmas','Suas turmas, assistente de IA, biblioteca, mural de fotos e segurança (PIN).','k:pmtu'],
       ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]]]},
     {p:'coordenacao', t:'🏫 Acesso Coordenação', g:[
@@ -1836,7 +1836,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         // 11/12/2026: Substituições, Agenda e Grade no Informativo; Gestão operacional com os botões do dia a dia
         var inf=[ach(/^k:xpei$/),hub,ach(/^k:xcard$/),ach(/^k:xdinf$/),ach(/^k:subst$/),ach(/^k:pagenda$/),ach(/^k:pgrade$/)].filter(Boolean), tu=[ach(/^p:📚 Minhas/,'📚 Turmas'),ach(/^k:xiae$/),ach(/^k:xbib$/),ach(/^k:xmural$/),ach(/^(k:pin|p:🔒)$/)].filter(Boolean);
         // 11/12/2026: pedido do dono: Informativo e Minhas turmas abrem uma página com os botões (não descem na árvore)
-        return {label:a.t+(meu[a.p]?'':' 👁'), children:alfaNos([ach(/^k:pops$/),ach(/^k:pinf$/),ach(/^k:pmtu$/)].filter(Boolean)), vz:'Abrir '+a.t.replace(/^\S+\s/,'')}; }
+        return {label:a.t+(meu[a.p]?'':' 👁'), children:alfaNos([ach(/^k:pops$/),ach(/^k:pinf$/)].filter(Boolean)), vz:'Abrir '+a.t.replace(/^\S+\s/,'')}; }
       var kids=a.g.length===1&&!a.g[0][0]?alfaNos(comHub(a.g[0][1]))
         :alfaNos(a.g.map(function(g,gi){ return {label:T2(g[0]), children:alfaNos(g[1].map(function(x,ii){ return folha(x,gi,ii); }))}; }));
       return {label:a.t+(meu[a.p]?'':' 👁'), children:kids, vz:'Abrir '+a.t.replace(/^\S+\s/,'')}; });
@@ -6314,7 +6314,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v479', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v480', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8312,7 +8312,9 @@ if ('serviceWorker' in navigator) {
     var b=function(ea,txt,extra){ return '<button type="button" class="escturbt" data-ea="'+ea+'" data-t="'+sel+'"'+(extra||'')+'>'+txt+'</button>'; };
     var l=[b('chamada','✅ Chamada'+chamSelo()),b('diario','📓 Conteúdo do dia'),b('avalia','📝 Provas, trabalhos e notas'),b('profpag','🎥 Aulas on-line',' data-p="aulas"'),
       b('profpag','🗓 Minhas tarefas'+tpSelo(m),' data-p="tar"'),b('profpag','📊 Simulados',' data-p="sim"'),
-      b('matnovo','📎 Enviar material'),b('tarefanova','📝 Tarefa para o aluno entregar'),   // em Todas as turmas, manda para várias de uma vez
+      b('matnovo','📎 Enviar material'),b('tarefanova','📝 Tarefa para o aluno entregar'),
+      '<button type="button" class="escturbt" data-ea="profir" data-a="k:xiae">✨ Assistente de IA</button>','<button type="button" class="escturbt" data-ea="profir" data-a="k:xbib">📚 Biblioteca</button>',
+      '<button type="button" class="escturbt" data-ea="profir" data-a="k:pin">🔒 Segurança (PIN)</button>','<button type="button" class="escturbt" data-ea="profir" data-a="p:📚 Minhas">📚 Turmas</button>',   // 11/12/2026: vieram de Minhas turmas   // em Todas as turmas, manda para várias de uma vez
       String(libBotao(sel)||'').replace(/class="escbtn2?( [^"]*)?"/,function(_,r){ return 'class="escturbt'+(r||'')+'"'; })].filter(Boolean);
     var ch=function(x){ return String(x).replace(/<[^>]*>/g,'').replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); };
     l.sort(function(x,y){ return ch(x).localeCompare(ch(y),'pt',{sensitivity:'base'}); });
@@ -8329,7 +8331,7 @@ if ('serviceWorker' in navigator) {
     else if(p==='agenda') c=agendaHTML(m,true);
     else if(p==='grade') c=(m.turmas||[]).filter(function(t){ return t.id; }).length?'<p class="escdim">Toque na turma para ver a grade de horários dela.</p><div class="coordsfl">'+(m.turmas||[]).filter(function(t){ return t.id; }).map(function(t){ return '<button type="button" class="escturbt" data-ea="grade" data-t="'+E(t.id)+'">🕒 '+E(t.nome)+(t.turno?' <small class="escdim">· '+E(t.turno)+'</small>':'')+'</button>'; }).join('')+'</div>':vazio('A coordenação ainda não ligou você a nenhuma turma.');
     else if(p==='ops') c=opsHTML(m);
-    else if(p==='inf'||p==='mtu'){ var L=p==='inf'?[['📅 Agenda das turmas','k:pagenda','Provas, trabalhos, aulas e eventos das suas turmas.'],['🧩 Alunos com plano de apoio','k:xpei','Adaptações combinadas para alunos das suas turmas.'],['📢 Avisos e recados','avhub','Avisos, recados, prazos e avisos no celular num lugar só.'],['🍽 Cardápio da semana','k:xcard','O que a escola vai servir em cada dia da semana.'],['🧸 Diário da Educação Infantil','k:xdinf','Rotina, atividades e recado do dia, publicados para a família.'],['🕒 Grade de horários','k:pgrade','Os horários das aulas de cada uma das suas turmas.'],['🔄 Substituições','k:subst','Aulas em que você substitui um colega.']]
+    else if(p==='inf'||p==='mtu'){ var L=p==='inf'?[['📅 Agenda das turmas','k:pagenda','Provas, trabalhos, aulas e eventos das suas turmas.'],['🧩 Alunos com plano de apoio','k:xpei','Adaptações combinadas para alunos das suas turmas.'],['📢 Avisos e recados','avhub','Avisos, recados, prazos e avisos no celular num lugar só.'],['🍽 Cardápio da semana','k:xcard','O que a escola vai servir em cada dia da semana.'],['🧸 Diário da Educação Infantil','k:xdinf','Rotina, atividades e recado do dia, publicados para a família.'],['🕒 Grade de horários','k:pgrade','Os horários das aulas de cada uma das suas turmas.'],['📸 Mural de fotos','k:xmural','Fotos de atividades e eventos da escola e da turma.'],['🔄 Substituições','k:subst','Aulas em que você substitui um colega.']]
         :[['✨ Assistente de IA','k:xiae','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.'],['📚 Biblioteca','k:xbib','Catálogo da escola e os livros que estão com você.'],['📸 Mural de fotos','k:xmural','Fotos de atividades e eventos da escola e da turma.'],['🔒 Segurança (PIN)','k:pin','Criar, trocar ou desligar o PIN que abre o app neste aparelho.'],['📚 Turmas','p:📚 Minhas','Suas turmas, cada uma com os botões dela.']];
       c='<div class="coordsfl">'+L.map(function(x){ return '<button type="button" class="escturbt" data-ea="profir" data-a="'+E(x[1])+'" title="'+E(x[2])+'">'+x[0]+'</button>'; }).join('')+'</div>'; }
     else if(p==='iae') c=iaeHTML(m);
