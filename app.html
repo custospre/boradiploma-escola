@@ -1746,7 +1746,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📅 Agenda das turmas','Provas, trabalhos, aulas e eventos das suas turmas.','k:pagenda'],
       ['🕒 Grade de horários','Os horários das aulas de cada uma das suas turmas.','k:pgrade'],
       ['⚙️ Gestão operacional','Acompanhamento, Atividades e Aula de hoje da turma escolhida, assistente de IA, segurança (PIN) e turmas.','k:pops'],
-      ['📰 Informativo','Agenda, plano de apoio, avisos e recados, cardápio, diário da educação infantil, grade de horários, mural de fotos, biblioteca, liberar uso na sala e substituições.','k:pinf'],
+      ['📰 Informativo','Agenda, plano de apoio, avisos e recados, cardápio, diário da educação infantil, grade de horários, mural de fotos, biblioteca, liberar uso na sala, ranking, ocorrências, indicadores, minha avaliação, autorizações, ficha do aluno e substituições.','k:pinf'],
       ['📚 Minhas turmas','Suas turmas, assistente de IA, biblioteca, mural de fotos e segurança (PIN).','k:pmtu'],
       ['🔔 Avisos no celular','Liga os avisos neste celular e manda um aviso de teste.','k:avcel'],['🔒 Segurança (PIN)','Criar, trocar ou desligar o PIN que abre o app neste aparelho.','k:pin']]]]},
     {p:'coordenacao', t:'🏫 Acesso Coordenação', g:[
@@ -6314,7 +6314,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v481', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v482', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8263,6 +8263,7 @@ if ('serviceWorker' in navigator) {
       x=x.replace(/class="(escbtn2?|esclink)( [^"]*)?"/,function(_,c,r){ return 'class="escturbt'+(r||'')+'"'; })
          .replace(/📎 Enviar material para esta turma/,'📎 Enviar material');
       if(ea==='celenc') x=lib.replace('<span class="escliberado">','<span class="escliberado escturbt">')+x.replace('class="escturbt','class="esclink escturenc'), lib='';
+      if(/data-p="(quadro|ocorr|ind|avp|autz|rec)"/.test(x)||ea==='painelal') return;   // 11/12/2026: pedido do dono: estes ficam no 📰 Informativo do professor
       (i>=0?col[i]:resto).push(x); });
     // 05/12/2026: regra do dono: colunas e listas sempre em ordem alfabética (ignora emoji e acento)
     function chave(x){ return String(x).replace(/<[^>]*>/g,'').replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); }
@@ -8295,7 +8296,7 @@ if ('serviceWorker' in navigator) {
     return (semTitulo?'':'<h2 class="esch2">⚡ Atalhos do dia</h2>')+'<details class="esccard escturma escquadro" data-tk="quadrotop"'+(aberto.quadrotop?' open':'')+'><summary><span class="escturcar">▶</span><b>⚡ Botões das turmas</b><span class="escdim escturn">'+(recadosDados(m).selos||'chamada, notas, avisos, provas…')+'</span></summary><p class="escdim" style="margin:0 0 6px">Escolha a turma e use os botões direto daqui, igual ao quadro de dentro de cada turma. Em <b>🌐 Todas as turmas</b>, o aviso pode ir para todas; os outros botões perguntam de qual turma.</p>'+chips+board+'</details>'; }
   // 06/12/2026: no quadro "Todas as turmas", botão que só vale para uma turma pergunta qual turma e então faz o mesmo que o quadro da turma
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button[data-ea][data-t="*"]'); if(!b) return;
-    var ea=b.getAttribute('data-ea'); if(ea==='matnovo'||ea==='tarefanova'||ea==='avturma'||ea==='atalhoturma'||ea==='profpag') return;
+    var ea=b.getAttribute('data-ea'); if(ea==='matnovo'||ea==='tarefanova'||ea==='avturma'||ea==='atalhoturma'||ea==='profpag'||ea==='profficha') return;
     e.stopPropagation(); e.preventDefault();
     var ts=((atual()||{}).turmas||[]).filter(function(t){ return t.id; });
     var d=janela('De qual turma?',campo('Turma','<select id="atTurma">'+opts(ts.map(function(t){ return [t.id,t.nome+(t.turno?' · '+t.turno:'')]; }),ts[0]&&ts[0].id)+'</select>'),'<button type="button" class="escbtn" data-ok>Continuar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
@@ -8326,10 +8327,10 @@ if ('serviceWorker' in navigator) {
     else if(p==='agenda') c=agendaHTML(m,true);
     else if(p==='grade') c=(m.turmas||[]).filter(function(t){ return t.id; }).length?'<p class="escdim">Toque na turma para ver a grade de horários dela.</p><div class="coordsfl">'+(m.turmas||[]).filter(function(t){ return t.id; }).map(function(t){ return '<button type="button" class="escturbt" data-ea="grade" data-t="'+E(t.id)+'">🕒 '+E(t.nome)+(t.turno?' <small class="escdim">· '+E(t.turno)+'</small>':'')+'</button>'; }).join('')+'</div>':vazio('A coordenação ainda não ligou você a nenhuma turma.');
     else if(p==='ops') c=opsHTML(m);
-    else if(p==='inf'||p==='mtu'){ var L=p==='inf'?[['📅 Agenda das turmas','k:pagenda','Provas, trabalhos, aulas e eventos das suas turmas.'],['🧩 Alunos com plano de apoio','k:xpei','Adaptações combinadas para alunos das suas turmas.'],['📢 Avisos e recados','avhub','Avisos, recados, prazos e avisos no celular num lugar só.'],['🍽 Cardápio da semana','k:xcard','O que a escola vai servir em cada dia da semana.'],['🧸 Diário da Educação Infantil','k:xdinf','Rotina, atividades e recado do dia, publicados para a família.'],['🕒 Grade de horários','k:pgrade','Os horários das aulas de cada uma das suas turmas.'],['📸 Mural de fotos','k:xmural','Fotos de atividades e eventos da escola e da turma.'],['📚 Biblioteca','k:xbib','Catálogo da escola e os livros que estão com você.'],['📲 Liberar uso na sala','@cellib','Libera o celular dos alunos de uma turma durante a aula.'],['🔄 Substituições','k:subst','Aulas em que você substitui um colega.']]
+    else if(p==='inf'||p==='mtu'){ var L=p==='inf'?[['📅 Agenda das turmas','k:pagenda','Provas, trabalhos, aulas e eventos das suas turmas.'],['🧩 Alunos com plano de apoio','k:xpei','Adaptações combinadas para alunos das suas turmas.'],['📢 Avisos e recados','avhub','Avisos, recados, prazos e avisos no celular num lugar só.'],['🍽 Cardápio da semana','k:xcard','O que a escola vai servir em cada dia da semana.'],['🧸 Diário da Educação Infantil','k:xdinf','Rotina, atividades e recado do dia, publicados para a família.'],['🕒 Grade de horários','k:pgrade','Os horários das aulas de cada uma das suas turmas.'],['📸 Mural de fotos','k:xmural','Fotos de atividades e eventos da escola e da turma.'],['📚 Biblioteca','k:xbib','Catálogo da escola e os livros que estão com você.'],['📲 Liberar uso na sala','@cellib','Libera o celular dos alunos de uma turma durante a aula.'],['🏆 Ranking','#quadro','Ranking e reconhecimentos das suas turmas.'],['📋 Ocorrências','#ocorr','Registrar e ver ocorrências das suas turmas.'],['📈 Indicadores','#ind','Indicadores das suas turmas.'],['🧑‍🏫 Minha avaliação','#avp','Como os alunos e a coordenação avaliaram as suas aulas.'],['✍️ Autorizações','#autz','Pedir autorização aos responsáveis e ver as respostas.'],['👤 Ficha do aluno','@profficha','Tudo sobre um aluno das suas turmas.'],['🔄 Substituições','k:subst','Aulas em que você substitui um colega.']]
         :[['✨ Assistente de IA','k:xiae','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.'],['📚 Biblioteca','k:xbib','Catálogo da escola e os livros que estão com você.'],['📸 Mural de fotos','k:xmural','Fotos de atividades e eventos da escola e da turma.'],['🔒 Segurança (PIN)','k:pin','Criar, trocar ou desligar o PIN que abre o app neste aparelho.'],['📚 Turmas','p:📚 Minhas','Suas turmas, cada uma com os botões dela.']];
       L.sort(function(x,y){ var k=function(z){ return z[0].replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); }; return k(x).localeCompare(k(y),'pt',{sensitivity:'base'}); });
-      c='<div class="coordsfl">'+L.map(function(x){ return x[1]==='@cellib'?'<button type="button" class="escturbt" data-ea="cellib" data-t="*" title="'+E(x[2])+'">'+x[0]+'</button>':'<button type="button" class="escturbt" data-ea="profir" data-a="'+E(x[1])+'" title="'+E(x[2])+'">'+x[0]+'</button>'; }).join('')+'</div>'; }
+      c='<div class="coordsfl">'+L.map(function(x){ return x[1].charAt(0)==='#'?'<button type="button" class="escturbt" data-ea="profpag" data-p="'+x[1].slice(1)+'" data-t="*" title="'+E(x[2])+'">'+x[0]+'</button>':x[1].charAt(0)==='@'?'<button type="button" class="escturbt" data-ea="'+x[1].slice(1)+'" data-t="*" title="'+E(x[2])+'">'+x[0]+'</button>':'<button type="button" class="escturbt" data-ea="profir" data-a="'+E(x[1])+'" title="'+E(x[2])+'">'+x[0]+'</button>'; }).join('')+'</div>'; }
     else if(p==='iae') c=iaeHTML(m);
     else if(p==='pei') c=peiEquipeHTML(m);
     else if(p==='dinf') c=dinfHTML(m);
@@ -15844,6 +15845,7 @@ if ('serviceWorker' in navigator) {
     if(a==='sel'){ sel=+b.getAttribute('data-i')||0; denuncias=[]; desenhar(); carregar(); return; }
     if(a==='chat'){ abrirChat(b.getAttribute('data-t'),b.getAttribute('data-g')); return; }
     if(a==='avvermat'){ pararTudo(); profPag='mat'; profPagT=b.getAttribute('data-t')||'*'; desenhar(); window.scrollTo(0,0); return; }
+    if(a==='profficha'){ var mF=atual(); if(mF) numLista('👤 Ficha do aluno',fichaAlunos(mF).map(function(x){ return [x.nome+' '+x.turma,'🎒 '+E(x.nome)+(x.turma?' <small class="escdim">· '+E(x.turma)+'</small>':''),function(){ fichaAbrir(x.nome,x.tid); }]; })); return true; }
     if(a==='profir'){ var mI=atual(); if(mI&&window.bdEscolaIr) window.bdEscolaIr(mI.membro_id,b.getAttribute('data-a')); return true; }
   if(a==='profpag'){ if(!profPag) window.bdDoIndice=false; if(b.getAttribute('data-p')==='tar') tpFechaTudo(); profDe=profPag==='tur'?'tur':''; profPag=b.getAttribute('data-p'); profPagT=b.getAttribute('data-t')||'*'; profY=window.pageYOffset; desenhar(); window.scrollTo(0,0); return; }
     if(a==='ctper'){ ctF.dias=+b.getAttribute('data-v'); ctF.ini=''; ctF.fim=''; ctD={}; var yc=window.pageYOffset; desenhar(); window.scrollTo(0,yc); return; }
