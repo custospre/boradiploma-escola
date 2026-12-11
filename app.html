@@ -1735,7 +1735,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ['📚 Minhas turmas','Chamada, notas, provas, material, autorizações, ocorrências, indicadores e tudo mais, nos botões de cada turma.','p:📚 Minhas|p:📚 1|p:📚 2|p:📚 3'],
       ['💬 Avisos e recados','Avisos e conversa com a coordenação, recados dos alunos e a Linha direta com os pais.','k:recados'],
       ['📋 Quadro de Avisos e Prazos','Avisos, pendências, agenda e as suas tarefas num lugar só.','@quadroeq'],
-      ['🗓 Minhas tarefas','O calendário do ano: o que fazer, até quando e o que está atrasado.','k:xtarefas'],
+      ['🗓 Tarefas do professor','O calendário do ano: o que fazer, até quando e o que está atrasado.','k:xtarefas'],
       ['📚 Biblioteca','Catálogo da escola e os livros que estão com você.','k:xbib'],
       ['🍽 Cardápio da semana','O que a escola vai servir em cada dia da semana.','k:xcard'],
       ['📸 Mural de fotos','Fotos de atividades e eventos da escola e da turma.','k:xmural'],
@@ -6314,7 +6314,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v491', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v492', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8127,7 +8127,7 @@ if ('serviceWorker' in navigator) {
     // 07/12/2026: Material das turmas e Tarefas e Prazos juntos numa tela só, com seletores
     var ml=mats.filter(function(x){ return x.escola_id===m.escola.id; });
     h+=secao('mats','📚 Material de estudo e Tarefas',ml.length+(ml.length===1?' item':' itens'),
-      '<button type="button" class="escbtn escadd" data-ea="matnovo">＋ Enviar material</button>'+(ml.length?mtHTML(ml):'<div class="escdim" style="padding:6px 2px">Nada enviado ainda.</div>'));
+      '<button type="button" class="escbtn escadd" data-ea="matnovo">＋ Enviar material de estudo</button>'+(ml.length?mtHTML(ml):'<div class="escdim" style="padding:6px 2px">Nada enviado ainda.</div>'));
     h+=novSecoesEquipe(m);
     var gs=grupos.filter(function(g){ return g.escola_id===m.escola.id; }), nn=gs.filter(nova).length;
     h+=secao('grupos','💬 Grupos das turmas',gs.length+' grupo'+(gs.length===1?'':'s'),gs.length?listaGrupos(gs):'<div class="escdim" style="padding:6px 2px">Nenhum grupo ainda.</div>');
@@ -8251,7 +8251,7 @@ if ('serviceWorker' in navigator) {
     var bt=function(p,txt){ return '<button type="button" class="escbtn2" data-ea="profpag" data-p="'+p+'" data-t="'+tid+'">'+txt+'</button>'; };
     var mT=atual(), nov=mT&&grupos.some(function(g){ return g.escola_id===mT.escola.id&&g.grupo==='turma'&&(tid==='*'||g.turma_id===tid)&&nova(g); });
     html+=bt('dest','📌 Destaques')+'<button type="button" class="escbtn2" data-ea="chat" data-g="turma" data-t="'+tid+'">💬 Grupo da turma'+(nov?' <b class="escnovas">nova</b>':'')+'</button>'
-      +bt('ctrl','🧾 Controladoria')+bt('ind','📈 Indicadores')+bt('avp','🧑‍🏫 Minha avaliação'+(mT?avpSelo(mT):''))+bt('planos','📋 Planos de ensino')+bt('quadro','🏆 Ranking')+bt('sim','📊 Simulados')+bt('tar','🗓 Minhas tarefas'+(mT?tpSelo(mT):''))
+      +bt('ctrl','🧾 Controladoria')+bt('ind','📈 Indicadores')+bt('avp','🧑‍🏫 Minha avaliação'+(mT?avpSelo(mT):''))+bt('planos','📋 Planos de ensino')+bt('quadro','🏆 Ranking')+bt('sim','📊 Simulados')+bt('tar','🗓 Tarefas do professor'+(mT?tpSelo(mT):''))
       +'<button type="button" class="escbtn2" data-ea="pnestudo" title="Quanto cada aluno das suas turmas estudou no app.">⏱ Tempo de estudo</button>';
     var G=[['📋 Aula de hoje',['chamada','notas','diario','grade','cellib','celenc','painelag']],['📚 Atividades',['avalia','matnovo','tarefanova','trabnotas','rednova','aulanova','gabnovo','painelpv','ginnova']],['👥 Acompanhamento',['avturma','ocnova','autnova','painelal']]];
     var bts=html.match(/<span class="escliberado">[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g)||[], col=G.map(function(){ return []; }), resto=[], lib='';
@@ -8263,7 +8263,7 @@ if ('serviceWorker' in navigator) {
       x=x.replace(/class="(escbtn2?|esclink)( [^"]*)?"/,function(_,c,r){ return 'class="escturbt'+(r||'')+'"'; })
          .replace(/📎 Enviar material para esta turma/,'📎 Enviar material');
       if(ea==='celenc') x=lib.replace('<span class="escliberado">','<span class="escliberado escturbt">')+x.replace('class="escturbt','class="esclink escturenc'), lib='';
-      if(/data-p="(quadro|ocorr|ind|avp|autz|rec|dest|ctrl)"/.test(x)||ea==='painelal'||ea==='chat'||ea==='grade'||ea==='pnestudo'||ea==='painelag'||/data-p="planos"/.test(x)) return;   // 11/12/2026: pedido do dono: estes ficam no 📰 Informativo do professor
+      if(/data-p="(quadro|ocorr|ind|avp|autz|rec|dest|ctrl)"/.test(x)||ea==='painelal'||ea==='avalia'||ea==='chat'||ea==='grade'||ea==='pnestudo'||ea==='painelag'||/data-p="planos"/.test(x)) return;   // 11/12/2026: pedido do dono: estes ficam no 📰 Informativo do professor
       (i>=0?col[i]:resto).push(x); });
     // 05/12/2026: regra do dono: colunas e listas sempre em ordem alfabética (ignora emoji e acento)
     function chave(x){ return String(x).replace(/<[^>]*>/g,'').replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); }
@@ -8306,13 +8306,13 @@ if ('serviceWorker' in navigator) {
   },true);
   // ---------- páginas abertas pelo quadro (07/12/2026) ----------
   var profPag='', profPagT='*', profY=0, profDe='';
-  var PROFPAG={inf:'📰 Informativo',mtu:'📚 Minhas turmas',subst:'🔄 Substituições',agenda:'📅 Agenda das turmas',grade:'🕒 Grade de horários',ops:'⚙️ Gestão operacional',bib:'📚 Biblioteca',card:'🍽 Cardápio da semana',mural:'📸 Mural de fotos',dinf:'🧸 Diário da Educação Infantil',pei:'🧩 Alunos com plano de apoio',iae:'✨ Assistente de IA',tur:'📚 Minhas turmas',tar:'🗓 Minhas tarefas',autz:'✍️ Autorizações',ctrl:'📤 Avisos enviados',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'💬 Mensagens',sim:'📊 Simulados das suas turmas'};
+  var PROFPAG={inf:'📰 Informativo',mtu:'📚 Minhas turmas',subst:'🔄 Substituições',agenda:'📅 Agenda das turmas',grade:'🕒 Grade de horários',ops:'⚙️ Gestão operacional',bib:'📚 Biblioteca',card:'🍽 Cardápio da semana',mural:'📸 Mural de fotos',dinf:'🧸 Diário da Educação Infantil',pei:'🧩 Alunos com plano de apoio',iae:'✨ Assistente de IA',tur:'📚 Minhas turmas',tar:'🗓 Tarefas do professor',autz:'✍️ Autorizações',ctrl:'📤 Avisos enviados',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'💬 Mensagens',sim:'📊 Simulados das suas turmas'};
   // 11/12/2026: pedido do dono: Gestão operacional do professor = os botões do dia a dia, com escolha da turma
   function opsHTML(m){ var ts=(m.turmas||[]).filter(function(t){ return t.id; }); if(!ts.length) return '<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
     var sel=atalhoT; if(sel!=='*'||ts.length<2){ if(!ts.some(function(t){ return t.id===sel; })) sel=ts[0].id; }
     var chips=ts.length>1?'<div class="escchips" style="margin:6px 0"><button type="button" class="'+(sel==='*'?'on':'')+'" data-ea="atalhoturma" data-t="*">🌐 Todas as turmas</button>'+ts.map(function(t){ return '<button type="button" class="'+(t.id===sel?'on':'')+'" data-ea="atalhoturma" data-t="'+E(t.id)+'">'+E(t.nome)+'</button>'; }).join('')+'</div>':'';
     // 11/12/2026: pedido do dono: as 3 sanfonas da turma (Acompanhamento, Atividades, Aula de hoje) aqui, para a turma escolhida; continuam também dentro de cada turma
-    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Chamada'+chamSelo()+'</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>',['<button type="button" class="escturbt" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material</button>','<button type="button" class="escturbt" data-ea="avturma" data-t="'+sel+'">📢 Enviar aviso</button>','<button type="button" class="escturbt" data-ea="tarefanova" data-t="'+sel+'">📝 Tarefa para o aluno entregar</button>','<button type="button" class="escturbt" data-ea="profir" data-a="k:xiae">✨ Assistente de IA</button>','<button type="button" class="escturbt" data-ea="profir" data-a="p:📚 Minhas">📚 Turmas</button>'],true);   // 11/12/2026: IA e Turmas no mesmo quadro (layout)
+    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Chamada'+chamSelo()+'</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>',['<button type="button" class="escturbt" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material de estudo</button>','<button type="button" class="escturbt" data-ea="avturma" data-t="'+sel+'">📢 Enviar aviso</button>','<button type="button" class="escturbt" data-ea="tarefanova" data-t="'+sel+'">📝 Tarefa para o aluno entregar</button>','<button type="button" class="escturbt" data-ea="profir" data-a="k:xiae">✨ Assistente de IA</button>','<button type="button" class="escturbt" data-ea="profir" data-a="p:📚 Minhas">📚 Turmas</button>'],true);   // 11/12/2026: IA e Turmas no mesmo quadro (layout)
 
     return '<p class="escdim" style="margin:0 0 6px">Escolha a turma e toque no que vai fazer.'+(sel==='*'?' Em “Todas as turmas”, material e tarefa vão para várias turmas de uma vez; nos outros botões o app pergunta a turma.':'')+'</p>'+chips+board; }
   function profPagHTML(m){
@@ -8327,7 +8327,7 @@ if ('serviceWorker' in navigator) {
     else if(p==='agenda') c=agendaHTML(m,true);
     else if(p==='grade') c=(m.turmas||[]).filter(function(t){ return t.id; }).length?'<p class="escdim">Toque na turma para ver a grade de horários dela.</p><div class="coordsfl">'+(m.turmas||[]).filter(function(t){ return t.id; }).map(function(t){ return '<button type="button" class="escturbt" data-ea="grade" data-t="'+E(t.id)+'">🕒 '+E(t.nome)+(t.turno?' <small class="escdim">· '+E(t.turno)+'</small>':'')+'</button>'; }).join('')+'</div>':vazio('A coordenação ainda não ligou você a nenhuma turma.');
     else if(p==='ops') c=opsHTML(m);
-    else if(p==='inf'||p==='mtu'){ var L=p==='inf'?[['📅 Agenda das turmas','k:pagenda','Provas, trabalhos, aulas e eventos das suas turmas.'],['🧩 Alunos com plano de apoio','k:xpei','Adaptações combinadas para alunos das suas turmas.'],['💬 Mensagens','#rec','Enviar aviso, conversa com a coordenação, recados dos alunos e Linha direta com os pais.'],['🔔 Avisos no celular','k:avcel','Liga os avisos neste aparelho e manda um teste.'],['🍽 Cardápio da semana','k:xcard','O que a escola vai servir em cada dia da semana.'],['🧸 Diário da Educação Infantil','k:xdinf','Rotina, atividades e recado do dia, publicados para a família.'],['🕒 Grade de horários','k:pgrade','Os horários das aulas de cada uma das suas turmas.'],['📸 Mural de fotos','k:xmural','Fotos de atividades e eventos da escola e da turma.'],['📚 Biblioteca','k:xbib','Catálogo da escola e os livros que estão com você.'],['📤 Avisos enviados','#ctrl','Tudo o que você lançou: avisos por data ou por tipo (chamada, conteúdo do dia, notas, ocorrências…).'],['📋 Quadro de prazos','@eqquadro','Avisos, pendências, agenda e prazos num lugar só.'],['📲 Liberar celular na aula','@cellib','Libera o celular dos alunos de uma turma durante a aula.'],['📌 Destaques','#dest','Destaques para as suas turmas.'],['💬 Grupo da turma','@chat','Conversa da turma (o app pergunta qual turma).'],['⏱ Tempo de estudo','@pnestudo','Quanto cada aluno das suas turmas estudou no app.'],['📋 Planos de ensino','#planos','Os planos de ensino das suas matérias.'],['🔒 Segurança (PIN)','k:pin','Criar, trocar ou desligar o PIN que abre o app neste aparelho.'],['🏆 Ranking','#quadro','Ranking e reconhecimentos das suas turmas.'],['📋 Ocorrências','#ocorr','Registrar e ver ocorrências das suas turmas.'],['📈 Indicadores','#ind','Indicadores das suas turmas.'],['🧑‍🏫 Minha avaliação','#avp','Como os alunos e a coordenação avaliaram as suas aulas.'],['✍️ Autorizações','#autz','Pedir autorização aos responsáveis e ver as respostas.'],['👤 Ficha do aluno','@profficha','Tudo sobre um aluno das suas turmas.'],['🔄 Substituições','k:subst','Aulas em que você substitui um colega.']]
+    else if(p==='inf'||p==='mtu'){ var L=p==='inf'?[['📅 Agenda das turmas','k:pagenda','Provas, trabalhos, aulas e eventos das suas turmas.'],['🧩 Alunos com plano de apoio','k:xpei','Adaptações combinadas para alunos das suas turmas.'],['💬 Mensagens','#rec','Enviar aviso, conversa com a coordenação, recados dos alunos e Linha direta com os pais.'],['🔔 Avisos no celular','k:avcel','Liga os avisos neste aparelho e manda um teste.'],['🍽 Cardápio da semana','k:xcard','O que a escola vai servir em cada dia da semana.'],['🧸 Diário da Educação Infantil','k:xdinf','Rotina, atividades e recado do dia, publicados para a família.'],['🕒 Grade de horários','k:pgrade','Os horários das aulas de cada uma das suas turmas.'],['📸 Mural de fotos','k:xmural','Fotos de atividades e eventos da escola e da turma.'],['📚 Biblioteca','k:xbib','Catálogo da escola e os livros que estão com você.'],['📤 Avisos enviados','#ctrl','Tudo o que você lançou: avisos por data ou por tipo (chamada, conteúdo do dia, notas, ocorrências…).'],['📋 Quadro de prazos','@eqquadro','Avisos, pendências, agenda e prazos num lugar só.'],['📲 Liberar celular na aula','@cellib','Libera o celular dos alunos de uma turma durante a aula.'],['📌 Destaques','#dest','Destaques para as suas turmas.'],['💬 Grupo da turma','@chat','Conversa da turma (o app pergunta qual turma).'],['⏱ Tempo de estudo','@pnestudo','Quanto cada aluno das suas turmas estudou no app.'],['📋 Planos de ensino','#planos','Os planos de ensino das suas matérias.'],['📝 Notas e médias','@avalia','Provas, trabalhos, notas e médias de cada turma.'],['🔒 Segurança (PIN)','k:pin','Criar, trocar ou desligar o PIN que abre o app neste aparelho.'],['🏆 Ranking','#quadro','Ranking e reconhecimentos das suas turmas.'],['📋 Ocorrências','#ocorr','Registrar e ver ocorrências das suas turmas.'],['📈 Indicadores','#ind','Indicadores das suas turmas.'],['🧑‍🏫 Minha avaliação','#avp','Como os alunos e a coordenação avaliaram as suas aulas.'],['✍️ Autorizações','#autz','Pedir autorização aos responsáveis e ver as respostas.'],['👤 Ficha do aluno','@profficha','Tudo sobre um aluno das suas turmas.'],['🔄 Substituições','k:subst','Aulas em que você substitui um colega.']]
         :[['✨ Assistente de IA','k:xiae','Comunicados, planos de aula, provas, pareceres e adaptação de atividades.'],['📚 Biblioteca','k:xbib','Catálogo da escola e os livros que estão com você.'],['📸 Mural de fotos','k:xmural','Fotos de atividades e eventos da escola e da turma.'],['🔒 Segurança (PIN)','k:pin','Criar, trocar ou desligar o PIN que abre o app neste aparelho.'],['📚 Turmas','p:📚 Minhas','Suas turmas, cada uma com os botões dela.']];
       L.sort(function(x,y){ var k=function(z){ return z[0].replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); }; return k(x).localeCompare(k(y),'pt',{sensitivity:'base'}); });
       c='<div class="coordsfl">'+L.map(function(x){ return x[1].charAt(0)==='#'?'<button type="button" class="escturbt" data-ea="profpag" data-p="'+x[1].slice(1)+'" data-t="*" title="'+E(x[2])+'">'+x[0]+'</button>':x[1].charAt(0)==='@'?'<button type="button" class="escturbt" data-ea="'+x[1].slice(1)+'"'+(x[1]==='@chat'?' data-g="turma"':'')+(x[1]==='@pnestudo'||x[1]==='@eqquadro'?'':' data-t="*"')+' title="'+E(x[2])+'">'+x[0]+'</button>':'<button type="button" class="escturbt" data-ea="profir" data-a="'+E(x[1])+'" title="'+E(x[2])+'">'+x[0]+'</button>'; }).join('')+'</div>'; }
@@ -8795,7 +8795,7 @@ if ('serviceWorker' in navigator) {
     var tur=(m.turmas||[]).filter(function(t){ return t.id; });
     if(!tur.length){ aviso('Nenhuma turma para enviar material.'); return; }
     var arqs=[];
-    var d=janela(tarefa?'📝 Tarefa para o aluno entregar':'📎 Enviar material',
+    var d=janela(tarefa?'📝 Tarefa para o aluno entregar':'📎 Enviar material de estudo',
       (tur.length>1?'<div class="escf"><span>Turmas <small>(marque uma ou mais)</small></span><div class="efturmas">'+tur.map(function(t){ return '<label class="escchk"><input type="checkbox" name="efTur" value="'+E(t.id)+'"'+(turmaPre==='*'||t.id===(turmaPre||tur[0].id)?' checked':'')+'> '+E(t.nome+(t.turno?' · '+t.turno:''))+'</label>'; }).join('')
         +'</div><div class="efturbts"><button type="button" class="escbtn2" data-eftodas="1">Marcar todas</button><button type="button" class="escbtn2" data-eftodas="0">Desmarcar</button></div></div>'
         :'<input type="hidden" name="efTur" value="'+E(tur[0].id)+'" data-um="1">'+campo('Turma','<input value="'+E(tur[0].nome+(tur[0].turno?' · '+tur[0].turno:''))+'" readonly>'))
@@ -8806,6 +8806,9 @@ if ('serviceWorker' in navigator) {
       +'<div class="escf"><span>Arquivos</span><div class="escmatbt"><label class="escbtn">📷 Tirar foto<input type="file" id="efCam" accept="image/*" capture="environment" multiple hidden></label>'
       +'<label class="escbtn2">📎 Escolher arquivos<input type="file" id="efArq" accept="image/*,.pdf,.doc,.docx" multiple hidden></label></div><div id="efLista" class="esclarqs"></div>'
       +'<small class="escdim">Fotos do impresso (pode tirar várias, uma por página), PDF ou Word. Até 15 MB por arquivo.</small></div>'
+      // 11/12/2026: pedido do dono: mostrar por onde vai (app e, se quiser, WhatsApp)
+      +'<div class="escf"><span>Como vai chegar</span><label class="escchk"><input type="checkbox" checked disabled> 📱 Pelo app <small>(sempre: fica no app e os alunos da turma recebem aviso no celular)</small></label>'
+      +'<label class="escchk"><input type="checkbox" id="efWa"> 🟢 Avisar também pelo WhatsApp <small>(depois de enviar, abre o WhatsApp com o recado pronto para você escolher o grupo da turma; os arquivos ficam no app)</small></label></div>'
       +'<div id="efProg" class="escdim"></div>',
       '<button type="button" class="escbtn" data-ok>📤 Enviar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     d.querySelector('.escmbox').classList.add('escmlarga');
@@ -8840,7 +8843,8 @@ if ('serviceWorker' in navigator) {
             .then(function(){ enviadas++; },function(er){ if(feitos.length) st.remove(feitos.map(function(a){ return a.path; })).catch(function(){}); throw er; }); }); },Promise.resolve()); })
         .then(function(){ aberto[tarefa?'tarefas':'mats']=true; var nt=ts.length>1?' para '+ts.length+' turmas':' para a turma';
           if(tarefa&&novAb&&novAb.tipo==='aval'){ var AV=novAb; avSel[AV.t]=mat; rpc('materiais_lista').then(function(l){ if(Array.isArray(l)) guardaMats(l); if(novAb===AV) desenharAval(); },function(){}); }
-          setTimeout(function(){ aviso(tarefa?'Tarefa enviada'+nt+' · os alunos foram avisados':'Material enviado'+nt); },700); },
+          setTimeout(function(){ aviso(tarefa?'Tarefa enviada'+nt+' · os alunos foram avisados':'Material enviado'+nt); },700);
+          var wa=d.querySelector('#efWa'); if(wa&&wa.checked){ var pz=tarefa&&d.querySelector('#efPrazo')?d.querySelector('#efPrazo').value:''; var txw=(tarefa?'📝 Tarefa':'📎 Material de estudo')+' de '+mat+': *'+tit+'*'+(desc.trim()?'\n'+desc.trim():'')+(pz?'\nPrazo: '+pz.split('-').reverse().join('/'):'')+'\n\nOs arquivos estão no app BoraDiploma: '+location.origin+'/app.html'; setTimeout(function(){ var jw=janela('🟢 Avisar pelo WhatsApp','<p class="escdim" style="margin:0 0 6px">Toque em <b>Abrir o WhatsApp</b> e escolha o grupo da turma. O recado já vai escrito:</p><div class="esccard" style="white-space:pre-wrap">'+E(txw)+'</div>','<a class="escbtn" href="https://wa.me/?text='+encodeURIComponent(txw)+'" target="_blank" rel="noopener" data-wafecha>🟢 Abrir o WhatsApp</a><button type="button" class="escbtn2" data-wafecha>Fechar</button>'); jw.addEventListener('click',function(e){ if(e.target.closest('[data-wafecha]')) setTimeout(fechar,50); }); },900); } },
           function(er){ prog.textContent=''; if(enviadas){ aberto[tarefa?'tarefas':'mats']=true; throw new Error(er.message+' (já foi para '+enviadas+' de '+ts.length+' turmas; desmarque essas antes de tentar de novo)'); } throw er; });
     });
   }
@@ -9457,7 +9461,7 @@ if ('serviceWorker' in navigator) {
         var tS=0,tM=0;
         nh=ordM.map(function(k){ var soma=0,mx=0; gm[k].forEach(function(x){ soma+=+x.nota||0; mx+=+x.nota_max||10; }); tS+=soma; tM+=mx;
           return '<details class="esctural" data-tk="fcn_'+E(k)+'" '+(aberto['fcn_'+k]?' open':'')+'><summary>📒 '+E(k)+' <span class="escdim">· aproveitamento <b>'+(mx?Math.round(100*soma/mx):0)+'%</b></span></summary>'
-            +(function(){ // 07/12/2026: mesma evolução da tela Provas, trabalhos e notas (cada bimestre contra a média até ele)
+            +(function(){ // 07/12/2026: mesma evolução da tela Notas e médias (cada bimestre contra a média até ele)
               var num=function(x){ var q=String(x.avaliacao||'').trim().match(/^([1-4])º\s*(bi|tri|se)mestre$/i); return q?+q[1]:0; };
               var l=gm[k].slice().sort(function(p,q){ return (num(p)||9)-(num(q)||9); }), ate=[];
               return l.map(function(x){ var ev=''; if(num(x)){ var v=+x.nota/(+x.nota_max||10)*10; ate.push(v); ev=avEvol(v,ate); }
@@ -9899,7 +9903,6 @@ if ('serviceWorker' in navigator) {
     var k=m.membro_id+'|'+ini+'|'+fim, c=ctD[k], co=m.papel==='coordenacao';
     var chip=function(v,t,on){ return '<button type="button" class="'+(on?'on':'')+'" data-ea="ctper" data-v="'+v+'">'+t+'</button>'; };
     var h='<p class="escdim" style="margin:0 0 6px">'+(co?'Tudo o que foi lançado na escola no período: o que foi, quem lançou e quando.':'Tudo o que você lançou no período, para conferir.')+'</p>'
-      +'<div class="escchips" style="margin:0 0 8px">'+[[1,'Hoje'],[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[365,'1 ano']].map(function(x){ return chip(x[0],x[1],!ctF.ini&&!ctF.fim&&ctF.dias===x[0]); }).join('')+'</div>'
       +'<div class="escnotf">'+campo('De','<input type="date" data-ctd="ini" value="'+ini+'">')+campo('Até','<input type="date" data-ctd="fim" value="'+fim+'">')+'</div>';
     if(!c){ c=ctD[k]={carregando:true}; rpc('controladoria',{p_escola:m.escola.id,p_ini:ini,p_fim:fim,p_papel:m.papel}).then(function(d){ ctD[k]={l:d||[]}; },function(e){ ctD[k]={erro:/controladoria|ativada no servidor|does not exist|Could not find/i.test(e.message||'')?'Falta rodar no Supabase o SQL controladoria.sql (pasta servidor).':novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); }); }
     if(c.carregando) return h+'<div class="escdim">Carregando…</div>';
@@ -10943,7 +10946,7 @@ if ('serviceWorker' in navigator) {
   function desenharTrab(){ var a=novAb, l=trabLista(), x=l.filter(function(y){ return String(y.id)===a.id; })[0], h;
     h='<div class="escnotf">'+(l.length?campo('Trabalho','<select id="tbSel">'+l.map(function(y){ return '<option value="'+y.id+'"'+(String(y.id)===a.id?' selected':'')+'>'+E(y.titulo+(y.materia?' · '+y.materia:''))+'</option>'; }).join('')+'</select>'):'')+'</div>'
       +'';
-    if(!l.length) h+='<div class="escvazio">Nenhum trabalho nesta turma ainda. Crie em 📝 Provas, trabalhos e notas.</div>';
+    if(!l.length) h+='<div class="escvazio">Nenhum trabalho nesta turma ainda. Crie em 📝 Notas e médias.</div>';
     else if(a.erro) h+='<div class="escvazio">⚠️ '+E(a.erro)+'</div>';
     else if(!a.l) h+='<div class="escvazio">Carregando…</div>';
     else h+='<div class="rl-tw"><table class="rl-t"><thead><tr><th>Aluno</th><th>Data (automática)</th><th class="n">Nota (0 a 10)</th><th>Comentário (opcional)</th></tr></thead><tbody>'
@@ -11225,7 +11228,7 @@ if ('serviceWorker' in navigator) {
     return campo('Matéria da redação','<select id="'+id+'" data-ordem="fixa"><option value="">Escolher depois</option>'+l.map(function(x){ return '<option'+(x===atualM?' selected':'')+'>'+E(x)+'</option>'; }).join('')+'</select>'); }
   function redRecarrega(){ return Promise.all([rpc('materiais_lista'),rpc('redacao_lista')]).then(function(x){ if(Array.isArray(x[0])) guardaMats(x[0]); if(Array.isArray(x[1])) reds=x[1]; }); }
   document.addEventListener('change',function(e){ var s=e.target; if(!s||s.id!=='redMatT'||!novAb||novAb.tipo!=='redturma') return; var A=novAb, mat=s.value; s.disabled=true;
-    rpc('redacao_materia',{p_proposta:A.r.id,p_materia:mat}).then(function(mid){ A.r.materia=mat||null; A.r.material_id=mid||null; return redRecarrega().then(function(){ aviso(mat?'Redação em '+mat+' · marque no bimestre em Provas, trabalhos e notas':'Redação sem matéria · escolha quando for usar'); if(novAb===A) desenharRedTurma(); }); })
+    rpc('redacao_materia',{p_proposta:A.r.id,p_materia:mat}).then(function(mid){ A.r.materia=mat||null; A.r.material_id=mid||null; return redRecarrega().then(function(){ aviso(mat?'Redação em '+mat+' · marque no bimestre em Notas e médias':'Redação sem matéria · escolha quando for usar'); if(novAb===A) desenharRedTurma(); }); })
       .catch(function(er){ aviso(novErro(er)); if(novAb===A) desenharRedTurma(); }); });
   function redacoesHTML(m){
     var l=reds.filter(function(r){ return r.escola_id===m.escola.id; }); if(!l.length) return '';
@@ -11296,7 +11299,7 @@ if ('serviceWorker' in navigator) {
   }
   function desenharRedTurma(){
     var a=novAb, h='<div class="esccard"><h3>📌 '+E(a.r.tema)+'</h3><p class="escdim">'+E(a.r.genero)+(a.r.prazo?' · até '+dataBR(a.r.prazo):'')+'</p>'+redMatCampo('redMatT',atual(),a.r.material_id?a.r.materia:'')
-      +'<p class="escdim" style="margin:6px 0 0;font-size:.85rem">Para contar na nota, marque a redação no bimestre, em Provas, trabalhos e notas. Vale a nota que você salvar em “ler e avaliar”, convertida para 0 a 10.</p></div>';
+      +'<p class="escdim" style="margin:6px 0 0;font-size:.85rem">Para contar na nota, marque a redação no bimestre, em Notas e médias. Vale a nota que você salvar em “ler e avaliar”, convertida para 0 a 10.</p></div>';
     if(a.erro) h+='<div class="escvazio">⚠️ '+E(a.erro)+'</div>'; else if(!a.l) h+='<div class="escvazio">Carregando…</div>';
     else h+='<div class="esccard">'+a.l.map(function(y,i){ return '<div class="escent"><div><b>'+E(y.nome)+'</b> '+(y.id?'<span class="escok">✔ '+dataHora(y.enviada_em)+'</span>':'<span class="escdim">não enviou</span>')
       +(y.correcao?' · IA <b>'+y.correcao.total+'</b>':'')+(y.nota_prof!=null?' · professor <b>'+y.nota_prof+'</b>':'')+'</div>'
@@ -11541,7 +11544,7 @@ if ('serviceWorker' in navigator) {
   }
   function gabarito(id){ var m=atual(), c=m&&gabEsc[m.escola.id]; return c&&c.l?c.l.filter(function(g){ return String(g.id)===String(id); })[0]:null; }
   function abrirGabarito(id){ var g=gabarito(id); if(!g) return; var hb=novAb&&novAb.hub; pararTudo(); novAb={tipo:'gab',id:g.id,hub:hb}; desenharGabarito(); window.scrollTo({top:0}); }
-  // ---------- 📝 Provas, trabalhos e notas: tudo de nota num lugar só (07/12/2026, pedido do dono) ----------
+  // ---------- 📝 Notas e médias: tudo de nota num lugar só (07/12/2026, pedido do dono) ----------
   function abrirAval(tid,materia,gid){ if(materia) avSel[tid]=materia; var m=atual(), t=((m&&m.turmas)||[]).filter(function(x){ return String(x.id)===String(tid); })[0];
     pararTudo(); novAb={tipo:'aval',t:tid,volta:tid,nome:t?t.nome:'',gid:gid?String(gid):''}; desenharAval(); window.scrollTo({top:0}); }
   var avSel={};
@@ -11561,7 +11564,7 @@ if ('serviceWorker' in navigator) {
     else if(sel) h+='<h3 style="margin:0 0 8px">'+E(sel)+'</h3>';
     var espera=!!g.carregando;
     h+='<div id="smPag">'+(espera||sel?'<div class="escvazio">Carregando…</div>':'<div class="escvazio">Nenhuma avaliação nesta turma ainda. Use os botões ＋ acima.</div>')+'</div>';
-    box.innerHTML=telaNova('📝 Provas, trabalhos e notas · <span style="color:var(--accent)">'+E(a.nome)+'</span>','',h);
+    box.innerHTML=telaNova('📝 Notas e médias · <span style="color:var(--accent)">'+E(a.nome)+'</span>','',h);
     somaS=null; if(espera||!sel) return;
     var t=((m&&m.turmas)||[]).filter(function(x){ return String(x.id)===String(a.t); })[0]; if(!t) return;
     avSel[a.t]=sel; somaS={m:m,t:t,materia:sel,aval:a.aval||'',gid:a.gid||'',n:null};
@@ -11653,7 +11656,7 @@ if ('serviceWorker' in navigator) {
       var esc0=atual().escola.id;
       return rpc('gabarito_habilidades_salvar',{p_id:g.id,p_hab:l}).then(function(){ delete gabHab[esc0]; setTimeout(function(){ if(novAb&&novAb.tipo==='gab') desenharGabarito(); },60); },function(e){ throw new Error(novErro(e)); }); });
   }
-  // na página Provas, trabalhos e notas: soma todas as provas de gabarito da turma na matéria escolhida
+  // na página Notas e médias: soma todas as provas de gabarito da turma na matéria escolhida
   function habTurma(tid){ var m=atual(), esc0=m.escola.id, mat=avSel[tid]||'', t=((m&&m.turmas)||[]).filter(function(x){ return String(x.id)===String(tid); })[0];
     var d=janela('🎯 Desempenho por habilidade','<div id="htB"><div class="escdim">Carregando…</div></div>','<button type="button" class="escbtn2" data-x>Fechar</button>');
     d.querySelector('.escmbox').classList.add('escmlarga'); d.querySelector('[data-x]').addEventListener('click',fechar);
@@ -12199,7 +12202,7 @@ if ('serviceWorker' in navigator) {
 
   // ---------------- botões das turmas (professor e coordenação) ----------------
   function novBotoesTurma(tid){
-    return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="diario" data-t="'+tid+'">📓 Conteúdo do dia</button><button type="button" class="escbtn2" data-ea="avalia" data-t="'+tid+'">📝 Provas, trabalhos e notas</button>'
+    return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="diario" data-t="'+tid+'">📓 Conteúdo do dia</button><button type="button" class="escbtn2" data-ea="avalia" data-t="'+tid+'">📝 Notas e médias</button>'
       +'<button type="button" class="escbtn2" data-ea="aulanova" data-t="'+tid+'">🎥 Aula on-line</button>'
       +'</div><div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="painelal" data-t="'+tid+'">👤 Ficha do aluno</button><button type="button" class="escbtn2" data-ea="painelag" data-t="'+tid+'">📅 Agenda</button></div>'+extBotoesTurma(tid);
   }
