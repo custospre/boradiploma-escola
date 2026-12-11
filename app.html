@@ -6314,7 +6314,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v492', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v493', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8251,7 +8251,7 @@ if ('serviceWorker' in navigator) {
     var bt=function(p,txt){ return '<button type="button" class="escbtn2" data-ea="profpag" data-p="'+p+'" data-t="'+tid+'">'+txt+'</button>'; };
     var mT=atual(), nov=mT&&grupos.some(function(g){ return g.escola_id===mT.escola.id&&g.grupo==='turma'&&(tid==='*'||g.turma_id===tid)&&nova(g); });
     html+=bt('dest','📌 Destaques')+'<button type="button" class="escbtn2" data-ea="chat" data-g="turma" data-t="'+tid+'">💬 Grupo da turma'+(nov?' <b class="escnovas">nova</b>':'')+'</button>'
-      +bt('ctrl','🧾 Controladoria')+bt('ind','📈 Indicadores')+bt('avp','🧑‍🏫 Minha avaliação'+(mT?avpSelo(mT):''))+bt('planos','📋 Planos de ensino')+bt('quadro','🏆 Ranking')+bt('sim','📊 Simulados')+bt('tar','🗓 Tarefas do professor'+(mT?tpSelo(mT):''))
+      +bt('ctrl','🧾 Controladoria')+bt('ind','📈 Indicadores')+bt('avp','🧑‍🏫 Minha avaliação'+(mT?avpSelo(mT):''))+bt('planos','📋 Planos de ensino')+bt('quadro','🏆 Ranking')+bt('sim','📊 Enviar simulados')+bt('tar','🗓 Tarefas do professor'+(mT?tpSelo(mT):''))
       +'<button type="button" class="escbtn2" data-ea="pnestudo" title="Quanto cada aluno das suas turmas estudou no app.">⏱ Tempo de estudo</button>';
     var G=[['📋 Aula de hoje',['chamada','notas','diario','grade','cellib','celenc','painelag']],['📚 Atividades',['avalia','matnovo','tarefanova','trabnotas','rednova','aulanova','gabnovo','painelpv','ginnova']],['👥 Acompanhamento',['avturma','ocnova','autnova','painelal']]];
     var bts=html.match(/<span class="escliberado">[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g)||[], col=G.map(function(){ return []; }), resto=[], lib='';
@@ -8305,14 +8305,15 @@ if ('serviceWorker' in navigator) {
       if(ev.target.closest('[data-ok]')){ var v=d.querySelector('#atTurma').value; fechar(); b.setAttribute('data-t',v); b.click(); setTimeout(function(){ b.setAttribute('data-t','*'); },0); } });
   },true);
   // ---------- páginas abertas pelo quadro (07/12/2026) ----------
-  var profPag='', profPagT='*', profY=0, profDe='';
+  var profPag='', profPagT='*', profY=0, profDe='', profDeProx='';
   var PROFPAG={inf:'📰 Informativo',mtu:'📚 Minhas turmas',subst:'🔄 Substituições',agenda:'📅 Agenda das turmas',grade:'🕒 Grade de horários',ops:'⚙️ Gestão operacional',bib:'📚 Biblioteca',card:'🍽 Cardápio da semana',mural:'📸 Mural de fotos',dinf:'🧸 Diário da Educação Infantil',pei:'🧩 Alunos com plano de apoio',iae:'✨ Assistente de IA',tur:'📚 Minhas turmas',tar:'🗓 Tarefas do professor',autz:'✍️ Autorizações',ctrl:'📤 Avisos enviados',avp:'🧑‍🏫 Minha avaliação',aulas:'🎥 Aulas on-line',dest:'📌 Destaques para as suas turmas',ginc:'🏆 Gincana Rumo ao Diploma',ind:'📈 Indicadores das minhas turmas',mat:'📚 Material, tarefas e redações',ocorr:'📋 Ocorrências',planos:'📋 Planos de ensino',quadro:'🏆 Ranking e reconhecimentos',rec:'💬 Mensagens',sim:'📊 Simulados das suas turmas'};
   // 11/12/2026: pedido do dono: Gestão operacional do professor = os botões do dia a dia, com escolha da turma
   function opsHTML(m){ var ts=(m.turmas||[]).filter(function(t){ return t.id; }); if(!ts.length) return '<div class="escvazio">A coordenação ainda não ligou você a nenhuma turma.</div>';
     var sel=atalhoT; if(sel!=='*'||ts.length<2){ if(!ts.some(function(t){ return t.id===sel; })) sel=ts[0].id; }
-    var chips=ts.length>1?'<div class="escchips" style="margin:6px 0"><button type="button" class="'+(sel==='*'?'on':'')+'" data-ea="atalhoturma" data-t="*">🌐 Todas as turmas</button>'+ts.map(function(t){ return '<button type="button" class="'+(t.id===sel?'on':'')+'" data-ea="atalhoturma" data-t="'+E(t.id)+'">'+E(t.nome)+'</button>'; }).join('')+'</div>':'';
+    // 11/12/2026: pedido do dono: os botões de turma viraram uma lista "Turmas"; o botão 📚 Turmas saiu
+    var chips=ts.length>1?'<div class="escnotf" style="margin:6px 0">'+campo('📚 Turmas','<select id="opsTur">'+opts([['*','Todas as turmas']].concat(ts.map(function(t){ return [t.id,t.nome+(t.turno?' · '+t.turno:'')]; })),sel)+'</select>')+'</div>':'';
     // 11/12/2026: pedido do dono: as 3 sanfonas da turma (Acompanhamento, Atividades, Aula de hoje) aqui, para a turma escolhida; continuam também dentro de cada turma
-    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Chamada'+chamSelo()+'</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>',['<button type="button" class="escturbt" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material de estudo</button>','<button type="button" class="escturbt" data-ea="avturma" data-t="'+sel+'">📢 Enviar aviso</button>','<button type="button" class="escturbt" data-ea="tarefanova" data-t="'+sel+'">📝 Tarefa para o aluno entregar</button>','<button type="button" class="escturbt" data-ea="profir" data-a="k:xiae">✨ Assistente de IA</button>','<button type="button" class="escturbt" data-ea="profir" data-a="p:📚 Minhas">📚 Turmas</button>'],true);   // 11/12/2026: IA e Turmas no mesmo quadro (layout)
+    var board=turAgrupa('<div class="escacts" style="margin-top:10px"><button type="button" class="escbtn" data-ea="chamada" data-t="'+sel+'">✅ Chamada'+chamSelo()+'</button></div>'+novBotoesTurma(sel)+'<div class="escacts" style="margin-top:6px">'+libBotao(sel)+'</div>',['<button type="button" class="escturbt" data-ea="matnovo" data-t="'+sel+'">📎 Enviar material de estudo</button>','<button type="button" class="escturbt" data-ea="avturma" data-t="'+sel+'">📢 Enviar aviso</button>','<button type="button" class="escturbt" data-ea="tarefanova" data-t="'+sel+'">📝 Enviar tarefas</button>','<button type="button" class="escturbt" data-ea="profir" data-a="k:xiae">✨ Assistente de IA</button>'],true);   // 11/12/2026: IA e Turmas no mesmo quadro (layout)
 
     return '<p class="escdim" style="margin:0 0 6px">Escolha a turma e toque no que vai fazer.'+(sel==='*'?' Em “Todas as turmas”, material e tarefa vão para várias turmas de uma vez; nos outros botões o app pergunta a turma.':'')+'</p>'+chips+board; }
   function profPagHTML(m){
@@ -8358,7 +8359,7 @@ if ('serviceWorker' in navigator) {
   function profAlvo(a){ var M={'k:xbib':'bib','k:xcard':'card','k:xmural':'mural','p:📚 Minhas':'tur','p:📚 1':'tur','p:📚 2':'tur','p:📚 3':'tur','k:subst':'subst','k:pinf':'inf','k:pmtu':'mtu','k:pagenda':'agenda','k:pgrade':'grade','k:pops':'ops','k:xiae':'iae','k:xpei':'pei','k:xdinf':'dinf','k:recados':'rec','k:avisos':'rec','p:📢 Avisos':'rec','k:planos':'planos','k:relat2':'ind','k:tarefas':'mat','k:reds':'mat','p:📊':'sim','k:ginc':'ginc','k:quadro':'quadro','k:xrecon':'quadro','k:xocorr':'ocorr','k:xautz':'autz','k:dest':'dest','k:aulason':'aulas','k:xavprof':'avp','k:xtarefas':'tar','k:xctrl':'ctrl'};
     var r=''; String(a||'').split('|').some(function(x){ r=M[x]||''; return !!r; }); return r; }
   function telaProf(m){
-    if(foco&&(!pendSel||pendSel===m.membro_id)){ var pa=profAlvo(foco); if(pa){ if(pa==='tar') tpFechaTudo(); if(foco.indexOf('k:subst')>=0) aberto.subst=true; profDe=''; profPag=pa; profPagT='*'; foco=null; pendAlvo=null; } }
+    if(foco&&(!pendSel||pendSel===m.membro_id)){ var pa=profAlvo(foco); if(pa){ if(pa==='tar') tpFechaTudo(); if(foco.indexOf('k:subst')>=0) aberto.subst=true; profDe=profDeProx||''; profDeProx=''; profPag=pa; profPagT='*'; foco=null; pendAlvo=null; } }
     if(profPag&&PROFPAG[profPag]) return profPagHTML(m);
     // 07/12/2026: a tela inicial só chama; turmas e substituições ficam na página "Minhas turmas"
     var h='<button type="button" class="escbtn" data-ea="profpag" data-p="tur" data-t="*" style="width:100%;margin:0 0 10px" title="Suas turmas, os botões de cada uma e as substituições.">📚 Minhas turmas</button>'
@@ -9921,6 +9922,7 @@ if ('serviceWorker' in navigator) {
     if(ctF.item==='*') l=l.slice().sort(function(a,b){ return String(a.quando||'').localeCompare(String(b.quando||'')); });
     if(!l.length) return h+'<div class="escvazio">Nada lançado neste período e filtro.</div>';
     return h+'<p class="escdim" style="margin:4px 0">'+l.length+' lançamento'+(l.length===1?'':'s')+'</p>'+tbHTML('Controladoria '+dmY(ini)+' a '+dmY(fim),['Lançado em','Item','O quê','De','Para','Canal','Turma','Matéria','Data de referência','Situação'],l.map(function(x){ return [dmh(x.quando),E(x.item),E(x.oque||''),E(x.quem||''),E(x.para||x.turma||''),x.canal==='WhatsApp'?'🟢 WhatsApp':'📱 App',E(x.turma||''),E(x.materia||''),x.ref?dmY(x.ref):'',E(x.situacao||'')]; })); /* 11/12/2026: De / Para / Canal */ }
+  document.addEventListener('change',function(e){ if(e.target&&e.target.id==='opsTur'){ atalhoT=e.target.value||'*'; try{ localStorage.setItem('bd_atalho_t',atalhoT); }catch(_){} var yo=window.pageYOffset; desenhar(); window.scrollTo(0,yo); } });
   document.addEventListener('change',function(e){ var c=e.target&&e.target.getAttribute&&e.target.getAttribute('data-ctd'); if(!c) return; ctF[c]=e.target.value; var y=window.pageYOffset; desenhar(); window.scrollTo(0,y); });
   function relatoriosHTML(m){
     var k=m.membro_id||m.escola.id, r=relDados[k];
@@ -12202,7 +12204,7 @@ if ('serviceWorker' in navigator) {
 
   // ---------------- botões das turmas (professor e coordenação) ----------------
   function novBotoesTurma(tid){
-    return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="diario" data-t="'+tid+'">📓 Conteúdo do dia</button><button type="button" class="escbtn2" data-ea="avalia" data-t="'+tid+'">📝 Notas e médias</button>'
+    return '<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="diario" data-t="'+tid+'">📓 Anotar conteúdo do dia</button><button type="button" class="escbtn2" data-ea="avalia" data-t="'+tid+'">📝 Notas e médias</button>'
       +'<button type="button" class="escbtn2" data-ea="aulanova" data-t="'+tid+'">🎥 Aula on-line</button>'
       +'</div><div class="escacts" style="margin-top:6px"><button type="button" class="escbtn2" data-ea="painelal" data-t="'+tid+'">👤 Ficha do aluno</button><button type="button" class="escbtn2" data-ea="painelag" data-t="'+tid+'">📅 Agenda</button></div>'+extBotoesTurma(tid);
   }
@@ -15882,8 +15884,8 @@ if ('serviceWorker' in navigator) {
     if(a==='chat'){ abrirChat(b.getAttribute('data-t'),b.getAttribute('data-g')); return; }
     if(a==='avvermat'){ pararTudo(); profPag='mat'; profPagT=b.getAttribute('data-t')||'*'; desenhar(); window.scrollTo(0,0); return; }
     if(a==='profficha'){ var mF=atual(); if(mF) numLista('👤 Ficha do aluno',fichaAlunos(mF).map(function(x){ return [x.nome+' '+x.turma,'🎒 '+E(x.nome)+(x.turma?' <small class="escdim">· '+E(x.turma)+'</small>':''),function(){ fichaAbrir(x.nome,x.tid); }]; })); return true; }
-    if(a==='profir'){ var mI=atual(); if(mI&&window.bdEscolaIr) window.bdEscolaIr(mI.membro_id,b.getAttribute('data-a')); return true; }
-  if(a==='profpag'){ if(!profPag) window.bdDoIndice=false; if(b.getAttribute('data-p')==='tar') tpFechaTudo(); profDe=profPag==='tur'?'tur':''; profPag=b.getAttribute('data-p'); profPagT=b.getAttribute('data-t')||'*'; profY=window.pageYOffset; desenhar(); window.scrollTo(0,0); return; }
+    if(a==='profir'){ var mI=atual(); var deI=(profPag==='ops'||profPag==='inf')?profPag:''; if(mI&&window.bdEscolaIr){ window.bdEscolaIr(mI.membro_id,b.getAttribute('data-a')); profDeProx=deI; if(deI&&profPag&&!profDe){ profDe=deI; profDeProx=''; } } return true; }
+  if(a==='profpag'){ if(!profPag) window.bdDoIndice=false; if(b.getAttribute('data-p')==='tar') tpFechaTudo(); profDe=(profPag==='tur'||profPag==='ops'||profPag==='inf')?profPag:''; profPag=b.getAttribute('data-p');   /* 11/12/2026: Esc volta para Gestão operacional / Informativo */ profPagT=b.getAttribute('data-t')||'*'; profY=window.pageYOffset; desenhar(); window.scrollTo(0,0); return; }
     if(a==='ctlimpa'){ ctF.turma=''; ctF.materia=''; ctF.quem=''; var yl=window.pageYOffset; desenhar(); window.scrollTo(0,yl); return; }
     if(a==='ctitem'){ ctF.item=b.getAttribute('data-v')||''; var yi=window.pageYOffset; desenhar(); window.scrollTo(0,yi); return; }
     if(a==='ctper'){ ctF.dias=+b.getAttribute('data-v'); ctF.ini=''; ctF.fim=''; ctD={}; var yc=window.pageYOffset; desenhar(); window.scrollTo(0,yc); return; }
