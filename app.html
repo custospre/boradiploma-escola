@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v509', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v510', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7943,7 +7943,7 @@ if ('serviceWorker' in navigator) {
   var carregouVazio=false;
   function autoModelo(){
     var K='bd_modelo_auto'; try{ if(localStorage.getItem(K)) return false; localStorage.setItem(K,String(Date.now())); }catch(_){ return false; }
-    box.innerHTML='<div class="escvazio">🧪 Preparando uma <b>escola de exemplo</b> para você conhecer o app como coordenação…<br><small>Leva alguns segundos. Se você é aluno de uma escola de verdade, depois toque em 🔑 Tenho outro código de convite.</small></div>';
+    box.innerHTML='<div class="escvazio">🧪 Preparando uma <b>escola de exemplo</b> para você conhecer o app como coordenação…<br><small>Leva alguns segundos. Se você é aluno de uma escola de verdade, depois toque em 🔑 Tenho um código de acesso.</small></div>';
     var nm=''; try{ nm=(window.bdUsuario().user_metadata||{}).full_name||''; }catch(_){}
     rpc('escola_criar_modelo',{p_nome:nm||null}).then(function(){ return rpc('escola_painel'); }).then(function(d){
       var mm=(Array.isArray(d)?d:[]).filter(function(x){ return x&&x.escola&&x.escola.modelo; })[0];
@@ -7975,7 +7975,8 @@ if ('serviceWorker' in navigator) {
     else if(m.papel==='aluno') h+=telaAluno(m);
     else if(m.papel==='responsavel') h+=telaResp(m);
     else h+=telaProf(m);
-    if(!modoRel) h+='<div class="escrodape"><button type="button" class="escbtn2" data-ea="outro">🔑 Tenho outro código de convite</button><p class="escdim" style="font-size:.8rem;margin:6px 2px 0">Use este botão se a escola te mandou um <b>convite</b> (um código no link ou na mensagem). Toque, digite o código e você entra naquela escola, com o papel que ela definiu (aluno, responsável, professor ou coordenação).</p></div>';
+    // 12/12/2026: o botão do código só aparece para quem ainda não tem escola de verdade; depois, os acessos novos são liberados pela coordenação
+    if(!modoRel&&!dados.some(function(x){ return x&&x.escola&&!x.escola.modelo; })) h+='<div class="escrodape"><button type="button" class="escbtn2" data-ea="outro">🔑 Tenho um código de acesso</button><p class="escdim" style="font-size:.8rem;margin:6px 2px 0">A sua escola te mandou um código de acesso? Toque, digite o código e você entra na sua escola. Quem cuida dos acessos é a coordenação da escola.</p></div>';
     box.innerHTML=h; posDesenho();
   }
   function telaEntrar(){
@@ -9038,8 +9039,8 @@ if ('serviceWorker' in navigator) {
   }
   function textoConvite(x,m){
     var link=location.origin+location.pathname+'?convite='+x.codigo, al=x.papel==='responsavel'?pessoa(x.aluno_id):null;
-    return 'Olá, '+primeiro(x.nome)+'! Este é o seu convite para o app do '+m.escola.nome
-      +(al?', para acompanhar '+al.nome:'')+' ('+PAPEL[x.papel]+').\n\n1) Abra este link: '+link+'\n2) Entre com a sua conta Google\n3) Se o app pedir, digite o código: '+x.codigo
+    return 'Olá, '+primeiro(x.nome)+'! Seu acesso ao app do '+m.escola.nome+' foi liberado'
+      +(al?', para acompanhar '+al.nome:'')+' como '+PAPEL[x.papel]+'.\n\nEntre com este código: '+x.codigo+'\n\n1) Abra este link (o código já vai junto): '+link+'\n2) Entre com a sua conta Google\n3) Se o app pedir, digite o código: '+x.codigo
       +resumoConvite(x,al,location.origin+location.pathname.replace(/[^\/]*$/,''));
   }
   function convite(x){
@@ -13439,6 +13440,8 @@ if ('serviceWorker' in navigator) {
   function hTxt(v){ var p=String(v||'').split(':'); var h=+p[0], mi=+p[1]||0; return isNaN(h)?'':(h+'h'+(mi?String(mi).padStart(2,'0'):'')); }
   function horaConversa(m){ var o=m&&m.escola?opc(m):{}; if(!o||!o.conversa_ini) return null;
     return {txt:'🕒 Conversas das '+hTxt(o.conversa_ini)+' às '+hTxt(o.conversa_fim)+(o.conversa_fds?', todos os dias':', de segunda a sexta'), aberta:o.conversa_aberta!==false}; }
+  // 12/12/2026: atalho para o quadro de liberação de acessos (Painel da Escola)
+  function acessosAtalhoHTML(){ return '<div class="esccard escgp"><div><h3>🔐 Acessos da escola</h3><p class="escdim" style="margin:0 0 8px">Cadastre pessoas, envie o código de acesso por WhatsApp, libere, bloqueie e remova. É o único lugar que controla quem entra na escola.</p><button type="button" class="escbtn2" data-ea="coordpag" data-a="@painel">🔐 Abrir Convites, liberar e bloquear</button></div></div>'; }
   // ---------- opções da coordenação ----------
   function opcoesHTML(m){ var o=opc(m), c=X.opc[m.escola.id];
     if(!xOk(c)) return '<div class="escdim">'+(c&&c.erro?'⚠️ '+E(c.erro):'Carregando…')+'</div>';
@@ -15700,7 +15703,7 @@ if ('serviceWorker' in navigator) {
     return h; }
   function extCoord(m){ var o=opc(m), h='';
     h+=secao('ginc','🏆 Gincana Rumo ao Diploma','ao vivo na escola',gincListaHTML(m));
-    h+=secao('xopc','⚙️ Opções da escola','grupo dos pais, linha direta, chegada e avisos',gpCardHTML(m)+opcoesHTML(m));
+    h+=secao('xopc','⚙️ Opções da escola','grupo dos pais, linha direta, chegada e avisos',acessosAtalhoHTML()+gpCardHTML(m)+opcoesHTML(m));
     h+=secao('xagenda','📅 Agenda das turmas',agendaConta(m),agendaHTML(m,true));
     if(!o.estou_chegando) h+=secao('xport','🚪 Portaria · Estou chegando','desligado','<div class="escdim" style="padding:6px 2px">Desligado. Ligue em Configurações → Opções da escola.</div>');
     else { h+=secao('xport','🚪 Portaria · Estou chegando','avisos de hoje',portariaHTML(m)); }

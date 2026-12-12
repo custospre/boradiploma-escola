@@ -552,7 +552,7 @@
   }
   function convite(x){
     var m=atual(), link=location.origin+location.pathname.replace(/[^\/]*$/,'')+'app.html?convite='+x.codigo, al=x.papel==='responsavel'?pessoa(x.aluno_id):null;
-    var txt='Olá, '+primeiro(x.nome)+'! Este é o seu convite para o app do '+m.escola.nome+(al?', para acompanhar '+al.nome:'')+' ('+PAPEL[x.papel]+').\n\n1) Abra este link: '+link+'\n2) Entre com a sua conta Google\n3) Se o app pedir, digite o código: '+x.codigo
+    var txt='Olá, '+primeiro(x.nome)+'! Seu acesso ao app do '+m.escola.nome+' foi liberado'+(al?', para acompanhar '+al.nome:'')+' como '+PAPEL[x.papel]+'.\n\nEntre com este código: '+x.codigo+'\n\n1) Abra este link (o código já vai junto): '+link+'\n2) Entre com a sua conta Google\n3) Se o app pedir, digite o código: '+x.codigo
       +resumoConvite(x,al,location.origin+location.pathname.replace(/[^\/]*$/,''));
     var c=(x.contato||'').trim(), fone=c.replace(/\D/g,''), mail=/@/.test(c); if(fone.length>=10&&fone.length<=11) fone='55'+fone;
     var wa='https://wa.me/'+(!mail&&fone.length>=12?fone:'')+'?text='+encodeURIComponent(txt);
