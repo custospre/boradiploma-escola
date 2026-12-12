@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v513', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v514', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8170,9 +8170,9 @@ if ('serviceWorker' in navigator) {
   function embreve(itens){ return '<div class="escbreve">'+itens.map(function(a){ return '<div class="esccard"><span class="escpill">em breve</span><h3>'+a[0]+'</h3><p>'+a[1]+'</p></div>'; }).join('')+'</div>'; }
   function tags(lista){ return '<div class="esctags">'+(lista||[]).map(function(n){ return '<span>'+E(n)+'</span>'; }).join('')+'</div>'; }
   function telaAluno(m){
-    var t=m.turma, h='<div class="esccard"><h3>🎒 Minha turma: '+(t?E(t.nome)+(t.turno?' · '+E(t.turno):''):'ainda sem turma')+'</h3>';
+    var t=m.turma, h='<details class="esccard esctural" data-tk="al_turma"'+(aberto.al_turma===true?' open':'')+'><summary>🎒 Minha turma: '+(t?E(t.nome)+(t.turno?' · '+E(t.turno):''):'ainda sem turma')+' <span class="escdim">· '+(m.professores||[]).length+((m.professores||[]).length===1?' professor':' professores')+'</span></summary>';
     // 03/12/2026: a lista de colegas saiu do acesso do aluno (nomes de outros alunos ficam só para professor e coordenação)
-    h+='<p class="escdim" style="margin-top:10px">Professores</p><ul class="esclist">'+((m.professores||[]).map(function(p){ return '<li>'+E(p.nome)+(p.materia?' <span class="escdim">· '+E(p.materia)+'</span>':'')+'</li>'; }).join('')||'<li class="escdim">nenhum ainda</li>')+'</ul></div>';
+    h+='<p class="escdim" style="margin-top:10px">Professores</p><ul class="esclist">'+((m.professores||[]).map(function(p){ return '<li>'+E(p.nome)+(p.materia?' <span class="escdim">· '+E(p.materia)+'</span>':'')+'</li>'; }).join('')||'<li class="escdim">nenhum ainda</li>')+'</ul></details>';
     return sanfonarBlocos(h+avisosHTML(m)+tarefasHTML(m)+aulasHTML(m)+redacoesHTML(m)+quadroHTML(m)+extAluno(m)+pqAlunoHTML(m)+minhasNotasHTML(m)+minhaFreqHTML(m)+'<h2 class="esch2">⏱ Meu tempo de estudo</h2><div class="esccard"><p class="escdim">Quanto você estudou no app, dia a dia, e a média da turma.</p><button type="button" class="escbtn" data-ea="pnestudo" title="Abre o seu relatório de estudo.">Ver o meu tempo de estudo</button></div>'+simHTML(m)+tutorHTML()+matsHTML(m)+diarioBotao(m)+gruposHTML(m,'turma')+relatosHTML(m)+segAparelhoHTML());
   }
   // ---------- pais: provas, trabalhos e agenda da escola do filho (o que ele anota no app dele) ----------
@@ -8212,7 +8212,7 @@ if ('serviceWorker' in navigator) {
     h+=tarefasHTML(m,'📝 Tarefas da escola de '+pn)+aulasHTML(m)+redacoesHTML(m)+diarioBotao(m)+quadroHTML(m)+extResp(m);
     h+=avisosHTML(m);
     if(m.pais_turma){
-      h+='<div class="esccard"><h3>👨‍👩‍👧 Pais da turma</h3><ul class="esclist">'+(m.pais_turma.map(function(p){ return '<li>'+E(p.nome)+' <span class="escdim">· '+E(p.parentesco||'responsável')+' de '+E(primeiro(p.filho))+'</span></li>'; }).join('')||'<li class="escdim">nenhum outro ainda</li>')+'</ul></div>';
+      h+='<details class="esccard esctural" data-tk="rp_pais"'+(aberto.rp_pais===true?' open':'')+'><summary>👨‍👩‍👧 Pais da turma <span class="escdim">· '+m.pais_turma.length+'</span></summary><ul class="esclist">'+(m.pais_turma.map(function(p){ return '<li>'+E(p.nome)+' <span class="escdim">· '+E(p.parentesco||'responsável')+' de '+E(primeiro(p.filho))+'</span></li>'; }).join('')||'<li class="escdim">nenhum outro ainda</li>')+'</ul></details>';
       h+=gruposHTML(m,'pais');
     }
     return sanfonarBlocos(h+notasFilhoHTML2(m)+freqFilhoHTML(m)+estudoFilhoHTML(m)+notasFilhoHTML(m)+relatosHTML(m)+segAparelhoHTML()+(it.length?embreve(it):''));
@@ -10825,7 +10825,7 @@ if ('serviceWorker' in navigator) {
           g+='<rect x="'+x+'" y="'+esc(v)+'" width="'+(bw-3)+'" height="'+(y0-esc(v))+'" rx="3" fill="'+BCOR[bi%BCOR.length]+'"><title>'+E(k)+' · '+E(b)+': '+nf(n.nota)+'</title></rect>'; });
         g+='<text x="'+(x0+(bw*gw)/2)+'" y="'+(y0+16)+'" font-size="11" text-anchor="middle" fill="#3a352d">'+E(k.length>10?k.slice(0,9)+'.':k)+'</text>'; });
       g+='<line x1="40" x2="'+(W-6)+'" y1="'+esc(6)+'" y2="'+esc(6)+'" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/><text x="'+(W-8)+'" y="'+(esc(6)-4)+'" font-size="10" text-anchor="end" fill="#c0392b">média 6</text></svg>';
-      h+='<div class="esccard blgcard"><h3>📊 Gráfico das notas</h3><div class="blleg">'+bims.map(function(b,i){ return '<span><i style="background:'+BCOR[i%BCOR.length]+'"></i>'+E(b)+'</span>'; }).join('')+'</div><div class="blgscroll">'+g+'</div></div>'; }
+      h+='<details class="esccard blgcard esctural" data-tk="bl_graf"'+(aberto.bl_graf===false?'':' open')+'><summary>📊 Gráfico das notas</summary><div class="blleg">'+bims.map(function(b,i){ return '<span><i style="background:'+BCOR[i%BCOR.length]+'"></i>'+E(b)+'</span>'; }).join('')+'</div><div class="blgscroll">'+g+'</div></details>'; }
     return h;   // 03/12/2026: o gráfico de linhas (Evolução das notas) saiu: o de barras acima é mais legível
   }
   function cssBoletim(){ if(document.getElementById('blCss')) return; var st=document.createElement('style'); st.id='blCss';
@@ -14928,17 +14928,19 @@ if ('serviceWorker' in navigator) {
     var cr=rcCarrega('regras',id,'reconhec_regras',{p_escola:id}), cl=rcCarrega('lista',id,'reconhec_lista',{p_escola:id,p_dias:RC.dias.rec});
     var h='<p class="escdim" style="margin:0 0 8px">Defina uma meta (por exemplo, média de 90% em uma matéria). Quando alunos a atingirem, aparecem aqui e você escolhe quem recebe uma mensagem de parabéns: o aluno, os pais ou os dois. Nada sai sozinho. <b>A coordenação é avisada de cada envio</b> e vê tudo no relatório.</p>'
       +'<div class="escacts"><button type="button" class="escbtn" data-ea="rcregra" data-i="">＋ Nova meta de reconhecimento</button></div>';
-    var e=rcEstado(cr); if(e) h+=e; else { var l=cr.d||[];
-      if(!l.length) h+='<div class="escvazio">Nenhuma meta ainda. Crie a primeira no botão acima.</div>';
-      h+=l.map(function(r,i){ return '<div class="esccard" style="margin:8px 0"><b>'+E(r.turma)+' · '+E(r.materia)+'</b>'+(r.ativo?'':' <span class="escdim">(pausada)</span>')
+    var e=rcEstado(cr); if(e) h+=e; else { var l=cr.d||[], pend=l.some(function(r){ return +r.pendentes&&r.ativo; });
+      var mh='';
+      if(!l.length) mh+='<div class="escvazio">Nenhuma meta ainda. Crie a primeira no botão acima.</div>';
+      mh+=l.map(function(r,i){ return '<div class="esccard" style="margin:8px 0"><b>'+E(r.turma)+' · '+E(r.materia)+'</b>'+(r.ativo?'':' <span class="escdim">(pausada)</span>')
         +'<br><small class="escdim">Quando a '+RCCRIT[r.criterio]+' chegar a '+r.limite+'% · envia para '+RCDEST[r.destino]+(coord&&r.por?' · meta de '+E(r.por):'')+'</small>'
         +'<div style="margin:4px 0">'+(+r.pendentes?'<b class="escnovas">'+r.pendentes+' aluno'+(+r.pendentes===1?'':'s')+' atingiu'+(+r.pendentes===1?'':'ram')+'</b>':'<span class="escdim">Ninguém a atingiu ainda</span>')+' · '+r.enviados+' enviada'+(+r.enviados===1?'':'s')+'</div>'
         +'<div class="escacts">'+(+r.pendentes&&r.ativo?'<button type="button" class="escbtn" data-ea="rcver" data-i="'+i+'">🏅 Ver e enviar parabéns</button>':'')
-        +'<button type="button" class="escbtn2" data-ea="rcregra" data-i="'+i+'">✏️ Editar</button><button type="button" class="escbtn2" data-ea="rcapagar" data-i="'+i+'">🗑 Apagar</button></div></div>'; }).join(''); }
-    h+='<h3 style="margin:14px 0 4px;font-size:1rem">🏅 Parabéns já enviados'+(coord?' (todos os professores)':'')+'</h3>';
-    var e2=rcEstado(cl); if(e2) h+=e2; else { var ll=cl.d||[];
-      if(!ll.length) h+='<div class="escdim">Nenhum parabéns enviado nos últimos '+RC.dias.rec+' dias.</div>';
-      else h+=tbHTML('Parabéns enviados',['Aluno','Turma','Matéria','Resultado','Para','Professor','Quando'],ll.map(function(x){ return [E(x.aluno),E(x.turma||''),E(x.materia||''),x.valor!=null?Math.round(x.valor)+'%':'',RCDEST[x.destino],E(x.professor||''),dataHora(x.em)]; })); }
+        +'<button type="button" class="escbtn2" data-ea="rcregra" data-i="'+i+'">✏️ Editar</button><button type="button" class="escbtn2" data-ea="rcapagar" data-i="'+i+'">🗑 Apagar</button></div></div>'; }).join('');
+      h+=smSf('rcmetas','🎯 Metas de reconhecimento',l.length,pend||!l.length,mh); }
+    var e2=rcEstado(cl), ph=''; if(e2) ph+=e2; else { var ll=cl.d||[];
+      if(!ll.length) ph+='<div class="escdim">Nenhum parabéns enviado nos últimos '+RC.dias.rec+' dias.</div>';
+      else ph+=tbHTML('Parabéns enviados',['Aluno','Turma','Matéria','Resultado','Para','Professor','Quando'],ll.map(function(x){ return [E(x.aluno),E(x.turma||''),E(x.materia||''),x.valor!=null?Math.round(x.valor)+'%':'',RCDEST[x.destino],E(x.professor||''),dataHora(x.em)]; })); }
+    h+=smSf('rcpar','🏅 Parabéns já enviados'+(coord?' (todos os professores)':''),(cl.d||[]).length,false,ph);
     return h; }
   function rcForm(m,r){
     var ts=eqTurmas(m), ms=matsDe(m), mat=r?r.materia:(ms[0]||'');
