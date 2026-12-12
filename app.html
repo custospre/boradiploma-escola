@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v505', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v506', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11250,9 +11250,14 @@ if ('serviceWorker' in navigator) {
     if(a.novo) dNovoTops(a);
   }
   // 11/12/2026: tópico do dia também no ＋ Registrar o que foi ensinado nesta aula
+  // 12/12/2026: o azul fica só nos tópicos que estão escritos no texto (escolhidos); apagar a linha tira o azul
+  function dTopSync(){ var ta=box.querySelector('#diTxtN'), el=box.querySelector('#diTopsN'); if(!ta||!el||!novAb||!novAb.ntops) return; var ls=ta.value.split('\n').map(dNorm);
+    [].forEach.call(el.querySelectorAll('[data-ea="dtopn"]'),function(b){ var p=novAb.ntops.filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; if(!p) return; var t=dNorm(p.texto);
+      var on=ls.some(function(l){ return l===t||l.indexOf(t+' — parte ')===0; }); b.className=on?'escbtn':'escbtn2'; b.setAttribute('aria-pressed',on?'true':'false'); }); }
+  document.addEventListener('input',function(e){ if(e.target&&e.target.id==='diTxtN'&&novAb&&novAb.tipo==='diario') dTopSync(); });
   function dNovoTops(a){ var el=box.querySelector('#diTopsN'), mt=((box.querySelector('#diMat')||{}).value||'').trim(); if(!el) return; if(!mt){ el.innerHTML=''; return; }
     var hist=(a.l||[]).filter(function(d){ return dNorm(d.materia)===dNorm(mt); }), k=dTopChave(a.t,mt);
-    var poe=function(l){ if(novAb!==a||!box.querySelector('#diTopsN')) return; a.ntops=l; a.nhist=hist; box.querySelector('#diTopsN').innerHTML=l.length?dChipsHTML(l,hist,'dtopn'):''; };
+    var poe=function(l){ if(novAb!==a||!box.querySelector('#diTopsN')) return; a.ntops=l; a.nhist=hist; box.querySelector('#diTopsN').innerHTML=l.length?dChipsHTML(l,hist,'dtopn'):''; dTopSync(); };
     if(dTop[k]) poe(dTop[k]); else dTopCarrega(a.t,mt).then(poe,function(){ el.innerHTML=''; }); }
   document.addEventListener('change',function(e){ if(e.target&&e.target.id==='diMat'&&novAb&&novAb.tipo==='diario') dNovoTops(novAb); });
 
@@ -11269,12 +11274,12 @@ if ('serviceWorker' in navigator) {
   // 11/12/2026: pedido do dono: o professor escolhe o TÓPICO DO DIA na lista do plano; repetindo o mesmo tópico em outra aula, o app escreve "parte 2", "parte 3"...
   function dNorm(t){ return String(t||'').trim().toLocaleLowerCase('pt'); }
   function dUsos(hist,texto){ var b=dNorm(texto); return (hist||[]).filter(function(d){ var c=dNorm(d.conteudo); return c===b||c.indexOf(b+' — parte ')===0||c.indexOf('continuação: '+b)===0; }); }
-  function dParte(hist,texto,data,aula){ var n=dUsos(hist,texto).filter(function(d){ var k=String(d.data)+'|'+String(100+(+d.aula||1)), kk=String(data)+'|'+String(100+(+aula||1)); return k<kk; }).length; return n+1; }
+  function dParte(hist,texto,data,aula,dado){ var n=dUsos(hist,texto).filter(function(d){ var k=String(d.data)+'|'+String(100+(+d.aula||1)), kk=String(data)+'|'+String(100+(+aula||1)); return k<kk; }).length; if(!n&&dado) n=1; return n+1; }   // tópico já marcado ✓ no plano conta como ensinado uma vez
   function dTopTexto(texto,n){ return n>1?texto+' — parte '+n:texto; }
   function dChipsHTML(tops,hist,ea){ var p=dProximo(tops);
-    return '<div class="escdim" style="margin:0 0 4px;font-weight:700">📘 Conteúdo ensinado <small style="font-weight:400">(toque no tópico do plano que foi ensinado nesta aula; repetindo o mesmo tópico em outra aula, o app escreve “parte 2”, “parte 3”...)</small></div>'
+    return '<div class="escdim" style="margin:0 0 4px;font-weight:700">📘 Conteúdo ensinado <small style="font-weight:400">(toque nos tópicos do plano ensinados nesta aula, um ou mais de um; o azul marca os escolhidos; para tirar, toque de novo ou apague a linha do texto; repetindo um tópico em outra aula, o app escreve “parte 2”, “parte 3”...)</small></div>'
       +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">'+tops.map(function(x){ var n=dUsos(hist,x.texto).length;
-        return '<button type="button" class="'+(p&&x.id===p.id?'escbtn':'escbtn2')+'" data-ea="'+ea+'" data-id="'+x.id+'" title="'+E(x.texto)+(n?' · já usado em '+n+' aula'+(n===1?'':'s'):' · ainda não ensinado')+'" style="font-size:.85rem;padding:6px 10px">'+(x.dado_em?'✓ ':'')+E(dCurto(x.texto))+(n?' <small style="opacity:.8">('+n+')</small>':'')+'</button>'; }).join('')+'</div>'; }
+        var nd=n||(x.dado_em?1:0); return '<button type="button" class="escbtn2" aria-pressed="false" data-ea="'+ea+'" data-id="'+x.id+'" title="'+E(x.texto)+(nd?' · já ensinado em '+nd+' aula'+(nd===1?'':'s'):' · ainda não ensinado')+'" style="font-size:.85rem;padding:6px 10px">'+(x.dado_em?'✓ ':'')+E(dCurto(x.texto))+(nd?' <small style="opacity:.8">('+nd+')</small>':'')+'</button>'; }).join('')+'</div>'; }
   function dChTopsHTML(a){ if(!a.tops) return '';
     if(!a.tops.length) return '<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn2" data-ea="dtopicos" title="Lance uma vez a lista do que vai ensinar; depois é só um toque em cada aula.">📝 Lançar os tópicos do plano</button></div>';
     return dChipsHTML(a.tops,a.dhist,'dprox')+'<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn2" data-ea="dtopicos" title="Ver ou mudar a lista de tópicos">📝 Tópicos do Plano de Ensino</button></div>'; }
@@ -11341,9 +11346,12 @@ if ('serviceWorker' in navigator) {
   function dClique(a,b){
     if(a==='dtopn'){ var A2=novAb; if(!A2||!A2.ntops) return true; var p2=A2.ntops.filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; if(!p2) return true;
       var dt2=(box.querySelector('#diData')||{}).value||hojeISO(), au2=+((box.querySelector('#diAula')||{}).value)||1, ta2=box.querySelector('#diTxtN');
-      A2.topN={id:p2.id,texto:p2.texto}; if(ta2){ ta2.value=dTopTexto(p2.texto,dParte(A2.nhist,p2.texto,dt2,au2)); ta2.focus(); } return true; }
+      if(ta2){ var ls2=ta2.value.split('\n'), t2=dNorm(p2.texto), ix2=-1; ls2.forEach(function(l,k){ var nl=dNorm(l); if(ix2<0&&(nl===t2||nl.indexOf(t2+' — parte ')===0)) ix2=k; });
+        if(ix2>=0){ ls2.splice(ix2,1); ta2.value=ls2.join('\n').replace(/^\s+|\s+$/g,''); }
+        else { var base2=ta2.value.replace(/\s+$/,''); ta2.value=(base2?base2+'\n':'')+dTopTexto(p2.texto,dParte(A2.nhist,p2.texto,dt2,au2,p2.dado_em)); }
+        ta2.focus(); try{ ta2.setSelectionRange(ta2.value.length,ta2.value.length); }catch(_){} dTopSync(); } return true; }
     if(a==='dprox'||a==='dcont'){ var c=chamAb; if(!c||!c.tops) return true;
-      if(a==='dprox'){ var p=c.tops.filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; if(p){ c.topId=p.id; c.topTx=p.texto; dChPoe(c,dTopTexto(p.texto,dParte(c.dhist,p.texto,c.data,c.aula))); } }
+      if(a==='dprox'){ var p=c.tops.filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; if(p){ c.topId=p.id; c.topTx=p.texto; dChPoe(c,dTopTexto(p.texto,dParte(c.dhist,p.texto,c.data,c.aula,p.dado_em))); } }
       else { var u=dUltimo(c.tops); if(u){ c.topId=null; dChPoe(c,'Continuação: '+u.texto); } }
       return true; }
     if(a==='dtopicos'||a==='dlote'){
@@ -12429,8 +12437,8 @@ if ('serviceWorker' in navigator) {
     if(a==='dinovosalvar'&&novAb&&novAb.tipo==='diario'){ var A1=novAb, mt1=(document.getElementById('diMat')||{}).value||'', dt1=(document.getElementById('diData')||{}).value||'', au1=+((document.getElementById('diAula')||{}).value)||1,
         tx1=(document.getElementById('diTxtN')||{}).value||'', ob1=(document.getElementById('diObsN')||{}).value||'', sb1=(document.getElementById('diSubN')||{}).value||'';
       if(!mt1.trim()){ aviso('Escreva a matéria.'); return true; } if(!dt1){ aviso('Escolha o dia.'); return true; } if(!tx1.trim()&&!ob1.trim()&&!sb1.trim()){ aviso('Escreva o que foi dado na aula.'); return true; }
-      var tp1=A1.topN&&tx1.indexOf(A1.topN.texto)>=0?A1.topN:null; A1.topN=null;
-      rpc('diario_salvar',{p_turma:A1.t,p_materia:mt1.trim(),p_data:dt1,p_aula:au1,p_conteudo:tx1,p_obs:ob1,p_substituto:sb1}).then(function(){ if(tp1){ delete dTop[dTopChave(A1.t,mt1.trim())]; rpc('topico_marcar',{p_id:tp1.id,p_data:dt1}).catch(function(){}); }
+      var tps1=(A1.ntops||[]).filter(function(x){ return dNorm(tx1).indexOf(dNorm(x.texto))>=0; });
+      rpc('diario_salvar',{p_turma:A1.t,p_materia:mt1.trim(),p_data:dt1,p_aula:au1,p_conteudo:tx1,p_obs:ob1,p_substituto:sb1}).then(function(){ if(tps1.length){ delete dTop[dTopChave(A1.t,mt1.trim())]; tps1.forEach(function(x){ rpc('topico_marcar',{p_id:x.id,p_data:dt1}).catch(function(){}); }); }
         chamPend=null; relDados={}; A1.novo=false; aviso('Registrado no conteúdo do dia · já vale para alunos e pais');
         return rpc('diario_lista',{p_turma:A1.t,p_materia:A1.mat||null,p_limite:120}); }).then(function(l){ if(novAb===A1){ A1.l=l||[]; desenharDiario(); } },function(e){ aviso('Não salvou: '+novErro(e)); }); return true; }
     if(a==='dicancel'&&novAb&&novAb.tipo==='diario'){ novAb.ed=null; desenharDiario(); return true; }
@@ -16934,5 +16942,28 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
   secs.forEach(function(sc){ mo.observe(sc,{attributes:true,attributeFilter:['hidden']}); });
   var eb=document.getElementById('escBox'); if(eb) mo.observe(eb,{childList:true,subtree:true});
   window.addEventListener('pageshow',agende); atualiza();
+})();
+</script>
+<script>/* 12/12/2026: Ctrl+Z e Ctrl+Y nos textos do app (pedido do dono). Só mexe no que está sendo digitado; o resto continua com o Esc.
+   Guarda versões do texto de cada campo, inclusive quando o app preenche o campo sozinho (tópico do plano, etc.). Nada do que já foi salvo é desfeito. */
+(function(){
+  var H=new WeakMap(), SEM=false, PAUSA=700;
+  function ctz_ehTexto(el){ if(!el||!el.tagName) return false; if(el.tagName==='TEXTAREA') return true; if(el.tagName!=='INPUT') return false; var t=(el.getAttribute('type')||'text').toLowerCase(); return t==='text'||t==='search'||t==='email'||t==='tel'||t==='url'; }
+  function ctz_rec(el){ var r=H.get(el); if(!r){ r={u:[],r:[],cur:el.value,t:0,dig:false}; H.set(el,r); } return r; }
+  function ctz_guarda(el,antes){ var r=ctz_rec(el); if(r.u[r.u.length-1]!==antes) r.u.push(antes); if(r.u.length>150) r.u.shift(); r.r=[]; r.dig=false; }
+  // o app preenche campos por código (el.value=...): guarda o valor de antes para o Ctrl+Z poder voltar
+  [HTMLTextAreaElement,HTMLInputElement].forEach(function(C){ var d=Object.getOwnPropertyDescriptor(C.prototype,'value'); if(!d||!d.set) return;
+    Object.defineProperty(C.prototype,'value',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){ if(!SEM&&ctz_ehTexto(this)){ var antes=d.get.call(this); v=(v==null?'':String(v)); if(antes!==v){ var r=ctz_rec(this); if(r.cur!==antes){ r.cur=antes; } ctz_guarda(this,antes); } d.set.call(this,v); ctz_rec(this).cur=d.get.call(this); } else d.set.call(this,v); }}); });
+  document.addEventListener('beforeinput',function(e){ if(!SEM&&ctz_ehTexto(e.target)) ctz_rec(e.target); },true);   // guarda o texto de antes da primeira digitação
+  document.addEventListener('focusin',function(e){ if(ctz_ehTexto(e.target)){ var r=ctz_rec(e.target); r.cur=e.target.value; } },true);
+  document.addEventListener('input',function(e){ var el=e.target; if(SEM||!ctz_ehTexto(el)) return; var r=ctz_rec(el), agora=Date.now();
+    if(r.cur!==el.value){ if(!(r.dig&&agora-r.t<PAUSA)) ctz_guarda(el,r.cur); r.dig=true; r.t=agora; r.r=[]; r.cur=el.value; } },true);
+  function ctz_poe(el,v){ SEM=true; try{ var d=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value'); d.set.call(el,v); try{ el.setSelectionRange(v.length,v.length); }catch(_){}
+    el.dispatchEvent(new Event('input',{bubbles:true})); }finally{ SEM=false; } }
+  document.addEventListener('keydown',function(e){ if(!(e.ctrlKey||e.metaKey)||e.altKey) return; var k=(e.key||'').toLowerCase(); var desf=(k==='z'&&!e.shiftKey), ref=(k==='y'||(k==='z'&&e.shiftKey)); if(!desf&&!ref) return;
+    var el=e.target; if(!ctz_ehTexto(el)||el.readOnly||el.disabled) return; e.preventDefault(); var r=ctz_rec(el);
+    if(r.cur!==el.value){ r.cur=el.value; }   // mudou por fora do que o app acompanha: vale como versão atual
+    if(desf){ if(!r.u.length) return; r.r.push(el.value); var v=r.u.pop(); ctz_poe(el,v); r.cur=v; r.dig=false; }
+    else { if(!r.r.length) return; r.u.push(el.value); var v2=r.r.pop(); ctz_poe(el,v2); r.cur=v2; r.dig=false; } },true);
 })();
 </script>
