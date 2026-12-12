@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v508', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v509', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11308,19 +11308,31 @@ if ('serviceWorker' in navigator) {
     Promise.all([dTopCarrega(a.t.id,a.materia),rpc('diario_lista',{p_turma:a.t.id,p_materia:a.materia,p_limite:300}).catch(function(){ return []; })]).then(function(rr){ var l=rr[0]; a.dhist=rr[1]||[]; if(chamAb!==a) return; a.tops=l; var el=box.querySelector('#chTops'); if(el) el.innerHTML=dChTopsHTML(a); },function(){}); }
   function dChPoe(a,texto){ a.cont=texto; a.dmudou=true; var c=box.querySelector('#chCont'); if(c) c.value=texto; aviso('Preenchido. É salvo junto com a chamada.'); }
   // lista de tópicos do plano
+  // 12/12/2026: pedido do dono: nas janelas Tópicos do Plano de Ensino e Confirmar as aulas, a matéria vira um botão com sanfona (troca ali mesmo); vale também para o Registrar conteúdo do dia
+  function dMatDi(){ return !!(novAb&&novAb.tipo==='diario'&&!chamAb&&dMatsOpc(atual()||{}).length>0); }
+  function dMatHTML(mat){ var opc=dMatsOpc(atual()||{});
+    if(opc.length<2) return '<div class="escturbt" style="cursor:default;margin:0 0 8px"><span>📘 Matéria · <span style="font-weight:600">'+E(mat)+'</span></span></div>';
+    return '<div style="margin:0 0 8px"><button type="button" class="escturbt" data-dtab aria-pressed="false" style="width:100%"><span style="min-width:0">📘 Matéria · <span style="font-weight:600">'+E(mat)+'</span></span><span style="margin-left:auto">▾</span></button>'
+      +'<div class="esccard" data-dtlist style="display:none;margin:6px 0 0;flex-direction:column;gap:6px">'+opc.map(function(x){ return '<button type="button" class="'+(x===mat?'escbtn':'escbtn2')+'" data-dtm="'+E(x)+'" style="font-size:.85rem;padding:6px 10px;width:100%;text-align:left">'+E(x)+'</button>'; }).join('')+'</div></div>'; }
+  function dMatLiga(d,mat,trocar){ var b=d.querySelector('[data-dtab]'), l=d.querySelector('[data-dtlist]'); if(!b||!l) return;
+    b.addEventListener('click',function(){ var abre=l.style.display==='none'; l.style.display=abre?'flex':'none'; b.setAttribute('aria-pressed',abre?'true':'false'); b.lastChild.textContent=abre?'▴':'▾'; });
+    d.addEventListener('click',function(e){ var o=e.target.closest&&e.target.closest('[data-dtm]'); if(!o) return; var nova=o.getAttribute('data-dtm'); if(nova===mat){ l.style.display='none'; b.setAttribute('aria-pressed','false'); b.lastChild.textContent='▾'; return; }
+      var sujo=[].some.call(d.querySelectorAll('textarea'),function(t){ return t.value!==t.defaultValue; }); if(sujo&&!confirm('Trocar de matéria descarta o que você alterou aqui e ainda não salvou. Trocar?')) return;
+      if(novAb&&novAb.tipo==='diario') novAb.dmat=nova; trocar(nova); }); }
   function dTopicos(t,mat,depois){ var m=atual()||{}, T=(m.turmas||[]).filter(function(x){ return x.id===t; })[0]||{};
     if(!mat){ aviso('Escolha a matéria primeiro.'); return; }
     dTopCarrega(t,mat).then(function(l){
       var outras=(m.turmas||[]).filter(function(x){ return x.id&&x.id!==t; });
       var dados=l.filter(function(x){ return x.dado_em; }).length;
       var d=janela('📝 Tópicos do Plano de Ensino · '+E(mat)+(T.nome?' · '+E(T.nome):''),
-        '<p class="escdim" style="margin:0 0 6px">Um tópico por linha, na ordem em que vai ensinar. Pode colar de um documento. Faça uma vez (no ano ou no bimestre).</p>'
+        (dMatDi()?dMatHTML(mat):'')+'<p class="escdim" style="margin:0 0 6px">Um tópico por linha, na ordem em que vai ensinar. Pode colar de um documento. Faça uma vez (no ano ou no bimestre).</p>'
         +'<textarea id="dtTx" rows="9" style="width:100%" placeholder="Funções do 1º grau: conceito&#10;Funções do 1º grau: gráfico&#10;Exercícios de revisão">'+E(l.map(function(x){ return x.texto; }).join('\n'))+'</textarea>'
         +(outras.length?'<div class="escf"><span>Usar a mesma lista também em</span><div class="escchecks">'+outras.map(function(x){ return '<label><input type="checkbox" value="'+x.id+'"> '+E(x.nome)+'</label>'; }).join('')+'</div></div>':'')
         +(l.length?'<details class="esctural"><summary class="escdim">Conteúdo já ensinado: '+dados+' de '+l.length+' (marque ou desmarque)</summary>'+l.map(function(x){ return '<label style="display:block;margin:4px 0"><input type="checkbox" data-dado="'+x.id+'"'+(x.dado_em?' checked':'')+'> '+E(x.texto)+(x.dado_em?' <span class="escdim">· '+dmY(x.dado_em)+'</span>':'')+'</label>'; }).join('')+'</details>':''),
         '<button type="button" class="escbtn" data-ok>💾 Salvar tópicos</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
       d.querySelector('.escmbox').classList.add('escmlarga');
       d.querySelector('[data-x]').addEventListener('click',fechar);
+      if(dMatDi()) dMatLiga(d,mat,function(nova){ fechar(); dTopicos(t,nova,depois); });
       d.addEventListener('change',function(e){ var c=e.target.closest&&e.target.closest('input[data-dado]'); if(!c) return;
         rpc('topico_marcar',{p_id:+c.getAttribute('data-dado'),p_data:c.checked?hojeISO():null}).then(function(){ delete dTop[dTopChave(t,mat)]; aviso(c.checked?'Marcado como ensinado':'Desmarcado'); if(depois) depois(); },function(er){ c.checked=!c.checked; aviso(novErro(er)); }); });
       d.querySelector('[data-ok]').addEventListener('click',function(){ var ok=this; ok.disabled=true;
@@ -11337,9 +11349,10 @@ if ('serviceWorker' in navigator) {
         :!itens.length?'<p>✅ Todas as aulas desta '+q+' já estão no diário.</p>'
         :'<p class="escdim" style="margin:0 0 6px">Aulas desta '+q+' sem registro, já com os próximos tópicos. Ajuste o que for preciso, desmarque a aula que não houve e confirme.</p>'
           +itens.map(function(x,i){ var tp=fila[i]; return '<div class="dlin" style="margin:0 0 8px"><label style="display:block;font-weight:700"><input type="checkbox" data-i="'+i+'"'+(tp?' checked':'')+'> '+dataBR(x.data)+' · '+x.aula+'ª aula</label><div class="escdim" style="margin:2px 0">O que foi ensinado nesta aula</div><textarea data-tx="'+i+'" rows="2" maxlength="4000" style="width:100%">'+E(tp?tp.texto:'')+'</textarea></div>'; }).join('');
-      var d=janela('✔ Confirmar as aulas da '+q+' · '+E(mat)+(T.nome?' · '+E(T.nome):''),corpo,(itens.length&&P.grade?'<button type="button" class="escbtn" data-ok>✔ Confirmar as marcadas</button>':'')+'<button type="button" class="escbtn2" data-x>Fechar</button>');
+      var d=janela('✔ Confirmar as aulas da '+q+' · '+E(mat)+(T.nome?' · '+E(T.nome):''),(dMatDi()?dMatHTML(mat):'')+corpo,(itens.length&&P.grade?'<button type="button" class="escbtn" data-ok>✔ Confirmar as marcadas</button>':'')+'<button type="button" class="escbtn2" data-x>Fechar</button>');
       d.querySelector('.escmbox').classList.add('escmlarga');
       d.querySelector('[data-x]').addEventListener('click',fechar);
+      if(dMatDi()) dMatLiga(d,mat,function(nova){ fechar(); dLote(t,nova,depois); });
       var ok=d.querySelector('[data-ok]'); if(!ok) return;
       d.addEventListener('input',function(e){ var x=e.target.closest&&e.target.closest('textarea[data-tx]'); if(x&&x.value.trim()) d.querySelector('input[data-i="'+x.getAttribute('data-tx')+'"]').checked=true; });
       ok.addEventListener('click',function(){
