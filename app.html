@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v516', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v517', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8004,10 +8004,11 @@ if ('serviceWorker' in navigator) {
       +'<div class="escpa">'+st
       +(x.eu?'':'<button type="button" class="escib" title="Enviar convite" data-ea="convite" data-id="'+x.id+'">📨</button>')
       +'<button type="button" class="escib" title="Editar" data-ea="editar" data-id="'+x.id+'">✏️</button>'
+      +(x.papel==='aluno'&&!x.eu?'<button type="button" class="escib" title="Exportar os dados deste aluno (LGPD)" data-ea="lgpdexp" data-id="'+x.id+'">📦</button>':'')
       +(x.eu?'':'<button type="button" class="escib" title="Excluir" data-ea="del" data-id="'+x.id+'">🗑</button>')+'</div></div>';
   }
   function pesSit(x){ return x.eu?'<span class="escst eu">você</span>':(x.bloqueado?'<span class="escst blq">⛔ bloqueado</span>':(x.entrou?'<span class="escst ok">✅ já entrou</span>':'<span class="escst" title="Ainda não usou o convite. Código: '+E(x.codigo||'')+'">⏳ Aguardando entrar</span>')); }
-  function pesBts(x){ return (x.eu?'':'<button type="button" class="escib" title="Enviar convite" data-ea="convite" data-id="'+x.id+'">📨</button>')+'<button type="button" class="escib" title="Editar" data-ea="editar" data-id="'+x.id+'">✏️</button>'+(x.eu?'':'<button type="button" class="escib" title="Excluir" data-ea="del" data-id="'+x.id+'">🗑</button>'); }
+  function pesBts(x){ return (x.eu?'':'<button type="button" class="escib" title="Enviar convite" data-ea="convite" data-id="'+x.id+'">📨</button>')+'<button type="button" class="escib" title="Editar" data-ea="editar" data-id="'+x.id+'">✏️</button>'+(x.papel==='aluno'&&!x.eu?'<button type="button" class="escib" title="Exportar os dados deste aluno (LGPD)" data-ea="lgpdexp" data-id="'+x.id+'">📦</button>':'')+(x.eu?'':'<button type="button" class="escib" title="Excluir" data-ea="del" data-id="'+x.id+'">🗑</button>'); }
   function pesAlunos(tit,as,rs){ var l=[]; as.forEach(function(a){ l.push(['<b>'+E(a.nome)+'</b>','Aluno',pesSit(a),pesBts(a)+' <button type="button" class="esclink" data-ea="novo" data-papel="responsavel" data-aluno="'+a.id+'" title="Cadastrar responsável de '+E(a.nome)+'">＋ responsável</button>']);
       rs.filter(function(r){ return r.aluno_id===a.id; }).forEach(function(r){ l.push(['<span class="escdim">↳</span> '+E(r.nome),E(r.parentesco||'Responsável'),pesSit(r),pesBts(r)]); }); });
     return tbHTML(tit,['Nome','Quem é','Situação',''],l); }
@@ -16273,6 +16274,11 @@ if ('serviceWorker' in navigator) {
     var x=pessoa(id); if(!x) return;
     if(a==='editar'){ formPessoa(x); return; }
     if(a==='convite'){ convite(x); return; }
+    if(a==='lgpdexp'){ if(!confirm('Exportar os dados de '+x.nome+'?\n\nO app gera um arquivo com tudo o que está guardado deste aluno (cadastro, responsáveis, notas, frequência, ocorrências etc.). Ele contém dados pessoais de menor: guarde com cuidado e entregue só a quem tem direito (o responsável ou o próprio aluno, se for maior de idade).\n\nFica registrado quem pediu e quando.')) return;
+      b.disabled=true; rpc('aluno_exportar',{p_aluno:x.id}).then(function(d){ b.disabled=false;
+        var slug=String(x.nome||'aluno').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase(), hoje=new Date().toISOString().slice(0,10);
+        var bl=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}), u=URL.createObjectURL(bl), an=document.createElement('a'); an.href=u; an.download='dados-do-aluno-'+slug+'-'+hoje+'.json'; document.body.appendChild(an); an.click(); setTimeout(function(){ try{ document.body.removeChild(an); URL.revokeObjectURL(u); }catch(_){} },1500);
+        aviso('📦 Arquivo gerado: '+(d&&d.total_de_linhas||0)+' registros de '+x.nome); },function(er){ b.disabled=false; aviso(er.message); }); return; }
     if(a==='del'){ var rr=x.papel==='aluno'?(m.membros||[]).filter(function(r){ return r.aluno_id===x.id; }).length:0;
       if(!confirm('Excluir '+x.nome+' ('+PAPEL[x.papel]+')?'+(rr?'\n\nOs '+rr+' responsáveis cadastrados também saem.':''))) return;
       rpc('escola_excluir_membro',{p_id:id}).then(function(){ aviso('Excluído'); return carregar(); },function(er){ aviso(er.message); }); return; }
