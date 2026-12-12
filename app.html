@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v511', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v512', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8420,10 +8420,11 @@ if ('serviceWorker' in navigator) {
   }
   function denunciasHTML(){
     if(!denuncias.length) return '';
-    return '<div class="esccard escden"><h3>🚩 Denúncias para analisar ('+denuncias.length+')</h3>'+denuncias.map(function(d){
+    var tkD='av_den', abD=aberto[tkD]===undefined?true:aberto[tkD];
+    return '<details class="esccard escden esctural" data-tk="'+tkD+'"'+(abD?' open':'')+'><summary>🚩 Denúncias para analisar <span class="escdim">· '+denuncias.length+'</span></summary>'+denuncias.map(function(d){
       return '<div class="escdenit"><div class="escdim">'+E(tituloGrupo(d.turma,d.grupo))+' · '+hora(d.em)+'</div><div><b>'+E(d.autor)+':</b> '+E(d.texto)+'</div>'
         +'<div class="escdim">Denunciada por '+E(d.quem||'—')+(d.motivo?' · “'+E(d.motivo)+'”':'')+'</div>'
-        +'<div class="escacts"><button type="button" class="escbtn2" data-ea="denapagar" data-id="'+d.id+'">🗑 Apagar mensagem</button><button type="button" class="escbtn2" data-ea="denmanter" data-id="'+d.id+'">✔ Manter</button><button type="button" class="escbtn2" data-ea="chat" data-t="'+d.turma_id+'" data-g="'+d.grupo+'">Abrir o grupo</button></div></div>'; }).join('')+'</div>';
+        +'<div class="escacts"><button type="button" class="escbtn2" data-ea="denapagar" data-id="'+d.id+'">🗑 Apagar mensagem</button><button type="button" class="escbtn2" data-ea="denmanter" data-id="'+d.id+'">✔ Manter</button><button type="button" class="escbtn2" data-ea="chat" data-t="'+d.turma_id+'" data-g="'+d.grupo+'">Abrir o grupo</button></div></div>'; }).join('')+'</details>';
   }
 
   // ---------- conversa ----------
@@ -9227,11 +9228,13 @@ if ('serviceWorker' in navigator) {
     if(c.erro) return '<div class="escdim">⚠️ '+E(c.erro)+'</div>';
     var r=c.r, ex=Array.isArray(r.extras)?r.extras:[];
     var h='<p class="escdim" style="margin:4px 0 0">Escolha como a IA tira-dúvidas e os simulados atendem os alunos desta escola. A opção com ⭐ é o padrão. Cada mudança vale na hora, a partir da próxima pergunta.</p>';
-    h+=IAG.map(function(g){ var cur=iaVal(r,g);
-      return '<div class="iareg"><h4>'+g[1]+'</h4>'+g[2].map(function(o,i){ return '<label class="iaop"><input type="radio" name="iar_'+g[0]+'" data-ea="iareg" data-g="'+g[0]+'" data-v="'+o[0]+'"'+(cur===o[0]?' checked':'')+'><span>'+E(o[1])+(i===0?' ⭐':'')+'</span></label>'; }).join('')+'</div>'; }).join('');
-    h+='<div class="iareg"><h4>＋ Regras da escola <small class="escdim">('+ex.length+' de 10)</small></h4><p class="escdim" style="margin:0 0 4px">Regras próprias, uma por vez (até 300 letras). Ex.: “Quando possível, citar o livro adotado pela escola.” Elas nunca passam por cima das regras fixas.</p>'
+    h+=IAG.map(function(g){ var cur=iaVal(r,g), tk='ia_'+g[0], ab=aberto[tk]===true, oc=g[2].filter(function(o){ return o[0]===cur; })[0]||g[2][0];
+      var curt=String(oc[1]).split(/[,;:(]/)[0].trim(); if(curt.length>42) curt=curt.slice(0,40)+'…';
+      return '<details class="esctural" data-tk="'+tk+'"'+(ab?' open':'')+'><summary>'+g[1]+' <span class="escdim">· '+E(curt)+'</span></summary>'
+        +g[2].map(function(o,i){ var on=cur===o[0]; return '<button type="button" class="'+(on?'escbtn':'escbtn2')+'" data-ea="iareg" data-g="'+g[0]+'" data-v="'+o[0]+'" aria-pressed="'+on+'" style="display:block;width:100%;text-align:left;white-space:normal;margin:0 0 6px;font-size:.88rem;line-height:1.35">'+(on?'✓ ':'')+E(o[1])+(i===0?' ⭐':'')+'</button>'; }).join('')+'</details>'; }).join('');
+    h+='<details class="esctural" data-tk="ia_extras"'+(aberto.ia_extras===true?' open':'')+'><summary>＋ Regras da escola <span class="escdim">· '+ex.length+' de 10</span></summary><div class="iareg" style="margin:0"><p class="escdim" style="margin:0 0 4px">Regras próprias, uma por vez (até 300 letras). Ex.: “Quando possível, citar o livro adotado pela escola.” Elas nunca passam por cima das regras fixas.</p>'
       +(ex.length?ex.map(function(x,i){ return '<div class="iaex"><span>'+E(x)+'</span><button type="button" class="escib" title="Editar" data-ea="iaexed" data-i="'+i+'">✏️</button><button type="button" class="escib" title="Excluir" data-ea="iaexdel" data-i="'+i+'">🗑</button></div>'; }).join(''):'<div class="escdim">Nenhuma regra própria ainda.</div>')
-      +(ex.length<10?'<div class="escrow" style="margin-top:6px"><textarea id="iaExTx" rows="2" maxlength="300" placeholder="Escreva uma regra da escola" spellcheck="true" lang="pt-BR" style="flex:1;min-width:0"></textarea><button type="button" class="escbtn2" data-ea="iaexadd">＋ Incluir</button></div>':'')+'</div>';
+      +(ex.length<10?'<div class="escrow" style="margin-top:6px"><textarea id="iaExTx" rows="2" maxlength="300" placeholder="Escreva uma regra da escola" spellcheck="true" lang="pt-BR" style="flex:1;min-width:0"></textarea><button type="button" class="escbtn2" data-ea="iaexadd">＋ Incluir</button></div>':'')+'</div></details>';
     h+='<details class="escpzold"><summary><b>🔒 Regras fixas</b> <small class="escdim">valem sempre, a escola não muda</small></summary><ul class="escdim" style="margin:6px 0 0 18px;padding:0">'
       +IAFIXAS.map(function(x){ return '<li>'+E(x)+'</li>'; }).join('')+'</ul></details>';
     h+='<div class="escacts" style="margin-top:8px"><button type="button" class="esclink" data-ea="iapadrao">↩ Voltar tudo ao padrão</button></div>';
@@ -9327,6 +9330,8 @@ if ('serviceWorker' in navigator) {
   (function(){ if(document.getElementById('escNmCss')) return; var st=document.createElement('style'); st.id='escNmCss';
     st.textContent='.comnomes{position:relative;cursor:help}.comnomesp{display:none;position:absolute;z-index:40;left:0;right:0;top:100%;background:var(--card,#fff);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:300px;overflow:auto}.comnomes:hover>.comnomesp,.comnomes:focus>.comnomesp,.comnomes:focus-within>.comnomesp{display:block}.orcol{columns:220px;column-gap:16px}.orcol>.orit{break-inside:avoid}.orbar{display:flex;gap:6px;margin:6px 0}.orbar button{border:1px solid var(--line,#d5dbe6);border-radius:8px;background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.82rem;font-weight:700;padding:4px 12px;cursor:pointer}.orbar button.on{background:var(--accent);color:#fff;border-color:var(--accent)}.comnomesp span{display:flex;justify-content:space-between;gap:8px;break-inside:avoid;font-size:.86rem;padding:2px 0}';
     document.head.appendChild(st); })();
+  function smSf(k,tit,n,pad,inner){ var tk='sm_'+k, ab=aberto[tk]===undefined?pad:aberto[tk];
+    return '<details class="esctural" data-tk="'+tk+'"'+(ab?' open':'')+'><summary>'+tit+' <span class="escdim">· '+n+'</span></summary>'+inner+'</details>'; }
   function relatorioHTML(m){
     var r=relat[m.escola.id];
     if(!r){ relat[m.escola.id]={carregando:true};
@@ -9337,10 +9342,9 @@ if ('serviceWorker' in navigator) {
     var tu=r.turmas||[], ma=r.materias||[], pa=r.por_aluno||[];
     if(!tu.length) return '<div class="escdim" style="padding:6px 2px">Nenhum simulado respondido ainda. Quando os alunos fizerem, as médias aparecem aqui.</div>';
     var nunca=pa.filter(function(a){ return !+a.gerados; }).length;
-    var h='<p class="escdim" style="margin:4px 0 6px">Porcentagem de acertos nos simulados respondidos.</p><h4 class="esch4">Por turma</h4>'
-      +ordBloco(tu.map(function(t){ return ordItem(t.turma,t.media,comNomes(linhaR(E(t.turma),t.fizeram+' de '+t.alunos+' alunos fizeram · '+t.simulados+' simulado'+(t.simulados===1?'':'s'),t.media),t.turma,pa.filter(function(a){ return a.turma===t.turma; }))); }).join(''))
-      +'<h4 class="esch4">Por matéria <small class="escdim">(as mais difíceis primeiro)</small></h4>'
-      +ordBloco(ma.map(function(x){ return ordItem(x.materia+' '+x.turma,x.media,comNomes(linhaR(E(x.materia),E(x.turma)+' · '+x.simulados+' simulado'+(x.simulados===1?'':'s'),x.media),x.quem?x.materia+' · '+x.turma:'Alunos do '+x.turma+' (média geral)',x.quem||pa.filter(function(a){ return a.turma===x.turma; }))); }).join(''))
+    var h='<p class="escdim" style="margin:4px 0 6px">Porcentagem de acertos nos simulados respondidos.</p>'
+      +smSf('turma','Por turma',tu.length+(tu.length===1?' turma':' turmas'),true,ordBloco(tu.map(function(t){ return ordItem(t.turma,t.media,comNomes(linhaR(E(t.turma),t.fizeram+' de '+t.alunos+' alunos fizeram · '+t.simulados+' simulado'+(t.simulados===1?'':'s'),t.media),t.turma,pa.filter(function(a){ return a.turma===t.turma; }))); }).join('')))
+      +smSf('mat','Por matéria <small class="escdim">(as mais difíceis primeiro)</small>',ma.length+(ma.length===1?' linha':' linhas'),false,ordBloco(ma.map(function(x){ return ordItem(x.materia+' '+x.turma,x.media,comNomes(linhaR(E(x.materia),E(x.turma)+' · '+x.simulados+' simulado'+(x.simulados===1?'':'s'),x.media),x.quem?x.materia+' · '+x.turma:'Alunos do '+x.turma+' (média geral)',x.quem||pa.filter(function(a){ return a.turma===x.turma; }))); }).join('')))
       +'<details class="escpzold"><summary><b>Por aluno</b> ('+pa.length+(nunca?' · '+nunca+' nunca fizeram':'')+')</summary>'
       +ordBloco(pa.map(function(a){ return ordItem(a.nome,+a.feitos?a.media:null,linhaR(E(a.nome),E(a.turma)+' · '+(+a.feitos?a.feitos+' feito'+(+a.feitos===1?'':'s')+(a.ultima?' · último em '+dmY(a.ultima):''):(+a.gerados?'gerou e não respondeu':'nunca fez')),+a.feitos?a.media:null)); }).join(''))+'</details>'
       +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn2" data-ea="relatcsv">📄 Ver em PDF</button><button type="button" class="escbtn2" data-ea="relatatu">🔄 Atualizar</button></div>';
@@ -9676,9 +9680,8 @@ if ('serviceWorker' in navigator) {
     if(pin&&!temPin()&&!travado) pedirCriarPin(true);
     if(!pin&&marcas.length) pinSobrando();
   }
-  function acessosHTML(m){
+  function acessosHTML(m,pad){
     var a=acessos[m.escola.id], h='';
-    h+='<h4 class="esch4">🕒 Últimos acessos</h4>';
     if(!a){ acessos[m.escola.id]={carregando:true};
       rpc('escola_acessos',{p_escola:m.escola.id}).then(function(d){ acessos[m.escola.id]=Array.isArray(d)?d:[]; },function(e){ acessos[m.escola.id]={erro:e.message}; }).then(function(){ if(!ocupado()) desenhar(); });
       h+='<div class="escdim">Carregando…</div>'; }
@@ -9687,7 +9690,8 @@ if ('serviceWorker' in navigator) {
     else if(!a.length) h+='<div class="escdim">Nenhum acesso registrado ainda.</div>';
     else h+='<p class="escdim" style="margin:0 0 4px">Quem entrou no app, quando e de qual aparelho (guardado por 6 meses).</p><div class="escpzc">'+a.slice(0,acMais?300:30).map(function(x){ return '<div class="escpz"><span class="escpzd">'+dataHora(x.em)+'</span><span class="escpzt">'+ICO[x.papel]+' '+E(x.nome)+'</span><span class="escpzq escdim">'+E(x.aparelho||'')+'</span></div>'; }).join('')+'</div>'
       +(a.length>30&&!acMais?'<button type="button" class="esclink" data-ea="acmais">ver todos ('+a.length+')</button>':'');
-    return h;
+    var tk='ac_ult', ab=aberto[tk]===undefined?!!pad:aberto[tk], n=Array.isArray(a)?Math.min(a.length,acMais?300:30):'';
+    return '<details class="esctural" data-tk="'+tk+'"'+(ab?' open':'')+'><summary>🕒 Últimos acessos'+(n!==''?' <span class="escdim">· '+n+'</span>':'')+'</summary>'+h+'</details>';
   }
   function segCoordHTML(m){
     var mk=marcaDe(m.escola.id), a=acessos[m.escola.id];
@@ -9790,7 +9794,7 @@ if ('serviceWorker' in navigator) {
     var txt={ativo:'✅ Avisos ligados neste aparelho. Toque no botão para receber um aviso de teste.',desligado:'Toque no botão e, quando o celular perguntar, escolha <b>Permitir</b>. O aviso de teste chega em seguida.',
       bloqueado:'⚠️ As notificações estão bloqueadas neste aparelho. Libere nas configurações do celular (Notificações do BoraDiploma ou do navegador) e abra o app de novo.',
       ios:'📱 No iPhone: abra este endereço no <b>Safari</b>, toque em Compartilhar → <b>Adicionar à Tela de Início</b> e abra o app pelo ícone novo. Depois volte aqui.',sem:'Este aparelho ou navegador não recebe notificações. No celular, use o Chrome (Android) ou o app na Tela de Início (iPhone).'}[st]||'';
-    return secao('avcel','🔔 Avisos no celular',st==='ativo'?'ligados':'desligados','<div class="esccard"><h3>🔔 Avisos neste aparelho</h3><p>'+txt+'</p><div class="escacts"><button type="button" class="escbtn" data-ea="avtestar" title="Liga os avisos neste aparelho e envia um aviso de teste agora.">🔔 Testar aviso no celular</button></div><p id="avTesteMsg" class="escdim" role="status">'+E(avMsg)+'</p></div>'+avListaHTML());
+    return secao('avcel','🔔 Avisos no celular',st==='ativo'?'ligados':'desligados','<div class="esccard"><p>'+txt+'</p><div class="escacts"><button type="button" class="escbtn" data-ea="avtestar" title="Liga os avisos neste aparelho e envia um aviso de teste agora.">🔔 Testar aviso no celular</button></div><p id="avTesteMsg" class="escdim" role="status">'+E(avMsg)+'</p></div>'+avListaHTML());
   }
   // 08/12/2026: coordenação vê quem já ligou os avisos
   var avL={}, AVLF={perfil:'',sit:'',turma:'',prof:'',de:''};
@@ -9801,11 +9805,11 @@ if ('serviceWorker' in navigator) {
     window.bdSb.rpc('escola_avisos_celular',{p_escola:id}).then(function(r){ avL[id]=r.error?{erro:r.error.message}:{d:r.data||[]}; desenhar(); },function(){ avL[id]={erro:'Sem conexão com a nuvem.'}; desenhar(); }); }
   function avListaHTML(){
     var m=atual(); if(!m||m.papel!=='coordenacao') return '';
-    var c=avL[m.escola.id], h='<div class="esccard"><h3>📋 Quem já ligou os avisos</h3>';
+    var c=avL[m.escola.id], tkA='av_lista', abA=aberto[tkA]===undefined?!!(c&&c.d):aberto[tkA], h='<details class="esccard esctural" data-tk="'+tkA+'"'+(abA?' open':'')+'><summary>📋 Quem já ligou os avisos'+(c&&c.d?' <span class="escdim">· '+c.d.length+'</span>':'')+'</summary>';
     var bt=function(t){ return '<button type="button" class="escbtn2" data-ea="avlista" title="Mostra quem já pode receber avisos no celular." style="margin:0 0 8px">'+t+'</button>'; };
-    if(!c) return h+bt('📋 Ver a lista')+'</div>';
-    if(c.carregando) return h+'<p class="escdim">Carregando…</p></div>';
-    if(c.erro) return h+'<p class="escdim">⚠️ '+E(c.erro)+'</p>'+bt('🔄 Tentar de novo')+'</div>';
+    if(!c) return h+bt('📋 Ver a lista')+'</details>';
+    if(c.carregando) return h+'<p class="escdim">Carregando…</p></details>';
+    if(c.erro) return h+'<p class="escdim">⚠️ '+E(c.erro)+'</p>'+bt('🔄 Tentar de novo')+'</details>';
     var az=function(a,b){ return String(a).localeCompare(String(b),'pt',{numeric:true,sensitivity:'base'}); };
     var turmas={}; c.d.forEach(function(x){ String(x.turma||'').split(', ').forEach(function(t){ if(t) turmas[t]=1; }); });
     // 11/12/2026: filtro Professor (ele e os alunos e pais das turmas dele) e Data (ligou a partir de)
@@ -9825,7 +9829,7 @@ if ('serviceWorker' in navigator) {
         l.map(function(x){ return [E(x.nome)+(x.papel==='responsavel'&&x.aluno?' <span class="escdim">(de '+E(x.aluno)+')</span>':''),AVPAP[x.papel]||E(x.papel),E(x.turma||''),
           x.celulares>0?'✅ Ligado':(x.entrou?'⚠️ Não ligou':'Não entrou'),x.computadores>0?'✅ Ligado':'',x.ligou_em?String(x.ligou_em).slice(8,10)+'/'+String(x.ligou_em).slice(5,7)+'/'+String(x.ligou_em).slice(0,4):'']; }))+'</div>'
       :'<p class="escdim">Ninguém nesta escolha.</p>';
-    return h+'<p class="escdim">Para ligar: a pessoa entra no app pelo celular, abre <b>🔔 Avisos no celular</b> e toca em <b>Testar aviso no celular</b>.</p></div>';
+    return h+'<p class="escdim">Para ligar: a pessoa entra no app pelo celular, abre <b>🔔 Avisos no celular</b> e toca em <b>Testar aviso no celular</b>.</p></details>';
   }
   document.addEventListener('change',function(e){ var k=e.target&&e.target.getAttribute&&e.target.getAttribute('data-avf'); if(!k) return; var y=window.pageYOffset; AVLF[k]=e.target.value; desenhar(); window.scrollTo(0,y); },true);
   function avTestar(){
@@ -9840,7 +9844,7 @@ if ('serviceWorker' in navigator) {
   }
   function segAparelhoHTML(){
     var p=temPin(), rg=regras();
-    return avCelHTML()+secao('pin','🔒 Segurança (PIN)',p?'ligado':'desligado','<div class="esccard escseg"><h3>🔒 Segurança deste aparelho</h3><p>'+(p?'✅ PIN ligado':'PIN desligado: qualquer pessoa com o seu celular abre o app.')+(rg.pin?' · <b>a escola exige</b>':'')
+    return avCelHTML()+secao('pin','🔒 Segurança (PIN)',p?'ligado':'desligado','<div class="esccard escseg"><p>'+(p?'✅ PIN ligado':'PIN desligado: qualquer pessoa com o seu celular abre o app.')+(rg.pin?' · <b>a escola exige</b>':'')
       +'<br>⏱ Depois de 15 minutos parado, o app mostra o logo pulando pela tela; um toque volta'+(rg.pin||temPin()?' (pedindo o PIN)':'')+'.'+'</p><div class="escacts">'
       +(p?'<button type="button" class="escbtn2" data-ea="pintrocar">🔁 Trocar PIN</button>'+(rg.pin?'':'<button type="button" class="escbtn2" data-ea="pinoff">Desligar PIN</button>')
         :'<button type="button" class="escbtn" data-ea="pinon">🔒 Criar PIN</button>')+'</div></div>');
@@ -10709,32 +10713,34 @@ if ('serviceWorker' in navigator) {
       +l.map(function(x){ var ativo=new Date(x.fim)>new Date(), mn=Math.round((new Date(x.fim)-new Date(x.inicio))/60000);
         return '<tr><td>'+dataHora(x.inicio)+(ativo?' <span class="escliberado">· agora</span>':'')+'</td><td>'+E(nomeTurma(m,x.turma_id))+'</td><td>'+E(x.quem||'')+'</td><td>'+E(x.motivo||'')+'</td><td class="n">'+mn+(ativo?' <button type="button" class="esclink" data-ea="celenc" data-id="'+x.id+'">encerrar</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>';
   }
+  function celSf(k,tit,n,pad,inner){ var tk='cel_'+k, ab=aberto[tk]===undefined?pad:aberto[tk];
+    return '<details class="esctural" data-tk="'+tk+'"'+(ab?' open':'')+'><summary>'+tit+(n?' <span class="escdim">· '+n+'</span>':'')+'</summary>'+inner+'</details>'; }
   function celCoordHTML(m){
     var c=celCfg(m); if(!c) return '<div class="escdim">Carregando…</div>'; if(c.erro) return '<div class="escdim">⚠️ '+E(c.erro)+'</div>';
     var h='<div class="escf escflin"><label class="escsw"><input type="checkbox" data-ea="celregra"'+(c.regra?' checked':'')+'><span></span></label><span><b>📵 Bloquear o app dos alunos no horário de aula</b>'
       +'<small class="escdim">Lei Federal nº 15.100/2025: o aluno não usa o celular nas aulas, nos intervalos e no recreio. Com a regra ligada, no horário da turma (segunda a sexta) o app do aluno mostra “Horário de aula”, os avisos para ele ficam guardados até a saída e o grupo da turma pausa. Professores, coordenação e famílias continuam usando normalmente.</small></span></div>';
-    h+='<h4 class="esch4">🕗 Horário de cada turma</h4><div class="esccard escceltab">'+(c.turmas||[]).map(function(t){
+    h+=celSf('hor','🕗 Horário de cada turma',(c.turmas||[]).length+((c.turmas||[]).length===1?' turma':' turmas'),!!c.regra,'<div class="esccard escceltab">'+(c.turmas||[]).map(function(t){
       return '<div class="esccelrow"><b>'+E(t.nome)+(t.turno?' <span class="escdim">· '+E(t.turno)+'</span>':'')+'</b><input type="time" id="celIni_'+t.id+'" value="'+E(t.ini||'')+'" aria-label="Entrada"> até <input type="time" id="celFim_'+t.id+'" value="'+E(t.fim||'')+'" aria-label="Saída">'
         +'<button type="button" class="escbtn2" data-ea="celhor" data-t="'+t.id+'">Salvar</button>'+libBotao(t.id)+'</div>'; }).join('')
-      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Da entrada até a saída, incluindo intervalos e recreio. Turma sem horário não é bloqueada.</p></div>';
+      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Da entrada até a saída, incluindo intervalos e recreio. Turma sem horário não é bloqueada.</p></div>');
     var al=(m.membros||[]).filter(function(x){ return x.papel==='aluno'; }), lv=c.livres||[], hoje=new Date().toISOString().slice(0,10), em30=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
     function dBR(d){ var p=String(d||'').slice(0,10).split('-'); return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:''; }
     function sit(x){ return !x.revisar_em?'':(x.revisar_em<hoje?'venc':(x.revisar_em<=em30?'perto':'')); }
     var nv=lv.filter(function(x){ return sit(x)==='venc'; }).length, np=lv.filter(function(x){ return sit(x)==='perto'; }).length;
-    h+='<h4 class="esch4">📲 Uso liberado (alunos que usam o app na aula)</h4>'
-      +'<div class="esccard" style="border:2px solid var(--accent)"><p style="margin:0">Esses alunos usam o app normalmente no horário de aula. O app <b>não guarda motivo, diagnóstico nem documento</b>. Para marcar um aluno que precisa de atenção especial, abra a ficha dele.</p></div>';
-    h+='<div class="esccard escceltab">'
+    var uso='<div class="esccard" style="border:2px solid var(--accent)"><p style="margin:0">Esses alunos usam o app normalmente no horário de aula. O app <b>não guarda motivo, diagnóstico nem documento</b>. Para marcar um aluno que precisa de atenção especial, abra a ficha dele.</p></div>';
+    uso+='<div class="esccard escceltab">'
       +(lv.length?lv.map(function(x){ var st='', dt='';
           return '<div class="esccelrow"><b>'+E(x.nome)+' <span class="escdim">· '+E(nomeTurma(m,x.turma_id))+'</span></b><span class="escdim">'+''+'</span>'+(st==='venc'?'<span class="rl-red">revisão vencida</span>':(st==='perto'?'<span class="rl-red">revisar em breve</span>':''))
             +'<button type="button" class="escib" title="Tirar a exceção" data-ea="cellivre0" data-id="'+x.id+'">🗑</button></div>'; }).join(''):'<div class="escdim">Nenhum aluno com exceção.</div>')
       +'<div class="esccelrow" id="celForm"><select id="celAl"><option value="">Escolha o aluno</option>'+al.filter(function(x){ return !lv.some(function(y){ return y.id===x.id; }); }).map(function(x){ return '<option value="'+x.id+'">'+E(x.nome)+' · '+E(nomeTurma(m,x.turma_id))+'</option>'; }).join('')+'</select>'
       +'<button type="button" class="escbtn2" data-ea="cellivre">＋ Liberar sempre</button></div>'
-      +'<p class="escdim" style="font-size:.8rem;margin:6px 0 0">Esses alunos usam o app normalmente no horário de aula.</p></div>';
+      +'</div>';
+    h+=celSf('uso','📲 Uso liberado (alunos que usam o app na aula)',lv.length+(lv.length===1?' aluno':' alunos'),false,uso);
     var rg=c.registro||[];
-    h+='<h4 class="esch4">📜 Registro das exceções</h4><div class="esccard">'+(rg.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Quando</th><th>Aluno</th><th>O que foi feito</th><th>Quem fez</th></tr></thead><tbody>'
+    h+=celSf('reg','📜 Registro das exceções',rg.length+(rg.length===1?' registro':' registros'),false,'<div class="esccard">'+(rg.length?'<div class="rl-tw"><table class="rl-t"><thead><tr><th>Quando</th><th>Aluno</th><th>O que foi feito</th><th>Quem fez</th></tr></thead><tbody>'
       +rg.slice(0,15).map(function(g){ return '<tr><td>'+dataHora(g.em)+'</td><td>'+E(g.aluno||'')+'</td><td>'+({marcou:'liberou',alterou:'alterou',tirou:'tirou a exceção'}[g.acao]||E(g.acao))+'</td><td>'+E(g.por||'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
-      +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn2" data-ea="celpdf">📄 Ver o registro completo em PDF</button></div>':'<div class="escdim">Nada registrado ainda.</div>')+'</div>';
-    h+='<h4 class="esch4">📋 Últimas liberações de uso na aula</h4>'+celLibHTML(m,c,10)+'<p class="escdim" style="font-size:.8rem">A lista completa fica em 📈 Relatórios.</p>';
+      +'<div class="escacts" style="margin-top:8px"><button type="button" class="escbtn2" data-ea="celpdf">📄 Ver o registro completo em PDF</button></div>':'<div class="escdim">Nada registrado ainda.</div>')+'</div>');
+    h+=celSf('lib','📋 Últimas liberações de uso na aula','',false,celLibHTML(m,c,10)+'<p class="escdim" style="font-size:.8rem">A lista completa fica em 📈 Relatórios.</p>');
     return h;
   }
   function celRelHTML(m){
@@ -10764,7 +10770,7 @@ if ('serviceWorker' in navigator) {
       h+='<h2 class="esch2">🏷️ Notas e chamadas por turma</h2>'+quem('A coordenação (todas as turmas e matérias) e cada professor (só as turmas e a matéria dele).')+relTurmas(m,true);
       h+='<h2 class="esch2">📢 Avisos: quem recebeu e quem leu</h2>'+quem('Só a coordenação da escola. As respostas de cada pessoa são particulares.')+listaAvisosEsc();
       h+='<h2 class="esch2">🛟 Disque-denúncia</h2>'+quem('Só a coordenação da escola. Relato anônimo não mostra quem enviou.')+listaRelatosEsc();
-      h+='<h2 class="esch2">🕒 Acessos ao app</h2>'+quem('Só a coordenação da escola.')+acessosHTML(m);
+      h+='<h2 class="esch2">🕒 Acessos ao app</h2>'+quem('Só a coordenação da escola.')+acessosHTML(m,true);
       h+='<h2 class="esch2">📵 Celular na escola (Lei 15.100/2025)</h2>'+quem('Só a coordenação da escola.')+celRelHTML(m);
     } else if(m.papel==='professor'){
       h+=relCab('Relatórios das suas turmas','Só as turmas e a matéria que você dá aula.')+quem('Você e a coordenação. Alunos e famílias veem só as próprias notas e faltas; a média dos colegas não aparece para eles.');
@@ -11921,22 +11927,22 @@ if ('serviceWorker' in navigator) {
   function bibSecao(m){ return secao('xbib','📚 Biblioteca',aberto.xbib?bibConta(m):'acervo e empréstimos',aberto.xbib?bibHTML(m):'<div class="escdim">Abra para ver o acervo e os empréstimos.</div>'); }
   function bibPrazo(e){ return e.devolvido_em?'devolvido em '+ifD(e.devolvido_em):(e.atraso>0?'<b style="color:#c0392b">'+ifD(e.prazo)+' · '+e.atraso+' dia'+(e.atraso===1?'':'s')+' de atraso</b>':ifD(e.prazo)); }
   function bibBusca(id,ph){ return '<input type="search" data-bibq="'+id+'" placeholder="'+E(ph)+'" style="width:100%;margin:0 0 6px" autocomplete="off">'; }
+  function bbSf(k,tit,n,pad,inner){ var tk='bb_'+k, ab=aberto[tk]===undefined?pad:aberto[tk];
+    return '<details class="esctural" data-tk="'+tk+'"'+(ab?' open':'')+'><summary>'+tit+' <span class="escdim">· '+n+'</span></summary>'+inner+'</details>'; }
   function bibHTML(m){ var d=bibDados(m); if(!d){ var cc=X.bib[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/ativada no servidor|ainda não foi ativada/.test(cc.erro)?'A biblioteca ainda não foi ativada no servidor (falta rodar o SQL biblioteca.sql).':cc.erro):'Carregando…')+'</div>'; }
     var lv=d.livros||[], em=d.emprestimos||[], ab=em.filter(function(e){ return !e.devolvido_em; }), h='';
     function disp(l){ var n=l.exemplares-l.fora; return n>0?'<b style="color:#1b6b2d">'+n+' de '+l.exemplares+'</b>':'<span style="color:#c0392b">nenhum agora</span>'+(l.exemplares?' <small class="escdim">(de '+l.exemplares+')</small>':''); }
     if(d.coord&&m.papel==='coordenacao'){ var cf=d.config||{};
       h+='<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="bibemp">📤 Emprestar</button><button type="button" class="escbtn2" data-ea="bibnovo">➕ Novo livro</button><button type="button" class="escbtn2" data-ea="bibcolar" title="Cole uma lista da planilha: um livro por linha.">📋 Colar lista de livros</button><button type="button" class="escbtn2" data-ea="bibcfg">⚙️ Regras</button></div>'
         +'<p class="escdim" style="margin:0 0 8px;font-size:.84rem">Prazo de '+cf.prazo_dias+' dias, até '+cf.max_livros+' livro'+(cf.max_livros===1?'':'s')+' por pessoa, renovação até 2 vezes. O leitor (e a família, se for aluno) recebe aviso no celular na véspera do prazo e quando atrasa.</p>';
-      h+='<h4 style="margin:8px 0 4px">📤 Emprestados agora</h4>';
-      h+=ab.length?tbHTML('Livros emprestados',['Livro','Leitor','Turma','Retirado','Prazo',''],ab.map(function(e){
+      h+=bbSf('emp','📤 Emprestados agora',ab.length,ab.length>0,ab.length?tbHTML('Livros emprestados',['Livro','Leitor','Turma','Retirado','Prazo',''],ab.map(function(e){
         return {cls:e.atraso>0?'perto':'',c:[E(e.titulo)+(e.tombo?' <small class="escdim">· tombo '+E(e.tombo)+'</small>':''),E(e.leitor)+(e.papel!=='aluno'?' <small class="escdim">('+(e.papel==='professor'?'professor':'coordenação')+')</small>':''),E(e.turma||''),ifD(e.retirado_em),bibPrazo(e)+(e.renovacoes?' <small class="escdim">· renovado '+e.renovacoes+'x</small>':''),
           '<button type="button" class="esclink" data-ea="bibdev" data-id="'+e.id+'">✅ Devolvido</button> '+(e.renovacoes<2?'<button type="button" class="esclink" data-ea="bibren" data-id="'+e.id+'">🔄 Renovar</button>':'')]}; }),true)
-        :'<div class="escdim" style="padding:4px 2px">Nenhum livro emprestado agora.</div>';
-      h+='<h4 style="margin:12px 0 4px">📚 Acervo</h4>';
-      h+=lv.length?bibBusca('acervo','Buscar por título, autor, categoria ou tombo')+'<div data-bibt="acervo">'+tbHTML('Acervo da biblioteca',['Título','Autor','Categoria','Tombo','Disponíveis','Onde fica',''],lv.map(function(l){
+        :'<div class="escdim" style="padding:4px 2px">Nenhum livro emprestado agora.</div>');
+      h+=bbSf('acervo','📚 Acervo',lv.length+(lv.length===1?' livro':' livros'),true,lv.length?bibBusca('acervo','Buscar por título, autor, categoria ou tombo')+'<div data-bibt="acervo">'+tbHTML('Acervo da biblioteca',['Título','Autor','Categoria','Tombo','Disponíveis','Onde fica',''],lv.map(function(l){
         return [E(l.titulo)+(l.ano?' <small class="escdim">('+l.ano+')</small>':''),E(l.autor||''),E(l.categoria||''),E(l.tombo||''),disp(l),E(l.local||''),
           (l.exemplares-l.fora>0?'<button type="button" class="esclink" data-ea="bibemp" data-id="'+l.id+'">📤</button> ':'')+'<button type="button" class="esclink" data-ea="bibed" data-id="'+l.id+'" title="Editar">✏️</button> <button type="button" class="esclink" data-ea="bibdel" data-id="'+l.id+'" title="Tirar do acervo">🗑</button>']; }),true)+'</div>'
-        :'<div class="escvazio">O acervo está vazio. Toque em <b>➕ Novo livro</b> ou em <b>📋 Colar lista de livros</b> para começar.</div>';
+        :'<div class="escvazio">O acervo está vazio. Toque em <b>➕ Novo livro</b> ou em <b>📋 Colar lista de livros</b> para começar.</div>');
       var hist=em.filter(function(e){ return e.devolvido_em; });
       if(hist.length) h+='<details style="margin-top:10px"><summary class="escdim">🕘 Devolvidos nos últimos 120 dias ('+hist.length+')</summary>'+tbHTML('Livros devolvidos',['Livro','Leitor','Turma','Retirado','Devolvido'],hist.map(function(e){ return [E(e.titulo),E(e.leitor),E(e.turma||''),ifD(e.retirado_em),ifD(e.devolvido_em)]; }))+'</details>';
       return h; }
@@ -11944,9 +11950,8 @@ if ('serviceWorker' in navigator) {
     if(d.coord) em=[];   // conta com vários papéis: a lista da coordenação não é "com você"
     h+=em.length?em.map(function(e){ return '<div class="rkl"><span style="flex:1"><b>'+E(e.titulo)+'</b>'+(e.autor?' <span class="escdim">· '+E(e.autor)+'</span>':'')+(m.papel==='responsavel'?'<br><small>'+E(e.leitor)+'</small>':'')+'<br><small>'+(e.devolvido_em?'✅ '+bibPrazo(e):'Devolver até '+bibPrazo(e))+'</small></span></div>'; }).join('')
       :'<div class="escdim" style="padding:4px 2px">Nenhum livro emprestado.</div>';
-    h+='<h4 style="margin:12px 0 4px">📚 Catálogo da biblioteca</h4>';
-    h+=lv.length?bibBusca('cat','Buscar por título, autor ou categoria')+'<div data-bibt="cat">'+tbHTML('Catálogo da biblioteca',['Título','Autor','Categoria','Disponível'],lv.map(function(l){ return [E(l.titulo),E(l.autor||''),E(l.categoria||''),l.exemplares-l.fora>0?'✅ sim':'⏳ emprestado']; }),true)+'</div>'
-      :'<div class="escdim">A escola ainda não cadastrou livros.</div>';
+    h+=bbSf('cat','📚 Catálogo da biblioteca',lv.length+(lv.length===1?' livro':' livros'),true,lv.length?bibBusca('cat','Buscar por título, autor ou categoria')+'<div data-bibt="cat">'+tbHTML('Catálogo da biblioteca',['Título','Autor','Categoria','Disponível'],lv.map(function(l){ return [E(l.titulo),E(l.autor||''),E(l.categoria||''),l.exemplares-l.fora>0?'✅ sim':'⏳ emprestado']; }),true)+'</div>'
+      :'<div class="escdim">A escola ainda não cadastrou livros.</div>');
     h+='<p class="escdim" style="font-size:.78rem;margin:8px 0 0">Para pegar um livro, procure a biblioteca da escola. Você recebe aviso no celular na véspera do prazo.</p>';
     return h; }
   document.addEventListener('input',function(e){ var q=e.target&&e.target.getAttribute&&e.target.getAttribute('data-bibq'); if(!q) return;
@@ -13740,28 +13745,26 @@ if ('serviceWorker' in navigator) {
     if(m.papel!=='coordenacao') return al?al+' em atenção':'nenhum alerta';
     var p=[]; if(r.atrasados) p.push(r.atrasados+' atrasado'+(r.atrasados===1?'':'s')); if(r.abertos) p.push(r.abertos+' aberto'+(r.abertos===1?'':'s')); if(al) p.push(al+' em atenção');
     return p.length?p.join(' · '):'nenhum caso'; }
+  function ifSf(k,tit,n,pad,inner){ var tk='if_'+k, ab=aberto[tk]===undefined?pad:aberto[tk];
+    return '<details class="esctural" data-tk="'+tk+'"'+(ab?' open':'')+'><summary>'+tit+' <span class="escdim">· '+n+'</span></summary>'+inner+'</details>'; }
   function ifHTML(m){ var d=ifDados(m); if(!d){ var cc=X.infreq[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/ativada no servidor|ainda não foi ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL infrequencia.sql).':cc.erro):'Carregando…')+'</div>'; }
     var coord=m.papel==='coordenacao', cf=d.config||{}, r=d.resumo||{}, h='';
-    h+='<p class="escdim" style="margin:0 0 8px;font-size:.84rem">A escola é avisada cedo, antes de a falta virar problema. Critério da escola: <b>'+cf.seguidas+'</b> dias seguidos ou <b>'+cf.alternadas+'</b> dias alternados em '+cf.janela_dias+' dias abrem um caso de busca ativa; o prazo para agir é de '+cf.prazo_dias+' dias. Dias com justificativa não contam.'+(coord?' <button type="button" class="esclink" data-ea="ifcfg">⚙️ Mudar critérios</button>':'')+'</p>';
+    h+='<p class="escdim" style="margin:0 0 8px;font-size:.84rem">A escola é avisada cedo, antes de a falta virar problema. Critério da escola: <b>'+cf.seguidas+'</b> dias seguidos ou <b>'+cf.alternadas+'</b> dias alternados em '+cf.janela_dias+' dias abrem um caso de busca ativa; o prazo para agir é de '+cf.prazo_dias+' dias. Dias com justificativa não contam.'+'</p>'+(coord?'<div style="margin:0 0 8px"><button type="button" class="escbtn2" data-ea="ifcfg" style="margin:0">⚙️ Mudar critérios</button></div>':'');
     if(coord){
       h+='<div class="esccard" style="display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem"><span><b style="font-size:1.3rem;color:'+(r.atrasados?'#c0392b':'inherit')+'">'+(r.atrasados||0)+'</b><br>atrasados</span><span><b style="font-size:1.3rem">'+(r.abertos||0)+'</b><br>abertos no prazo</span><span><b style="font-size:1.3rem">'+(r.notificados||0)+'</b><br>no Conselho Tutelar</span><span><b style="font-size:1.3rem">'+(r.finalizados_ano||0)+'</b><br>voltaram às aulas (ano)</span><span><b style="font-size:1.3rem">'+(r.transferidos_ano||0)+'</b><br>transferidos (ano)</span></div>';
       h+='<div style="margin:8px 0"><button type="button" class="escbtn" data-ea="apoiabusca" title="Digite o nome do aluno e veja tudo o que o APOIA pede, pronto para copiar.">📋 Informações para o APOIA</button></div>';
       var cs=d.casos||[];
-      h+='<h4 style="margin:12px 0 4px">📂 Casos de busca ativa</h4>';
-      if(!cs.length) h+='<div class="escdim" style="padding:4px 2px">Nenhum caso aberto. Quando um aluno bater o critério, o caso abre sozinho e a coordenação recebe um aviso.</div>';
-      else h+=tbHTML('Casos de infrequência',['Aluno','Turma','Aberto em','Prazo','Situação','Contatos'],cs.map(function(x){
+      h+=ifSf('casos','📂 Casos de busca ativa',cs.length,cs.length>0,!cs.length?'<div class="escdim" style="padding:4px 2px">Nenhum caso aberto. Quando um aluno bater o critério, o caso abre sozinho e a coordenação recebe um aviso.</div>':tbHTML('Casos de infrequência',['Aluno','Turma','Aberto em','Prazo','Situação','Contatos'],cs.map(function(x){
         var aberto_=x.status==='aberto'||x.status==='notificado', pz=!aberto_?'—':(x.atrasado?'<b style="color:#c0392b">vencido há '+(-x.dias_prazo)+' dia'+(x.dias_prazo===-1?'':'s')+'</b>':ifD(x.prazo_em)+' ('+(x.dias_prazo===0?'hoje':'em '+x.dias_prazo+' d')+')');
-        return {cls:x.atrasado?'perto':'',c:[tbLk('ifcaso','data-id="'+x.id+'"',E(x.nome)),E(x.turma||''),ifD(x.aberto_em),pz,E(IF_SIT[x.status]||x.status)+(x.origem==='manual'?' <span class="escdim">· aberto à mão</span>':''),String(x.contatos||0)]}; }));
+        return {cls:x.atrasado?'perto':'',c:[tbLk('ifcaso','data-id="'+x.id+'"',E(x.nome)),E(x.turma||''),ifD(x.aberto_em),pz,E(IF_SIT[x.status]||x.status)+(x.origem==='manual'?' <span class="escdim">· aberto à mão</span>':''),String(x.contatos||0)]}; })));
     }
     var al=d.alertas||[];
-    h+='<h4 style="margin:12px 0 4px">⚠️ Alertas de prevenção</h4>';
     var pv=coord?al.filter(function(x){ return !x.caso_id; }):al;
-    if(!pv.length) h+='<div class="escdim" style="padding:4px 2px">Nenhum aluno em atenção agora.</div>';
-    else h+='<p class="escdim" style="margin:0 0 4px;font-size:.82rem">Alunos que ainda não atingiram o critério, mas já pedem uma conversa com a família ('+cf.aviso_seguidas+' dias seguidos ou '+cf.aviso_pct+'% de faltas no ano).</p>'+tbHTML('Alertas de infrequência',['Aluno','Turma','Faltas seguidas','Faltas em '+cf.janela_dias+' dias','Faltas no ano','Última falta'].concat(coord?['']:[]),pv.map(function(x){
+    h+=ifSf('alertas','⚠️ Alertas de prevenção',pv.length,pv.length>0,!pv.length?'<div class="escdim" style="padding:4px 2px">Nenhum aluno em atenção agora.</div>':'<p class="escdim" style="margin:0 0 4px;font-size:.82rem">Alunos que ainda não atingiram o critério, mas já pedem uma conversa com a família ('+cf.aviso_seguidas+' dias seguidos ou '+cf.aviso_pct+'% de faltas no ano).</p>'+tbHTML('Alertas de infrequência',['Aluno','Turma','Faltas seguidas','Faltas em '+cf.janela_dias+' dias','Faltas no ano','Última falta'].concat(coord?['']:[]),pv.map(function(x){
       var c=[E(x.nome),E(x.turma||''),'<b>'+x.seguidas+'</b>',String(x.no_periodo),(x.pct_ano==null?'–':String(x.pct_ano).replace('.',',')+'%'),x.ult_falta?ifD(x.ult_falta):'–'];
       if(coord) c.push('<button type="button" class="esclink" data-ea="ifjust" data-a="'+x.id+'" data-n="'+E(x.nome)+'">Justificar</button> <button type="button" class="esclink" data-ea="ifabrir" data-a="'+x.id+'" data-n="'+E(x.nome)+'">Abrir caso</button>');
-      return c; }));
-    if(coord&&(d.motivos||[]).length) h+='<h4 style="margin:12px 0 4px">📊 Motivos mais registrados no ano</h4>'+tbHTML('Motivos da infrequência',['Motivo','Casos'],d.motivos.map(function(x){ return [E(x.motivo),String(x.qtd)]; }));
+      return c; })));
+    if(coord&&(d.motivos||[]).length) h+=ifSf('motivos','📊 Motivos mais registrados no ano',d.motivos.length,false,tbHTML('Motivos da infrequência',['Motivo','Casos'],d.motivos.map(function(x){ return [E(x.motivo),String(x.qtd)]; })));
     if(coord) h+='<p class="escdim" style="font-size:.78rem;margin:10px 0 0">🔒 Motivos e contatos ficam só com a coordenação. O app ajuda a prevenir e a documentar a busca ativa; a notificação ao Conselho Tutelar é feita pela escola.</p>';
     return h; }
 
@@ -13875,6 +13878,8 @@ if ('serviceWorker' in navigator) {
   function dcAlvo(m){ return m.papel==='aluno'?m.membro_id:((minhaTurma(m)||{}).aluno_id||''); }
   function dcConta(m){ var l=dcLista(m); if(!l) return 'carregando…'; var p=l.filter(function(x){ return x.status==='pedido'; }).length;
     return m.papel==='coordenacao'?(p?p+' pedido'+(p===1?'':'s')+' aguardando':'nenhum pedido'):(l.length?l.length+' no total':'peça aqui'); }
+  function dcSf(k,tit,n,pad,inner){ var tk='dc_'+k, ab=aberto[tk]===undefined?pad:aberto[tk];
+    return '<details class="esctural" data-tk="'+tk+'"'+(ab?' open':'')+'><summary>'+tit+' <span class="escdim">· '+n+'</span></summary>'+inner+'</details>'; }
   function dcSecao(m){ return secao('xdecl','📄 Declarações',aberto.xdecl?dcConta(m):'matrícula, frequência e comparecimento',aberto.xdecl?dcHTML(m):'<div class="escdim">Abra para ver ou pedir declarações.</div>'); }
   function dcHTML(m){ var l=dcLista(m); if(!l){ var cc=X.decl[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/ativada no servidor|ainda não foi ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL declaracoes.sql).':cc.erro):'Carregando…')+'</div>'; }
     var coord=m.papel==='coordenacao', h='';
@@ -13882,16 +13887,14 @@ if ('serviceWorker' in navigator) {
     if(coord){
       h+='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="dcnova">➕ Emitir declaração</button></p>';
       var pe=l.filter(function(x){ return x.status==='pedido'; });
-      h+='<h4 style="margin:8px 0 4px">⏳ Pedidos aguardando</h4>';
-      h+=pe.length?tbHTML('Pedidos de declaração',['Aluno','Turma','Declaração','Pedido por','Quando',''],pe.map(function(x){
+      h+=dcSf('ped','⏳ Pedidos aguardando',pe.length,pe.length>0,pe.length?tbHTML('Pedidos de declaração',['Aluno','Turma','Declaração','Pedido por','Quando',''],pe.map(function(x){
         return {cls:'perto',c:[E(x.aluno),E(x.turma||''),E(dcNome(x.tipo))+(x.pedido_obs?'<br><span class="escdim">'+E(x.pedido_obs)+'</span>':''),E(x.pedido_por||''),hora(x.pedido_em),
           '<button type="button" class="esclink" data-ea="dcemitir" data-id="'+x.id+'">Emitir</button> <button type="button" class="esclink" data-ea="dcrecusar" data-id="'+x.id+'">Recusar</button>']}; }),true)
-        :'<div class="escdim" style="padding:4px 2px">Nenhum pedido aguardando.</div>';
+        :'<div class="escdim" style="padding:4px 2px">Nenhum pedido aguardando.</div>');
       var em=l.filter(function(x){ return x.status!=='pedido'; });
-      h+='<h4 style="margin:12px 0 4px">📚 Livro de emissões</h4>';
-      h+=em.length?tbHTML('Declarações emitidas',['Nº','Aluno','Turma','Declaração','Situação','Data',''],em.map(function(x){
+      h+=dcSf('liv','📚 Livro de emissões',em.length,false,em.length?tbHTML('Declarações emitidas',['Nº','Aluno','Turma','Declaração','Situação','Data',''],em.map(function(x){
         return [x.status==='emitida'?x.numero+'/'+x.ano:'–',E(x.aluno),E(x.turma||''),E(dcNome(x.tipo)),x.status==='emitida'?'Emitida':'Recusada'+(x.recusa_motivo?' <span class="escdim">· '+E(x.recusa_motivo)+'</span>':''),hora(x.emitida_em),pdfBt(x)]; }))
-        :'<div class="escdim" style="padding:4px 2px">Nenhuma declaração emitida ainda.</div>';
+        :'<div class="escdim" style="padding:4px 2px">Nenhuma declaração emitida ainda.</div>');
     } else {
       h+='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="dcpedir">➕ Pedir declaração</button></p>';
       h+=l.length?l.map(function(x){ return '<div class="rkl"><span style="flex:1"><b>'+E(dcNome(x.tipo))+'</b> <span class="escdim">· '+E(x.aluno)+'</span><br><small>'
@@ -13993,8 +13996,7 @@ if ('serviceWorker' in navigator) {
       return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">A escola confere o pedido e responde. Você recebe um aviso no celular.</p>'; }
     var d=mtDados(m); if(!d) return mtErro(m,mtAno);
     var h='<div class="escacts" style="margin:0 0 8px"><button type="button" class="escbtn2" data-ea="mtano" data-id="-1">◀</button> <b style="align-self:center">Ano letivo '+mtAno+'</b> <button type="button" class="escbtn2" data-ea="mtano" data-id="1">▶</button> <button type="button" class="escbtn" data-ea="mtreg">➕ Registrar pré-matrícula</button> <button type="button" class="escbtn2" data-ea="mtvagas">🪑 Definir vagas</button></div>';
-    h+='<h4 style="margin:6px 0 4px">🪑 Quadro de vagas (novos alunos)</h4>';
-    h+=(d.vagas||[]).length?tbHTML('Quadro de vagas '+mtAno,['Série','Turno','Vagas','Preenchidas','Livres','Na fila'],d.vagas.map(function(v){ var li=v.vagas-v.ocupadas; return [E(v.serie),E(mtTurno(v.turno)),v.vagas,v.ocupadas,'<b style="color:'+(li<=0?'#c0392b':'#2e7d32')+'">'+Math.max(li,0)+'</b>',v.espera]; })):'<div class="escdim" style="padding:4px 2px">Nenhuma vaga definida para '+mtAno+'. Use “Definir vagas”.</div>';
+    h+=mtSf('vagas','🪑 Quadro de vagas (novos alunos)',(d.vagas||[]).length+((d.vagas||[]).length===1?' linha':' linhas'),true,(d.vagas||[]).length?tbHTML('Quadro de vagas '+mtAno,['Série','Turno','Vagas','Preenchidas','Livres','Na fila'],d.vagas.map(function(v){ var li=v.vagas-v.ocupadas; return [E(v.serie),E(mtTurno(v.turno)),v.vagas,v.ocupadas,'<b style="color:'+(li<=0?'#c0392b':'#2e7d32')+'">'+Math.max(li,0)+'</b>',v.espera]; })):'<div class="escdim" style="padding:4px 2px">Nenhuma vaga definida para '+mtAno+'. Use “Definir vagas”.</div>');
     function acoes(x){ var b=function(s,t,c){ return '<button type="button" class="esclink" data-ea="mtdec" data-id="'+x.id+'" data-s="'+s+'">'+t+'</button>'; };
       if(x.status==='recebido'||x.status==='lista_espera') return b('aprovado','Aprovar')+' '+(x.status==='recebido'&&x.tipo==='pre'?b('lista_espera','Espera')+' ':'')+b('recusado','Recusar');
       if(x.status==='aprovado') return (x.tipo==='pre'?b('matriculado','Matriculado')+' ':'')+b('cancelado','Cancelar');
@@ -14002,9 +14004,12 @@ if ('serviceWorker' in navigator) {
     function lin(x){ return [E(x.aluno)+(x.nasc?'<br><span class="escdim">nasc. '+String(x.nasc).split('-').reverse().join('/')+'</span>':''),E(x.serie)+' · '+E(mtTurno(x.turno)),E(x.resp||'')+(x.contato?'<br><span class="escdim">'+E(x.contato)+'</span>':''),'<b style="color:'+(MT_COR[x.status]||'inherit')+'">'+E(MT_SIT[x.status]||x.status)+'</b>'+(x.decisao_obs?'<br><span class="escdim">'+E(x.decisao_obs)+'</span>':'')+(x.obs?'<br><span class="escdim">'+E(x.obs)+'</span>':''),hora(x.em),acoes(x)]; }
     var ps=d.pedidos||[], pre=ps.filter(function(x){ return x.tipo==='pre'; }), re=ps.filter(function(x){ return x.tipo==='rematricula'; });
     var cab=['Aluno','Série e turno','Responsável','Situação','Chegou','']; 
-    h+='<h4 style="margin:12px 0 4px">📝 Pré-matrículas (ordem de chegada)</h4>'+(pre.length?tbHTML('Pré-matrículas '+mtAno,cab,pre.map(lin),true):'<div class="escdim" style="padding:4px 2px">Nenhuma pré-matrícula registrada.</div>');
-    h+='<h4 style="margin:12px 0 4px">🔁 Rematrículas pedidas pela família</h4>'+(re.length?tbHTML('Rematrículas '+mtAno,cab,re.map(lin),true):'<div class="escdim" style="padding:4px 2px">Nenhum pedido de rematrícula.</div>');
+    var ativo=function(l){ return l.some(function(x){ return x.status==='recebido'||x.status==='lista_espera'||x.status==='aprovado'; }); };
+    h+=mtSf('pre','📝 Pré-matrículas (ordem de chegada)',pre.length,ativo(pre),pre.length?tbHTML('Pré-matrículas '+mtAno,cab,pre.map(lin),true):'<div class="escdim" style="padding:4px 2px">Nenhuma pré-matrícula registrada.</div>');
+    h+=mtSf('re','🔁 Rematrículas pedidas pela família',re.length,ativo(re),re.length?tbHTML('Rematrículas '+mtAno,cab,re.map(lin),true):'<div class="escdim" style="padding:4px 2px">Nenhum pedido de rematrícula.</div>');
     return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">Ao aprovar uma pré-matrícula, o app confere se ainda há vaga; sem vaga, ela fica na lista de espera. Rematrícula não consome vaga. Não há formulário aberto na internet: a secretaria registra o interessado.</p>'; }
+  function mtSf(k,tit,n,pad,inner){ var tk='mt_'+k, ab=aberto[tk]===undefined?pad:aberto[tk];
+    return '<details class="esctural" data-tk="'+tk+'"'+(ab?' open':'')+'><summary>'+tit+' <span class="escdim">· '+n+'</span></summary>'+inner+'</details>'; }
   function mtLimpa(){ X.mat={}; }
   function mtRegistrar(m){ var w=janela('📝 Registrar pré-matrícula',campo('Aluno (nome completo)','<input type="text" id="mtN" maxlength="120">')+campo('Data de nascimento','<input type="date" id="mtD">')+campo('Série pretendida','<input type="text" id="mtS" maxlength="60" placeholder="ex.: 8º ano">')+campo('Turno','<select id="mtT">'+opts(MT_TURNOS,'manhã')+'</select>')+campo('Responsável','<input type="text" id="mtR" maxlength="120">')+campo('Contato do responsável','<input type="text" id="mtC" maxlength="60" placeholder="telefone ou e-mail">')+campo('Observação (opcional)','<input type="text" id="mtO" maxlength="300">')
       +'<p class="escdim" style="font-size:.8rem">Ano letivo '+mtAno+'. Guarde só o necessário: são dados de uma criança.</p>','<button type="button" class="escbtn" data-ok>Registrar</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
@@ -14049,10 +14054,9 @@ if ('serviceWorker' in navigator) {
     var d=cdPainel(m); if(!d) return cdErro(m,'painel');
     var h='<div class="esccard" style="display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem"><span><b style="font-size:1.3rem">'+(d.pendentes||[]).length+'</b><br>para conferir</span><span><b style="font-size:1.3rem;color:'+(d.sem_cadastro?'#c0392b':'inherit')+'">'+(d.sem_cadastro||0)+'</b><br>sem cadastro</span><span><b style="font-size:1.3rem">'+(d.antigos||0)+'</b><br>com mais de 1 ano</span><span><b style="font-size:1.3rem">'+(d.total||0)+'</b><br>alunos ativos</span></div>';
     h+='<p style="margin:8px 0"><button type="button" class="escbtn2" data-ea="cdcoord">✏️ Digitar o cadastro de um aluno</button></p>';
-    h+='<h4 style="margin:8px 0 4px">⏳ Aguardando conferência</h4>';
-    h+=(d.pendentes||[]).length?tbHTML('Cadastros para conferir',['Aluno','Turma','Dados enviados','Hoje na escola','Enviado por',''],d.pendentes.map(function(x){
+    h+=mtSf('cdpend','⏳ Aguardando conferência',(d.pendentes||[]).length,(d.pendentes||[]).length>0,(d.pendentes||[]).length?tbHTML('Cadastros para conferir',['Aluno','Turma','Dados enviados','Hoje na escola','Enviado por',''],d.pendentes.map(function(x){
       return {cls:'perto',c:[E(x.aluno),E(x.turma||''),cdLista(x.dados),cdLista(x.atual),E(x.por||'')+'<br><span class="escdim">'+hora(x.em)+'</span>','<button type="button" class="esclink" data-ea="cddec" data-id="'+x.id+'" data-s="1">Aprovar</button> <button type="button" class="esclink" data-ea="cddec" data-id="'+x.id+'" data-s="0">Recusar</button>']}; }),true)
-      :'<div class="escdim" style="padding:4px 2px">Nenhuma atualização aguardando.</div>';
+      :'<div class="escdim" style="padding:4px 2px">Nenhuma atualização aguardando.</div>');
     return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">As famílias atualizam pelo app; nada vale antes de você conferir. O cadastro guarda só contato (sem CPF, documentos ou saúde).</p>'; }
   function cdForm(m,al,v,coord){ var base=Object.assign({},v.atual||{},(v.pendente&&v.pendente.dados)||{}); if(coord) base=Object.assign({},v.atual||{});
     var w=janela('📇 '+(coord?'Cadastro de ':'Atualizar os dados de ')+primeiro(v.aluno),CD_CAMPOS.map(function(c){ return campo(c[1],'<input type="'+c[2]+'" id="cd_'+c[0]+'" maxlength="'+(c[0]==='endereco'?250:120)+'" value="'+E(base[c[0]]||'')+'">'); }).join('')
