@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v515', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v516', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7906,6 +7906,7 @@ if ('serviceWorker' in navigator) {
           solta(); try{ ok(trata(r)); }catch(e){ no(e); } },function(e){ solta(); no(e); }); })(); });
       rpcProx(); });
   }
+  var exPapeisFeito={};
   function carregar(){
     if(!box) return Promise.resolve();
     if(!logado()){ box.innerHTML='<div class="escvazio">Entre na sua conta para ver a sua escola.</div>'; return Promise.resolve(); }
@@ -7919,6 +7920,17 @@ if ('serviceWorker' in navigator) {
       try{ if(dados.some(function(x){ return x&&x.escola&&x.escola.modelo; })&&window.bdCadernoExemplo&&!cadAutoFeito){ cadAutoFeito=true;
         [8000,30000].forEach(function(ms){ setTimeout(function(){ window.bdCadernoExemplo(function(rs){ if(/^ok/.test(String(rs))) aviso('📚 Caderno de exemplo preenchido: abra Matérias para ver as aulas e os materiais'); }); },ms); }); } }catch(_){}
       termos=Array.isArray(r[7])?r[7]:null;
+      // 12/12/2026: escola de exemplo: quem é coordenação dela recebe também o acesso de professor, aluno e pais (uma vez por escola e por abertura)
+      try{ dados.forEach(function(x){ if(!x||!x.escola||!x.escola.modelo||x.papel!=='coordenacao'||exPapeisFeito[x.escola.id]) return;
+        var tem=function(p){ return dados.some(function(y){ return y&&y.escola&&y.escola.id===x.escola.id&&y.papel===p; }); };
+        if(tem('professor')&&tem('aluno')&&tem('responsavel')) return; exPapeisFeito[x.escola.id]=1;
+        rpc('escola_exemplo_papeis',{p_escola:x.escola.id}).then(function(n){ if(+n>0&&!ocupado()) carregar().then(function(){ if(!ocupado()) desenhar(); }); },function(){}); }); }catch(_){}
+      // 12/12/2026: avisa quando a coordenação libera um acesso novo para esta conta (compara com o que já foi visto neste aparelho)
+      try{ var KV='bd_acessos_vistos', vis=null; try{ vis=JSON.parse(localStorage.getItem(KV)||'null'); }catch(_){ vis=null; }
+        var ids=dados.filter(function(x){ return x&&x.membro_id; }).map(function(x){ return String(x.membro_id); });
+        if(Array.isArray(vis)){ var novos=dados.filter(function(x){ return x&&x.membro_id&&x.escola&&!x.escola.modelo&&vis.indexOf(String(x.membro_id))<0; });
+          if(novos.length){ var n0=novos[0]; aviso('🎉 Seu acesso foi liberado: '+(PAPEL[n0.papel]||n0.papel)+' · '+n0.escola.nome+(novos.length>1?' (e mais '+(novos.length-1)+')':'')); } }
+        if(ids.length||Array.isArray(vis)) localStorage.setItem(KV,JSON.stringify(ids)); }catch(_){}
       var m=atual(); if(m&&m.papel==='aluno') rpc('simulado_saldo').then(function(n){ if(typeof n==='number'){ simSaldo=n; if(!ocupado()) desenhar(); } },function(){}); estudoFilho={}; credFilho={}; pqL={}; pqA={}; tpL={}; denuncias=[]; avisosEsc=[]; filhoRes={}; relatosEsc=[]; acessos={}; relat={}; simProf=null; relDados={}; notasMinhas=null; notasFilho={}; chamPend=null; freqMinha=null; freqFilho={}; usoCfg={}; usoCarrega(false);
       try{ dados.forEach(function(x){ chPackDe(x); }); }catch(_){}   // 10/12/2026: todos os acessos de professor, não só o selecionado
       if(!m||m.papel!=='coordenacao') return;
