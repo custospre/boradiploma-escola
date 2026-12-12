@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v506', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v507', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -10037,7 +10037,7 @@ if ('serviceWorker' in navigator) {
       /* 11/12/2026: pedido do dono: com um formulário aberto na página (Editar, Registrar, novo...), o Esc fecha só o formulário e fica na mesma página.
          Só os "Cancelar" que fecham formulário; os que cancelam algo de verdade (cobrança, conversa...) ficam de fora. */
       var fe=document.getElementById('escBox'), cx=fe&&[].filter.call(fe.querySelectorAll('[data-ea="dicancel"],[data-ea="dinovo"],[data-ea="subnovo"],[data-ea="avpccancel"],[data-ea="pqcancelar"],[data-ea="tpcancelar"],[data-ea="dstnovo"]'),function(b){ return b.offsetParent&&/Cancelar/.test(b.textContent||''); })[0]
-        ||(fe&&[].filter.call(fe.querySelectorAll('[data-ea="difab"][aria-pressed="true"],[data-ea="dihow"][aria-pressed="true"]'),function(b){ return b.offsetParent; })[0])
+        ||(fe&&[].filter.call(fe.querySelectorAll('[data-ea="dnab"][aria-pressed="true"],[data-ea="difab"][aria-pressed="true"],[data-ea="dihow"][aria-pressed="true"]'),function(b){ return b.offsetParent; })[0])
         ||(fe&&[].filter.call(fe.querySelectorAll('[data-ea="difper"][aria-pressed="true"]'),function(b){ return b.offsetParent; }).pop())
         ||(fe&&[].filter.call(fe.querySelectorAll('[data-ea="difmat"][aria-pressed="true"]'),function(b){ return b.offsetParent; })[0]);
       if(cx){ var yy=window.pageYOffset; cx.click(); setTimeout(function(){ window.scrollTo(0,yy); },0); return; }
@@ -11173,7 +11173,7 @@ if ('serviceWorker' in navigator) {
     if(a.l) a.l.sort(function(x,y){ return String(x.data).localeCompare(String(y.data))||(x.aula-y.aula)||String(x.materia).localeCompare(String(y.materia),'pt',{sensitivity:'base'}); });
     if(a.erro) h='<div class="escvazio">⚠️ '+E(a.erro)+'</div>';
     else if(!a.l) h='<div class="escvazio">Carregando…</div>';
-    else if(!a.l.length) h='<div class="escvazio">Nada registrado ainda. Toque em ＋ Registrar o que foi ensinado nesta aula.</div>';
+    else if(!a.l.length) h='<div class="escvazio">Nada registrado ainda. Toque em ＋ Registrar conteúdo do dia.</div>';
     else { var ult='';
       var mm=atual()||{}, nz=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(); };
       function pode(d){ if(mm.papel==='coordenacao') return true; if(mm.papel!=='professor') return false; var ms=String(mm.materia||'').split(',').map(nz).filter(Boolean); return !ms.length||ms.indexOf(nz(d.materia))>=0; }
@@ -11235,21 +11235,42 @@ if ('serviceWorker' in navigator) {
     // 06/12/2026: campo para incluir uma aula no diário (coordenação em qualquer matéria; professor na matéria dele)
     if(!a.erro&&a.l){ var m9=atual()||{}; if(m9.papel==='coordenacao'||m9.papel==='professor'){
       var hoje9=hojeISO(), mats9=String(m9.materia||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
-      var novo9=a.novo?'<div class="esccard" style="margin-bottom:10px"><h3>＋ Registrar o que foi ensinado nesta aula</h3>'
-        +'<div class="escnotf">'+campo('Matéria',(mats9.length===1?'<input id="diMat" value="'+E(mats9[0])+'" readonly>':'<input id="diMat" list="diMats" value="'+E(a.dmat||a.mat||mats9[0]||'')+'" placeholder="Ex.: Matemática" autocomplete="off">'+(mats9.length?'<datalist id="diMats">'+mats9.map(function(x){ return '<option value="'+E(x)+'">'; }).join('')+'</datalist>':'')))
-        +campo('Dia','<input id="diData" type="date" value="'+hoje9+'" max="'+hoje9+'">')+campo('Aula nº','<input id="diAula" type="number" min="1" max="12" value="1">')+'</div>'
+      var novo9=a.novo?'<div class="esccard" style="margin-bottom:10px"><h3>＋ Registrar conteúdo do dia</h3>'
+        +dNovoCampos(a,m9,mats9,hoje9)
         +campoSubst('diSubN','',mm)+'<div id="diTopsN" style="margin-top:8px"></div><div class="escdim" style="margin:8px 0 2px;font-weight:700">O que foi ensinado nesta aula</div>'+'<textarea id="diTxtN" rows="4" maxlength="4000" style="width:100%"></textarea>'
         +'<div class="escdim" style="margin:8px 0 2px;font-weight:700">🔒 Anotações e ocorrências da aula <small style="font-weight:400">(só professores da turma e coordenação veem; alunos e pais não)</small></div>'+'<textarea id="diObsN" rows="2" maxlength="2000" style="width:100%"></textarea>'
         +'<div class="escacts" style="margin-top:6px"><button type="button" class="escbtn" data-ea="dinovosalvar">💾 Salvar conteúdo do dia</button><button type="button" class="escbtn2" data-ea="dinovo">Cancelar</button></div></div>'
         :'';
       // 11/12/2026: os botões ＋ Registrar e 🔄 Marcar vão para a linha das matérias; o Histórico de substituições saiu daqui (está na ⚙️ Gestão operacional)
-      a._linha='<button type="button" class="'+(a.novo?'escbtn':'escbtn2')+'" data-ea="dinovo">＋ Registrar o que foi ensinado nesta aula</button>'
+      a._linha='<button type="button" class="escbtn2" aria-pressed="'+!!a.novo+'" data-ea="dinovo">＋ Registrar conteúdo do dia</button>'
         +(a.subs?'<button type="button" class="escbtn2" data-ea="submarcar" title="O professor substituto só registra o conteúdo daquela aula, no dia marcado.">🔄 Marcar professor substituído nesta aula</button>':'');
+      if(!a.novo){ a.nMat=a.nDia=a.nAula=undefined; a.nAb=''; }
       h=novo9+h; } else a._linha=''; } else a._linha='';
     box.innerHTML=telaNova('📓 Conteúdo do dia',E(a.nome)+(a.mat?' · '+E(a.mat):' · todas as matérias'),(a.erro?'':dQuadroHTML(a))+h);
     if(a.novo) dNovoTops(a);
   }
-  // 11/12/2026: tópico do dia também no ＋ Registrar o que foi ensinado nesta aula
+  // 11/12/2026: tópico do dia também no ＋ Registrar conteúdo do dia
+  // 12/12/2026: pedido do dono: Matéria, Dia e Aula nº do ＋ Registrar conteúdo do dia em botões com sanfona (valores guardados em campos ocultos, para o texto digitado não se perder)
+  function dMatsOpc(m){ var l=matsDe(m); if(!l.length) (m.membros||[]).forEach(function(x){ if(x.papel==='professor') String(x.materia||'').split(',').forEach(function(y){ y=y.trim(); if(y&&l.indexOf(y)<0) l.push(y); }); });
+    return l.sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); }); }
+  function dIsoDia(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function dNovoLinha(a){ var m=atual()||{}, hoje=hojeISO(), opc=dMatsOpc(m), dd=new Date(); dd.setDate(dd.getDate()-1); var ontem=dIsoDia(dd);
+    var bt=function(ea,v,txt,on,pq){ return '<button type="button" class="'+(on?'escbtn':'escbtn2')+'" data-ea="'+ea+'" data-v="'+E(v)+'" aria-pressed="'+!!on+'" style="font-size:.85rem;padding:'+(pq?'4px 10px':'6px 10px;width:100%;text-align:left')+'">'+txt+'</button>'; };
+    var col=function(k,txt,pn,fixo,lado){ var on=a.nAb===k; return '<div style="flex:1 1 150px;min-width:0">'+(fixo?'<div class="escturbt" style="cursor:default"><span style="min-width:0">'+txt+'</span></div>'
+        :'<button type="button" class="escturbt" data-ea="dnab" data-v="'+k+'" aria-pressed="'+on+'" style="width:100%'+(on?';background:var(--accent);color:#fff;border-color:var(--accent)':'')+'"><span style="min-width:0">'+txt+'</span> <span style="margin-left:auto">'+(on?'▴':'▾')+'</span></button>')
+        +(on&&pn?'<div class="esccard" style="margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px;flex-direction:'+(lado?'row':'column')+'">'+pn+'</div>':'')+'</div>'; };
+    var pm=opc.map(function(x){ return bt('dnmat',x,E(x),x===a.nMat); }).join('');
+    var pd=bt('dndia',hoje,'Hoje',a.nDia===hoje)+bt('dndia',ontem,'Ontem',a.nDia===ontem)+'<input type="date" data-dn="dia" value="'+E(a.nDia||hoje)+'" max="'+hoje+'" style="width:100%">';
+    var pa=''; for(var n=1;n<=12;n++) pa+=bt('dnaula',n,String(n),+a.nAula===n,true);
+    return col('mat','📘 Matéria · <span style="font-weight:600">'+E(a.nMat||'—')+'</span>',pm,opc.length<2)+col('dia','📅 Dia · <span style="font-weight:600">'+dataBR(a.nDia||hoje)+'</span>',pd)+col('aula','🔢 Aula nº · <span style="font-weight:600">'+(+a.nAula||1)+'</span>',pa,false,true); }
+  function dNovoCampos(a,m9,mats9,hoje9){ var opc=dMatsOpc(m9);
+    if(a.nMat===undefined) a.nMat=(opc.indexOf(a.dmat)>=0?a.dmat:(opc.indexOf(a.mat)>=0?a.mat:(opc[0]||mats9[0]||'')));
+    if(!a.nDia) a.nDia=hoje9; if(!a.nAula) a.nAula=1; if(a.nAb===undefined) a.nAb='';
+    return '<input type="hidden" id="diMat" value="'+E(a.nMat)+'"><input type="hidden" id="diData" value="'+E(a.nDia)+'"><input type="hidden" id="diAula" value="'+(+a.nAula||1)+'">'
+      +'<div id="diLinhaN" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:0 0 8px">'+dNovoLinha(a)+'</div>'; }
+  function dNovoAtualiza(a){ var el=box.querySelector('#diLinhaN'); if(el) el.innerHTML=dNovoLinha(a);
+    var h1=box.querySelector('#diMat'), h2=box.querySelector('#diData'), h3=box.querySelector('#diAula'); if(h1) h1.value=a.nMat||''; if(h2) h2.value=a.nDia||''; if(h3) h3.value=a.nAula||1; }
+  document.addEventListener('change',function(e){ if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-dn')==='dia'&&novAb&&novAb.tipo==='diario'){ novAb.nDia=e.target.value||hojeISO(); novAb.nAb=''; dNovoAtualiza(novAb); } });
   // 12/12/2026: o azul fica só nos tópicos que estão escritos no texto (escolhidos); apagar a linha tira o azul
   function dTopSync(){ var ta=box.querySelector('#diTxtN'), el=box.querySelector('#diTopsN'); if(!ta||!el||!novAb||!novAb.ntops) return; var ls=ta.value.split('\n').map(dNorm);
     [].forEach.call(el.querySelectorAll('[data-ea="dtopn"]'),function(b){ var p=novAb.ntops.filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; if(!p) return; var t=dNorm(p.texto);
@@ -11312,7 +11333,7 @@ if ('serviceWorker' in navigator) {
     if(!mat){ aviso('Escolha a matéria primeiro.'); return; }
     Promise.all([rpc('diario_pendentes',{p_turma:t,p_materia:mat}),dTopCarrega(t,mat)]).then(function(r){
       var P=r[0]||{}, itens=P.itens||[], fila=(r[1]||[]).filter(function(x){ return !x.dado_em; }), q=dQuando(P.dias);
-      var corpo=!P.grade?'<p>Esta matéria ainda não está na grade de horários desta turma, então o app não sabe os dias das aulas. Registre em <b>＋ Registrar o que foi ensinado nesta aula</b>.</p>'
+      var corpo=!P.grade?'<p>Esta matéria ainda não está na grade de horários desta turma, então o app não sabe os dias das aulas. Registre em <b>＋ Registrar conteúdo do dia</b>.</p>'
         :!itens.length?'<p>✅ Todas as aulas desta '+q+' já estão no diário.</p>'
         :'<p class="escdim" style="margin:0 0 6px">Aulas desta '+q+' sem registro, já com os próximos tópicos. Ajuste o que for preciso, desmarque a aula que não houve e confirme.</p>'
           +itens.map(function(x,i){ var tp=fila[i]; return '<div class="dlin" style="margin:0 0 8px"><label style="display:block;font-weight:700"><input type="checkbox" data-i="'+i+'"'+(tp?' checked':'')+'> '+dataBR(x.data)+' · '+x.aula+'ª aula</label><div class="escdim" style="margin:2px 0">O que foi ensinado nesta aula</div><textarea data-tx="'+i+'" rows="2" maxlength="4000" style="width:100%">'+E(tp?tp.texto:'')+'</textarea></div>'; }).join('');
@@ -11338,12 +11359,14 @@ if ('serviceWorker' in navigator) {
     mats.sort(function(x,y){ return x.localeCompare(y,'pt',{sensitivity:'base'}); });
     if(!a.dmat||mats.indexOf(a.dmat)<0) a.dmat=mats.indexOf(a.mat)>=0?a.mat:(mats[0]||'');
     return '<div class="esccard" style="margin-bottom:10px"><button type="button" class="esclink" data-ea="dihow" aria-pressed="'+!!a.how+'" style="margin:0 0 8px">'+(a.how?'▴':'▾')+' ℹ️ Por que o diário importa e como funciona</button>'
-      +(a.how?'<p style="margin:0 0 8px">📓 <b>Por que o diário importa:</b> '+DIAVALOR+'</p><p class="escdim" style="margin:0 0 8px">Sem trabalho repetido: <b>1.</b> lance os tópicos do Plano de Ensino uma vez; <b>2.</b> em ＋ Registrar o que foi ensinado nesta aula, toque no tópico em <b>📘 Conteúdo ensinado</b>; ou <b>3.</b> confirme de uma vez as aulas da '+q+'.</p>':'')
-      +'<div class="escacts" style="flex-wrap:wrap"><button type="button" class="escbtn" data-ea="dlote" title="Mostra as aulas sem registro, já preenchidas com os próximos tópicos">✔ Confirmar as aulas da '+q+'</button><button type="button" class="escbtn2" data-ea="dtopicos" title="A lista do que será ensinado, um tópico por linha">📝 Tópicos do Plano de Ensino</button>'+(a._linha||'')+'</div>'
+      +(a.how?'<p style="margin:0 0 8px">📓 <b>Por que o diário importa:</b> '+DIAVALOR+'</p><p class="escdim" style="margin:0 0 8px">Sem trabalho repetido: <b>1.</b> lance os tópicos do Plano de Ensino uma vez; <b>2.</b> em ＋ Registrar conteúdo do dia, toque no tópico em <b>📘 Conteúdo ensinado</b>; ou <b>3.</b> confirme de uma vez as aulas da '+q+'.</p>':'')
+      +'<div class="escacts" style="flex-wrap:wrap"><button type="button" class="escbtn2" data-ea="dlote" title="Mostra as aulas sem registro, já preenchidas com os próximos tópicos">✔ Confirmar as aulas da '+q+'</button><button type="button" class="escbtn2" data-ea="dtopicos" title="A lista do que será ensinado, um tópico por linha">📝 Tópicos do Plano de Ensino</button>'+(a._linha||'')+'</div>'
       +(m.papel==='coordenacao'?'<div style="margin-top:8px">'+campo('Prazo para os professores confirmarem (vale para a escola)','<select id="dPrazoSel">'+opts([['7','Toda semana'],['14','A cada quinzena']],String(dPrazo[id]||7))+'</select>')+'</div>':'')+'</div>'; }
   function dRecarregaDiario(){ var a=novAb; if(!a||a.tipo!=='diario') return;
     rpc('diario_lista',{p_turma:a.t,p_materia:a.mat||null,p_limite:120}).then(function(l){ if(novAb===a){ a.l=l||[]; desenharDiario(); } },function(){}); }
   function dClique(a,b){
+    if(a==='dnab'&&novAb&&novAb.tipo==='diario'){ novAb.nAb=(b.getAttribute('aria-pressed')==='true')?'':b.getAttribute('data-v'); dNovoAtualiza(novAb); return true; }
+    if((a==='dnmat'||a==='dndia'||a==='dnaula')&&novAb&&novAb.tipo==='diario'){ var vv=b.getAttribute('data-v'); if(a==='dnmat'){ novAb.nMat=vv; } else if(a==='dndia'){ novAb.nDia=vv; } else { novAb.nAula=+vv; } novAb.nAb=''; dNovoAtualiza(novAb); if(a==='dnmat') dNovoTops(novAb); return true; }
     if(a==='dtopn'){ var A2=novAb; if(!A2||!A2.ntops) return true; var p2=A2.ntops.filter(function(x){ return String(x.id)===b.getAttribute('data-id'); })[0]; if(!p2) return true;
       var dt2=(box.querySelector('#diData')||{}).value||hojeISO(), au2=+((box.querySelector('#diAula')||{}).value)||1, ta2=box.querySelector('#diTxtN');
       if(ta2){ var ls2=ta2.value.split('\n'), t2=dNorm(p2.texto), ix2=-1; ls2.forEach(function(l,k){ var nl=dNorm(l); if(ix2<0&&(nl===t2||nl.indexOf(t2+' — parte ')===0)) ix2=k; });
