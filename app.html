@@ -1927,7 +1927,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       var g=e.target.closest('.trow-group');
       // 04/12/2026: índice em sanfona: abrir um item fecha os outros abertos do mesmo nível (e o que estiver dentro deles)
       if(g){ var nd=g.parentNode, abre=!nd.classList.contains('open');
-        if(abre&&nd.parentNode) [].forEach.call(nd.parentNode.children,function(irm){ if(irm!==nd&&irm.classList&&irm.classList.contains('tnode')&&irm.classList.contains('open')){ irm.classList.remove('open'); [].forEach.call(irm.querySelectorAll('.tnode.open'),function(x){ x.classList.remove('open'); }); } });
+        if(abre&&nd.parentNode) [].forEach.call(nd.parentNode.children,function(irm){ if(irm!==nd&&irm.classList&&irm.classList.contains('tnode')&&irm.classList.contains('open')&&!(window.bdSanfonaFixa&&window.bdSanfonaFixa(irm))){ irm.classList.remove('open'); [].forEach.call(irm.querySelectorAll('.tnode.open'),function(x){ x.classList.remove('open'); }); } });
         nd.classList.toggle('open'); bdTreeTopo(nd); }
     });
   }
@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v517', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v518', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8232,11 +8232,51 @@ if ('serviceWorker' in navigator) {
   }
   // 05/12/2026: cada turma do professor é uma sanfona fechada; lembra o que ele abriu
   // 07/12/2026: no Ranking, abrir uma sanfona fecha as outras
-  document.addEventListener('toggle',function(e){ var d=e.target; if(!d||!d.open||!/^qh_/.test((d.getAttribute&&d.getAttribute('data-tk'))||'')) return; [].forEach.call(document.querySelectorAll('details[data-tk^="qh_"][open]'),function(o){ if(o!==d) o.open=false; }); },true);
+  document.addEventListener('toggle',function(e){ var d=e.target; if(!d||!d.open||!/^qh_/.test((d.getAttribute&&d.getAttribute('data-tk'))||'')) return; [].forEach.call(document.querySelectorAll('details[data-tk^="qh_"][open]'),function(o){ if(o!==d&&!(window.bdSanfonaFixa&&window.bdSanfonaFixa(o))) o.open=false; }); },true);
   document.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.classList&&(d.classList.contains('escturma')||d.classList.contains('esctural')||(d.classList.contains('orgrp')&&d.getAttribute('data-tk')))) aberto[d.getAttribute('data-tk')]=d.open; },true);
   // 07/12/2026: regra do dono: uma turma aberta por vez (abrir uma fecha as outras)
   document.addEventListener('toggle',function(e){ var d=e.target; if(!d||!d.open||!d.classList||!d.classList.contains('escturma')||!d.parentNode) return;
-    [].forEach.call(d.parentNode.children,function(x){ if(x!==d&&x.open&&x.classList.contains('escturma')){ x.open=false; aberto[x.getAttribute('data-tk')]=false; } }); },true);
+    [].forEach.call(d.parentNode.children,function(x){ if(x!==d&&x.open&&x.classList.contains('escturma')&&!(window.bdSanfonaFixa&&window.bdSanfonaFixa(x))){ x.open=false; aberto[x.getAttribute('data-tk')]=false; } }); },true);
+  // 12/12/2026: regra do dono para TODAS as sanfonas do app: 1 clique abre (e fecha as outras do mesmo grupo que não estão fixas); outro clique fecha;
+  // 2 cliques seguidos FIXAM a sanfona: ela fica aberta mesmo quando se abre outra e só fecha quando se clica nela de novo.
+  // Algumas telas (ex.: Minha escola) redesenham tudo a cada clique; por isso a sanfona é achada de novo pela chave (data-tk ou data-k).
+  (function(){
+    var CAB='summary,.lchead,.dstoggle,.pchead,.trow-group,.escgh,#view-fora .mhead,#mConteudo .mhead', CABF='.lchead,.dstoggle,.pchead,.trow-group,.escgh,.mhead', FX={}, rec=false, ult={k:'',h:null,t:0}, obs=0;
+    function cont(h){ var p=h.parentNode; return p&&p.nodeType===1?p:null; }
+    function abertoC(c){ return c.tagName==='DETAILS'?c.open:c.classList.contains('open'); }
+    function cabDe(c){ var f=null; [].forEach.call(c.children,function(x){ if(!f&&((c.tagName==='DETAILS'&&x.tagName==='SUMMARY')||(c.tagName!=='DETAILS'&&x.matches&&x.matches(CABF)))) f=x; }); return f; }
+    function kDe(c){ var k=c.getAttribute&&c.getAttribute('data-tk'); if(k) return 'tk:'+k; var h=cabDe(c), kk=h&&h.getAttribute('data-k'); return kk?'k:'+kk:''; }
+    function acha(k){ if(!k) return null; var v=k.slice(k.indexOf(':')+1).replace(/"/g,'\\"');
+      if(k.charAt(0)==='t') return document.querySelector('[data-tk="'+v+'"]'); var h=document.querySelector('[data-k="'+v+'"]'); return h?h.parentNode:null; }
+    function fixa(c){ var k=kDe(c); return c.getAttribute('data-fixa')==='1'||!!(k&&FX[k]); }
+    function fixar(c,v){ var k=kDe(c); if(v){ c.setAttribute('data-fixa','1'); if(k) FX[k]=true; } else { c.removeAttribute('data-fixa'); if(k) delete FX[k]; } }
+    function clicaCab(h){ rec=true; try{ h.click(); }finally{ rec=false; } }
+    function reaplica(){ obs=0; Object.keys(FX).forEach(function(k){ var c=acha(k); if(c&&c.getAttribute('data-fixa')!=='1') c.setAttribute('data-fixa','1'); }); }
+    function fechaIrmas(c){ var p=c.parentNode; if(!p) return; var lista=[];
+      [].forEach.call(p.children,function(o){ if(o===c||o.tagName!==c.tagName||!abertoC(o)||fixa(o)||!cabDe(o)) return; lista.push({k:kDe(o),o:o}); });
+      lista.forEach(function(it){ var o=it.k?(acha(it.k)||it.o):it.o, hb=o&&cabDe(o); if(hb&&abertoC(o)) clicaCab(hb); }); }
+    window.bdSanfonaFixa=function(c){ return !!(c&&c.getAttribute&&fixa(c)); };
+    document.addEventListener('click',function(e){
+      if(rec||!e.target||!e.target.closest) return;
+      var h=e.target.closest(CAB); if(!h) return;
+      var c=cont(h); if(!c||(h.tagName==='SUMMARY'&&c.tagName!=='DETAILS')) return;
+      var x=e.target.closest('button,a,input,select,textarea,label'); if(x&&x!==h&&h.contains(x)) return;
+      var key=kDe(c), t=Date.now(), dupla=((key&&ult.k===key)||(!key&&ult.h===h))&&t-ult.t<450;
+      ult.k=dupla?'':key; ult.h=dupla?null:h; ult.t=t;
+      var antes=abertoC(c);
+      setTimeout(function(){
+        var c2=(key&&acha(key))||c; if(!c2||!c2.isConnected) return; var agora=abertoC(c2);
+        if(dupla){ if(!agora){ var hb=cabDe(c2); if(hb) clicaCab(hb); setTimeout(function(){ var c3=(key&&acha(key))||c2; fixar(c3,true); },60); } else fixar(c2,true); return; }
+        if(antes&&!agora){ fixar(c2,false); return; }
+        if(!antes&&agora) fechaIrmas(c2);
+      },80);
+    },true);
+    if(window.MutationObserver) new MutationObserver(function(){ if(obs||!Object.keys(FX).length) return; obs=setTimeout(reaplica,120); }).observe(document.body,{childList:true,subtree:true});
+    var st=document.createElement('style'); st.id='escFixaCss';
+    st.textContent='summary,.lchead,.dstoggle,.pchead,.trow-group,.escgh{-webkit-user-select:none;user-select:none;touch-action:manipulation}'
+      +'[data-fixa="1"]>summary,[data-fixa="1"]>.lchead,[data-fixa="1"]>.dstoggle,[data-fixa="1"]>.pchead,[data-fixa="1"]>.trow-group,[data-fixa="1"]>.escgh,[data-fixa="1"]>.mhead{box-shadow:inset 4px 0 0 var(--accent,#1f3a6e)}';
+    document.head.appendChild(st);
+  })();
   (function(){ if(document.getElementById('escTurCss')) return; var st=document.createElement('style'); st.id='escTurCss';
     st.textContent='.escturma>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:1rem}.escturma>summary::-webkit-details-marker{display:none}'
       +'.escturcar{display:inline-block;font-size:.75em;transition:transform .2s;color:var(--accent)}.escturma[open]>summary .escturcar{transform:rotate(90deg)}'
@@ -13368,7 +13408,7 @@ if ('serviceWorker' in navigator) {
   // ---------- 📊 Ranking Geral: todos os segmentos numa página só, em sanfonas (08/12/2026) ----------
   var rkGer={}, RKGERSEG=[['Ranking de alunos','🎒 Alunos'],['Famílias e comunicação','👨‍👩‍👧 Famílias'],['Ranking de matérias','📚 Matérias'],['Ranking de professores','🧑‍🏫 Professores'],['Ranking de turmas','🏫 Turmas']];
   document.addEventListener('toggle',function(e){ var d=e.target; if(!d||!d.open||!d.classList||!d.classList.contains('rkger')||!d.parentNode) return;
-    [].forEach.call(d.parentNode.children,function(o){ if(o!==d&&o.tagName==='DETAILS'&&o.open) o.open=false; }); },true);
+    [].forEach.call(d.parentNode.children,function(o){ if(o!==d&&o.tagName==='DETAILS'&&o.open&&!(window.bdSanfonaFixa&&window.bdSanfonaFixa(o))) o.open=false; }); },true);
   function rkGerCarrega(m){ var k=m.escola.id; rkGer[k]={carregando:true};
     rkLdados(m).then(function(){ rkGer[k]={ok:true}; },function(e){ rkGer[k]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); }); }
   function rkGerFotos(m){ var c=rkGer[m.escola.id]; if(c.f) return c.f;
