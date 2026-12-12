@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v510', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v511', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -13148,14 +13148,14 @@ if ('serviceWorker' in navigator) {
     var az=function(a,b){ return a.titulo.localeCompare(b.titulo,'pt',{sensitivity:'base'}); };
     var grupos=[]; c.l.forEach(function(x){ if(grupos.indexOf(x.grupo)<0) grupos.push(x.grupo); }); grupos.sort(function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); });
     // 08/12/2026: um botão para cada ranking liberado (como na tela da coordenação); tocar de novo fecha
-    return '<div class="esccard rklib"><h3 style="margin-top:0">📊 Rankings liberados pela escola</h3><p class="escdim" style="margin:0 0 6px">Toque num botão para ver o ranking. Toque de novo para fechar.</p>'+grupos.map(function(g){
+    return '<details class="esccard rklib escturma" data-tk="rkl_card"'+(aberto.rkl_card?' open':'')+'><summary><span class="escturcar">▶</span><b>📊 Rankings liberados pela escola</b></summary><p class="escdim" style="margin:8px 0 6px">Toque num botão para ver o ranking. Toque de novo para fechar.</p>'+grupos.map(function(g){
         var l=c.l.filter(function(x){ return x.grupo===g; }).sort(az), x=l.filter(function(y){ return rkLsel===g+'|'+y.titulo; })[0];
-        return '<h4 style="margin:10px 0 4px">'+E(g)+'</h4><div class="rkcb" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 8px">'
+        return '<details class="esctural" data-tk="rkl_'+E(g)+'"'+(aberto['rkl_'+g]||rkLsel.indexOf(g+'|')===0?' open':'')+'><summary>'+E(g)+' <span class="escdim">· '+l.length+'</span></summary><div class="rkcb" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 8px">'
           +l.map(function(y){ var v=g+'|'+y.titulo; return '<button type="button" class="'+(rkLsel===v?'escbtn':'escbtn2')+'" data-ea="rklver" data-v="'+E(v)+'" aria-pressed="'+(rkLsel===v)+'" title="Ver o ranking: '+E(y.titulo)+'" style="width:100%;margin:0">'+E(y.titulo)+'</button>'; }).join('')+'</div>'
           +(!x?'':(x.linhas.length?'<div class="compq"><table><thead><tr>'+x.cab.map(function(t){ return '<th>'+E(t)+'</th>'; }).join('')+'</tr></thead><tbody>'
               +x.linhas.map(function(r){ return '<tr'+(r.meu?' class="tot"':'')+'>'+r.c.map(function(v){ return '<td>'+E(v)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'
               +'<button type="button" class="esclink" data-ea="rklpdf" data-k="'+E(k)+'" data-t="'+E(x.titulo)+'" data-g="'+E(g)+'" title="Ver este ranking em PDF">📄 Ver em PDF</button>':'<p class="escdim">Ainda não há registros.</p>')
-            +'<p class="escdim" style="font-size:.78rem;margin:4px 0">Atualizado em '+dataHora(x.atualizado)+'.</p>'); }).join('')+'</div>';
+            +'<p class="escdim" style="font-size:.78rem;margin:4px 0">Atualizado em '+dataHora(x.atualizado)+'.</p>')+'</details>'; }).join('')+'</details>';
   }
   function rkLpdf(b){ var c=rkLv[b.getAttribute('data-k')], x=c&&(c.l||[]).filter(function(y){ return y.titulo===b.getAttribute('data-t')&&y.grupo===b.getAttribute('data-g'); })[0];
     if(x&&window.bdTabelaPdf) window.bdTabelaPdf(x.titulo,[x.cab].concat(x.linhas.map(function(r){ return r.c; })),x.grupo); }
