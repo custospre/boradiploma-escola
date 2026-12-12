@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v503', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v504', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11199,6 +11199,9 @@ if ('serviceWorker' in navigator) {
       var lista=function(sem,f){ var v={}; vis.filter(function(o){ return dentro(o,sem); }).forEach(function(o){ var q=f(o.d); if(q) v[q]=(v[q]||0)+1; }); return Object.keys(v).sort(cmpPt).map(function(q){ return [q,q+' ('+v[q]+')']; }); };
       var turs=(mm.turmas||[]).filter(function(x){ return x.id; });
       // 11/12/2026: pedido do dono: Turma e Professor em botões (a Matéria já são os botões abaixo); período continua De/Até
+      var sel=vis.filter(function(o){ return dentro(o); }), g={}; sel.forEach(function(o){ var q=o.d.materia||'—'; (g[q]=g[q]||[]).push(o); });
+      var ks=Object.keys(g).sort(cmpPt), edM=null; sel.forEach(function(o){ if(o.ix===a.ed) edM=o.d.materia||'—'; });
+      var abM=edM||(a.abreM==='__nenhuma'?'':(a.abreM&&g[a.abreM]?a.abreM:(ks.length===1?ks[0]:'')));
       var btF=function(ea,v,txt,on){ return '<button type="button" class="'+(on?'escbtn':'escbtn2')+'" data-ea="'+ea+'" data-v="'+E(v)+'" aria-pressed="'+!!on+'" style="font-size:.85rem;padding:6px 10px">'+txt+'</button>'; };
       var profsF=lista('prof',who), pd9=(window.bdPer&&window.bdPer())||null, ano9=new Date().getFullYear();
       var temTur=turs.length>1&&mm.papel!=='aluno'&&mm.papel!=='responsavel', temProf=profsF.length>1;
@@ -11208,10 +11211,11 @@ if ('serviceWorker' in navigator) {
       var fb=function(k,txt){ var on=a.fAb===k; return '<button type="button" class="escturbt" data-ea="difab" data-v="'+k+'" aria-pressed="'+on+'" style="flex:1 1 150px;width:auto'+(on?';background:var(--accent);color:#fff;border-color:var(--accent)':'')+'" title="'+(on?'Fechar':'Escolher')+'"><span style="min-width:0">'+txt+'</span> <span style="margin-left:auto">'+(on?'▴':'▾')+'</span></button>'; };
       var painel='';
       if(a.fAb==='tur'&&temTur) painel=turs.map(function(x){ return btF('diftur',x.id,E(x.nome),x.id===a.t); }).join('');
+      else if(a.fAb==='mat'&&ks.length) painel=ks.map(function(q){ return btF('difmat',q,E(q)+' ('+g[q].length+')',q===abM); }).join('');
       else if(a.fAb==='prof'&&temProf) painel=btF('difprof','','Todos os professores',!a.fProf)+profsF.map(function(p){ return btF('difprof',p[0],E(p[1]),a.fProf===p[0]); }).join('');
       else if(a.fAb==='per') painel=btF('difbim','','Todo o período',!a.fIni&&!a.fFim)+(pd9?pd9.datas.map(function(x,k){ return btF('difbim',k,E(pd9.nomes[k]),perNome===k); }).join(''):'')
         +'<div class="escnotf" style="flex:1 1 100%">'+campo('De','<input type="date" data-dif="fIni" value="'+(a.fIni||'')+'">')+campo('Até','<input type="date" data-dif="fFim" value="'+(a.fFim||'')+'">')+'</div>';
-      var barra='<div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px">'+(temTur?fb('tur','🏫 Turma · <span style="font-weight:600">'+E(turRot)+'</span>'):'')+(temProf?fb('prof','🧑‍🏫 Professor · <span style="font-weight:600">'+E(profRot)+'</span>'):'')+fb('per','📅 Período · <span style="font-weight:600">'+E(perRot)+'</span>')+'</div>'
+      var barra='<div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px">'+(temTur?fb('tur','🏫 Turma · <span style="font-weight:600">'+E(turRot)+'</span>'):'')+(ks.length?fb('mat','📘 Matéria · <span style="font-weight:600">'+E(abM||'Escolher')+'</span>'):'')+(temProf?fb('prof','🧑‍🏫 Professor · <span style="font-weight:600">'+E(profRot)+'</span>'):'')+fb('per','📅 Período · <span style="font-weight:600">'+E(perRot)+'</span>')+'</div>'
         +(painel?'<div class="esccard" style="margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px">'+painel+'</div>':'')
         +((a.fMat||a.fProf||a.fIni||a.fFim)?'<div style="margin:0 0 8px"><button type="button" class="esclink" data-ea="diflimpa">✖ Limpar filtros</button></div>':'');
       // 11/12/2026: pedido do dono: dentro da matéria, as aulas ficam em pastas por período (bimestre), como em Aulas AV1/AV2 do app da faculdade
@@ -11225,12 +11229,7 @@ if ('serviceWorker' in navigator) {
             +(on?'<div class="esccard escdiario" style="margin-top:6px">'+p.l.map(function(o){ return linha(o.d,o.ix); }).join('')+'</div>':''); }).join(''); };
       var cnt={}; vis.forEach(function(o){ var q=String(o.d.materia||'').toLowerCase(); cnt[q]=(cnt[q]||0)+1; sq[o.ix]=cnt[q]; });
       // 11/12/2026: pedido do dono: matérias em botões (mais profissional); toque abre as aulas da matéria, toque de novo (ou Esc) fecha
-      var sel=vis.filter(function(o){ return dentro(o); }), g={}; sel.forEach(function(o){ var q=o.d.materia||'—'; (g[q]=g[q]||[]).push(o); });
-      var ks=Object.keys(g).sort(cmpPt), edM=null; sel.forEach(function(o){ if(o.ix===a.ed) edM=o.d.materia||'—'; });
-      var abM=edM||(a.abreM==='__nenhuma'?'':(a.abreM&&g[a.abreM]?a.abreM:(ks.length===1?ks[0]:'')));
-      h=barra+(sel.length?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:10px 0">'+ks.map(function(q){ var on=q===abM;
-          return '<button type="button" class="escturbt" data-ea="difmat" data-v="'+E(q)+'" aria-pressed="'+on+'"'+(on?' style="background:var(--accent);color:#fff;border-color:var(--accent)"':'')+' title="'+(on?'Fechar':'Ver as aulas de '+E(q))+'">📘 '+E(q)+' <span style="margin-left:auto;font-weight:600;opacity:.85">'+g[q].length+' aula'+(g[q].length===1?'':'s')+'</span></button>'; }).join('')+'</div>'
-          +(abM?pastasPer(g[abM],abM):'<div class="escdim" style="padding:4px 2px">Toque numa matéria para ver as aulas registradas.</div>')
+      h=barra+(sel.length?(abM?pastasPer(g[abM],abM):'<div class="escdim" style="padding:4px 2px">Escolha a matéria no botão 📘 Matéria para ver as aulas.</div>')
         :'<div class="escvazio">Nada registrado com estes filtros.</div>');
     }
     // 06/12/2026: campo para incluir uma aula no diário (coordenação em qualquer matéria; professor na matéria dele)
@@ -16036,7 +16035,7 @@ if ('serviceWorker' in navigator) {
     if(a==='difprof'&&novAb&&novAb.tipo==='diario'){ novAb.fProf=b.getAttribute('data-v'); novAb.fAb=''; var y3=window.pageYOffset; desenharDiario(); window.scrollTo(0,y3); return; }
     if(a==='dmatb'&&novAb&&novAb.tipo==='diario'){ var vm=b.getAttribute('data-v'); novAb.dmat=vm; novAb.abreM=vm; novAb.ed=null; var y1=window.pageYOffset; desenharDiario(); window.scrollTo(0,y1); return; }
     if(a==='difper'&&novAb&&novAb.tipo==='diario'){ novAb.abrePer=novAb.abrePer||{}; novAb.abrePer[b.getAttribute('data-v')]=(b.getAttribute('aria-pressed')!=='true'); var y2=window.pageYOffset; desenharDiario(); window.scrollTo(0,y2); return; }
-    if(a==='difmat'&&novAb&&novAb.tipo==='diario'){ novAb.abreM=(b.getAttribute('aria-pressed')==='true')?'__nenhuma':b.getAttribute('data-v'); if(novAb.abreM!=='__nenhuma') novAb.dmat=novAb.abreM; var y0=window.pageYOffset; desenharDiario(); window.scrollTo(0,y0); return; }
+    if(a==='difmat'&&novAb&&novAb.tipo==='diario'){ novAb.fAb=''; novAb.abreM=(b.getAttribute('aria-pressed')==='true')?'__nenhuma':b.getAttribute('data-v'); if(novAb.abreM!=='__nenhuma') novAb.dmat=novAb.abreM; var y0=window.pageYOffset; desenharDiario(); window.scrollTo(0,y0); return; }
     if(a==='diflimpa'&&novAb&&novAb.tipo==='diario'){ novAb.fMat=''; novAb.fProf=''; novAb.fIni=''; novAb.fFim=''; desenharDiario(); return; }
     if(a==='shlimpa'){ subH.turma=''; subH.materia=''; subH.tit=''; subH.subst=''; var ys=window.pageYOffset; desenhar(); window.scrollTo(0,ys); return; }
     if(a==='ctlimpa'){ ctF.turma=''; ctF.materia=''; ctF.quem=''; var yl=window.pageYOffset; desenhar(); window.scrollTo(0,yl); return; }
