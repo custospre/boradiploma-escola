@@ -6315,7 +6315,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v514', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v515', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -15557,8 +15557,8 @@ if ('serviceWorker' in navigator) {
     if(!ts.length) return h+'<div class="escvazio">Nenhuma tarefa ainda. Use a lista pronta e depois ajuste as datas ao calendário da escola.</div>';
     h+=tpListaHTML(m,d,profs);
     var k='tp_porprof';
-    h+='<details class="esccard escturma" data-tk="'+k+'"'+(aberto[k]?' open':'')+'><summary><span class="escturcar">▶</span><b>🧑‍🏫 Ver por professor</b></summary><ul class="esclist">'
-      +profs.map(function(p){ return '<li><button type="button" class="esclink" data-ea="tpabrir" data-p="'+p.id+'">'+E(p.nome)+'</button></li>'; }).join('')+'</ul></details>';
+    h+='<details class="esccard escturma" data-tk="'+k+'"'+(aberto[k]?' open':'')+'><summary><span class="escturcar">▶</span><b>🧑‍🏫 Ver por professor</b></summary><div class="escacts">'
+      +profs.map(function(p){ return '<button type="button" class="escbtn2" data-ea="tpabrir" data-p="'+p.id+'">'+E(p.nome)+'</button>'; }).join('')+'</div></details>';
     return h;
   }
   function tpPdf(m,profId){ var s=tpCarrega(m); if(!s.d) return; var d=s.d, p=(d.professores||[]).filter(function(x){ return x.id===profId; })[0];
