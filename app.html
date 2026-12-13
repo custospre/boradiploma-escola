@@ -6326,7 +6326,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v534', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v535', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -9978,9 +9978,9 @@ if ('serviceWorker' in navigator) {
   var DESCANSO_MIN=15;
   function descanso(){ if(document.getElementById('escDescanso')||document.getElementById('escTrava')) return;
     var d=document.createElement('div'); d.id='escDescanso';
-    d.innerHTML='<img src="icons/logo.png" alt="BoraDiploma"><small>Toque para voltar</small>';
+    d.innerHTML='<div class="escDLogo"><img src="icons/logo.png" alt="BoraDiploma"><b class="escDNome">Bora<span>Diploma</span></b></div><small>Toque para voltar</small>';   // 13/12/2026: o nome do app vai junto com a logo
     document.body.appendChild(d);
-    var im=d.querySelector('img'), x=Math.random()*60+10, y=Math.random()*60+10, vx=0.18, vy=0.13;
+    var im=d.querySelector('.escDLogo'), x=Math.random()*60+10, y=Math.random()*60+10, vx=0.18, vy=0.13;
     var tm=setInterval(function(){ if(!document.body.contains(d)){ clearInterval(tm); return; }
       var w=im.offsetWidth/window.innerWidth*100, h=im.offsetHeight/window.innerHeight*100;
       x+=vx; y+=vy; if(x<0||x>100-w){ vx=-vx; x=Math.max(0,Math.min(x,100-w)); } if(y<0||y>100-h){ vy=-vy; y=Math.max(0,Math.min(y,100-h)); }
@@ -9991,7 +9991,9 @@ if ('serviceWorker' in navigator) {
     document.addEventListener('keydown',ek,true); }
   (function(){ if(document.getElementById('escDescCss')) return; var st=document.createElement('style'); st.id='escDescCss';
     st.textContent='#escDescanso{position:fixed;inset:0;z-index:2147483000;background:rgba(10,20,40,.92);cursor:pointer;overflow:hidden}'
-      +'#escDescanso img{position:absolute;width:min(38vw,220px);height:auto;animation:escPulsa 1.6s ease-in-out infinite;filter:drop-shadow(0 6px 18px rgba(0,0,0,.4))}'
+      +'#escDescanso .escDLogo{position:absolute;width:min(46vw,260px);display:flex;flex-direction:column;align-items:center;gap:8px}'
+      +'#escDescanso img{width:min(38vw,220px);height:auto;animation:escPulsa 1.6s ease-in-out infinite;filter:drop-shadow(0 6px 18px rgba(0,0,0,.4))}'
+      +'#escDescanso .escDNome{color:#fff;font-size:clamp(1.3rem,5vw,1.9rem);letter-spacing:.3px;text-shadow:0 2px 10px rgba(0,0,0,.5)}#escDescanso .escDNome span{color:#d9ad32}'
       +'#escDescanso small{position:absolute;left:0;right:0;bottom:24px;text-align:center;color:#fff;opacity:.75;font-size:.95rem}'
       +'@keyframes escPulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}';
     document.head.appendChild(st); })();
@@ -10110,7 +10112,7 @@ if ('serviceWorker' in navigator) {
     var hubN=false;
     secs.forEach(function(sx){ var g=sx.querySelector(':scope>.escgh'), c=g.cloneNode(true); [].forEach.call(c.querySelectorAll('.esccar,.esccount'),function(z){ z.remove(); });
       var tit=c.textContent.replace(/\s+/g,' ').trim(), nov=!!sx.querySelector('.escnovas,.escpz.perto,.compq tr.perto');
-      var onde=/Cadastro de aluno|Cardápio|Grade de hor|Declaraç|Mural de fotos|Matrículas/.test(tit)?'Informativo':(al?/[Nn]otas|[Ff]requência|[Tt]empo de estudo|Ocorrênc|Ranking|Destaque|Queda/:/Frequência|Notas|[Ss]imulado|Tempo de estudo|Ocorrênc|Queda|Ranking|Redaç|Destaque/).test(tit)?'Acompanhamento':/Avisos|Linha direta|Fale|Grupo|Disque|Pais|Avaliar|Pesquisa|Avaliação|Segurança/.test(tit)?'Comunicação':terc;
+      var onde=/Biblioteca|Cadastro de aluno|Cardápio|Grade de hor|Declaraç|Mural de fotos|Matrículas/.test(tit)?'Informativo':(al?/[Nn]otas|[Ff]requência|[Tt]empo de estudo|Ocorrênc|Ranking|Destaque|Queda/:/Frequência|Notas|[Ss]imulado|Tempo de estudo|Ocorrênc|Queda|Ranking|Redaç|Destaque/).test(tit)?'Acompanhamento':/Avisos|Linha direta|Fale|Grupo|Disque|Pais|Avaliar|Pesquisa|Avaliação|Segurança/.test(tit)?'Comunicação':terc;
       var bt='<button type="button" class="escturbt" data-ea="paisab" data-k="'+E(g.getAttribute('data-k'))+'">'+E(tit)+(nov?' <b class="escnovas">novo</b>':'')+'</button>';
       if(/Avisos no celular|Avisos da escola/.test(tit)) hubN=hubN||nov; else col[onde].push([tit,bt]);
       sx.classList.add('escoculto'); });
