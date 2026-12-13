@@ -6317,7 +6317,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v528', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v529', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7990,7 +7990,7 @@ if ('serviceWorker' in navigator) {
     else if(m.papel==='responsavel') h+=telaResp(m);
     else h+=telaProf(m);
     // 12/12/2026: o botão do código só aparece para quem ainda não tem escola de verdade; depois, os acessos novos são liberados pela coordenação
-    if(!modoRel&&!dados.some(function(x){ return x&&x.escola&&!x.escola.modelo; })) h+='<div class="escrodape"><button type="button" class="escbtn2" data-ea="outro">🔑 Tenho um código de acesso</button><p class="escdim" style="font-size:.8rem;margin:6px 2px 0">A sua escola te mandou um código de acesso? Toque, digite o código e você entra na sua escola. Quem cuida dos acessos é a coordenação da escola.</p></div>';
+    if(!modoRel&&m.papel==='professor'&&!dados.some(function(x){ return x&&x.escola&&!x.escola.modelo; })) h+='<div class="escrodape"><button type="button" class="escbtn2" data-ea="outro">🔑 Tenho um código de acesso</button><p class="escdim" style="font-size:.8rem;margin:6px 2px 0">A sua escola te mandou um código de acesso? Toque, digite o código e você entra na sua escola. Quem cuida dos acessos é a coordenação da escola.</p></div>';
     box.innerHTML=h; posDesenho();
   }
   function telaEntrar(){
@@ -8070,7 +8070,8 @@ if ('serviceWorker' in navigator) {
     [].forEach.call(box.children,function(x){ if(x!==hd) x.classList.add('escoculto'); });
     var d=document.createElement('div'); d.className='escavpg';
     d.innerHTML='<button type="button" class="escbtn2" data-ea="sair" data-avpg="1" title="Voltar (tecla Esc)">← Voltar</button><h2 class="esch2">📢 Avisos e recados</h2><div class="escturgr">'
-      +[['Celular',cel],['Comunicação',msg],['Prazos',qd]].filter(function(x){ return x[1]; }).map(function(x){ return '<div class="escturcol"><h4>'+x[0]+'</h4>'+x[1]+'</div>'; }).join('')+'</div>';
+      +[['Celular',cel],['Comunicação',msg],['Prazos',qd]].filter(function(x){ return x[1]; }).map(function(x){ return '<div class="escturcol"><h4>'+x[0]+'</h4>'+x[1]+'</div>'; }).join('')+'</div>'
+      +(!modoRel&&!dados.some(function(x){ return x&&x.escola&&!x.escola.modelo; })?'<div class="escrodape"><button type="button" class="escbtn2" data-ea="outro">🔑 Tenho um código de acesso</button><p class="escdim" style="font-size:.8rem;margin:6px 2px 0">A sua escola te mandou um código de acesso? Toque, digite o código e você entra na sua escola. Quem cuida dos acessos é a coordenação da escola.</p></div>':'');   // 13/12/2026: o botão do código mora aqui
     hd.after(d); }
   // 10/12/2026: pedido do dono: em todo o app, os grupos de botões viram sanfonas (como no Painel da Coordenação),
   // com os botões em colunas dentro de um quadro cinza (3 no computador, 1 no celular)
@@ -8082,18 +8083,22 @@ if ('serviceWorker' in navigator) {
     function um(q){ var ds=[].filter.call(q.children,function(c){ return c.tagName==='DETAILS'&&/^(cq_|psf_)/.test(c.getAttribute('data-tk')||''); }); if(ds.length<2) return;
       var key=ds[0].getAttribute('data-tk').split('_')[0], ativo=ABA[key]||''; if(ativo&&!ds.some(function(d){ return d.getAttribute('data-tk')===ativo; })) ativo='';
       q.classList.add('sfabas');
-      var sig=ativo+'|'+ds.map(function(d){ var n=d.querySelector('.escturn'); return d.getAttribute('data-tk')+':'+(d.querySelector('summary b')||{}).textContent+':'+(n?n.textContent:''); }).join('|');
+      var hb=q.querySelector(':scope>.escavhub')||(q.parentNode&&q.parentNode.querySelector(':scope>.escavhub')), hn=hb?(hb.querySelector('.escnovas')||{}).textContent||'':''; if(hb) hb.style.display='none';
+      var sig=ativo+'|'+(hb?'hub:'+hn:'')+'|'+ds.map(function(d){ var n=d.querySelector('.escturn'); return d.getAttribute('data-tk')+':'+(d.querySelector('summary b')||{}).textContent+':'+(n?n.textContent:''); }).join('|');
       var bar=q.querySelector(':scope>.sfbar');
       if(!bar||bar.getAttribute('data-sig')!==sig){ if(!bar){ bar=document.createElement('div'); bar.className='sfbar'; q.insertBefore(bar,ds[0]); } else q.insertBefore(bar,ds[0]);
         bar.setAttribute('data-sig',sig); bar.innerHTML='';
-        ds.forEach(function(d){ var tk=d.getAttribute('data-tk'), b=document.createElement('button'), n=d.querySelector('.escturn'); b.type='button'; b.className=ativo===tk?'escbtn':'escbtn2'; b.setAttribute('data-sfaba',tk); b.setAttribute('data-sfk',key); b.title='Mostra os botões desta coluna';
-          b.appendChild(document.createTextNode(((d.querySelector('summary b')||{}).textContent||'').trim())); if(n&&n.textContent.trim()){ var nv=document.createElement('b'); nv.className='escnovas'; nv.textContent=n.textContent.trim(); b.appendChild(nv); } bar.appendChild(b); }); }
+        var itens=ds.map(function(d){ var tk=d.getAttribute('data-tk'), b=document.createElement('button'), n=d.querySelector('.escturn'); b.type='button'; b.className=ativo===tk?'escbtn':'escbtn2'; b.setAttribute('data-sfaba',tk); b.setAttribute('data-sfk',key); b.title='Mostra os botões desta coluna';
+          var tx=((d.querySelector('summary b')||{}).textContent||'').trim(); b.appendChild(document.createTextNode(tx)); if(n&&n.textContent.trim()){ var nv=document.createElement('b'); nv.className='escnovas'; nv.textContent=n.textContent.trim(); b.appendChild(nv); } return {t:tx,b:b}; });
+        if(hb){ var hc=document.createElement('button'); hc.type='button'; hc.className='escbtn2'; hc.setAttribute('data-ea','hubabre'); hc.title=hb.title||''; hc.appendChild(document.createTextNode('Avisos e recados')); if(hn.trim()){ var hv=document.createElement('b'); hv.className='escnovas'; hv.textContent=hn.trim(); hc.appendChild(hv); } itens.push({t:'Avisos e recados',b:hc}); }
+        itens.sort(function(x,y){ return x.t.replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim().localeCompare(y.t.replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(),'pt',{sensitivity:'base'}); }).forEach(function(i){ bar.appendChild(i.b); }); }
       ds.forEach(function(d){ var on=d.getAttribute('data-tk')===ativo; d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
     function tudo(){ pend=false; [].forEach.call(document.querySelectorAll('.coordq'),um); }
     function agenda(){ if(pend) return; pend=true; requestAnimationFrame(tudo); }
     if(window.MutationObserver) new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true});
     document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sfaba]'); if(!b) return; var k=b.getAttribute('data-sfk'), tk=b.getAttribute('data-sfaba'); ABA[k]=(ABA[k]===tk?'':tk); tudo(); });
   })();
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-abrmat]'); if(!b) return; e.preventDefault(); var nb=document.getElementById('notesBtn'); if(nb) nb.click(); });
   function sfGrupo(tk,tit,inner,extra){ return '<details class="esccard escturma coordsf" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>'+tit+'</b><span class="escdim escturn"></span>'+(extra||'')+'</summary><div class="coordsfl">'+inner+'</div></details>'; }
   window.bdSfGrupo=sfGrupo;
   function coordQuadrosHTML(){ var so=window.bdCoordSo, g=(window.bdAcessoCoord||[]).filter(function(q){ return !so||String(so).split('|').indexOf(q[0])>=0; }).sort(porNome); if(!g.length) return '';
@@ -10078,6 +10083,7 @@ if ('serviceWorker' in navigator) {
       var bt='<button type="button" class="escturbt" data-ea="paisab" data-k="'+E(g.getAttribute('data-k'))+'">'+E(tit)+(nov?' <b class="escnovas">novo</b>':'')+'</button>';
       if(/Avisos no celular|Avisos da escola/.test(tit)) hubN=hubN||nov; else col[onde].push([tit,bt]);
       sx.classList.add('escoculto'); });
+    if(al) col[terc].push(['📚 Matérias','<button type="button" class="escturbt" data-abrmat="1" title="Abre as suas matérias e aulas.">📚 Matérias</button>']);   // 13/12/2026: a Matérias do índice também fica aqui
     var d=document.createElement('div'); d.className='coordq escpaismenu'; d.style.margin='0 0 12px';
     d.innerHTML=avHub(hubN?' <b class="escnovas">novo</b>':'')+Object.keys(col).filter(function(k){ return col[k].length; }).map(function(k){ return sfGrupo('psf_'+k.replace(/[^0-9A-Za-zÀ-ÿ]+/g,''),E(k),col[k].sort(function(a,b){ return nome(a[0]).localeCompare(nome(b[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return x[1]; }).join('')); }).join('');
     var card=box.querySelector(':scope>.esccard'); box.insertBefore(d,card&&(card.compareDocumentPosition(secs[0])&Node.DOCUMENT_POSITION_FOLLOWING)?card:secs[0]); }
