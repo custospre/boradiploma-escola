@@ -1832,8 +1832,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       function T2(nome){ var m=String(nome).match(/^([^A-Za-zÀ-ÿ0-9]+\s)?([\s\S]*)$/); return (m[1]||'')+m[2].toLocaleUpperCase('pt-BR')+' - '+QUEM; }
       // 07/12/2026 (09/12: os cinco quadros): cada quadro abre direto pelo índice, só com o quadro escolhido
       // 13/12/2026: pedido do dono: abaixo do Acesso Aluno, no índice, ficam Gestão operacional - Aluno e Informativo - Aluno
-      if(a.p==='aluno') return {label:a.t+(meu[a.p]?'':' 👁'), children:[{label:T2('⚙️ Gestão operacional'), act:'acesso:'+ai+':gop:0', vz:'Abrir gestão operacional do aluno', extra:'<small class="tdesc">Matérias, tarefas, agenda, biblioteca e tudo para estudar.</small>'},{label:T2('📰 Informativo'), act:'acesso:'+ai+':inf:0', vz:'Abrir informativo do aluno', extra:'<small class="tdesc">Acompanhamento, avisos e recados e comunicação com a escola.</small>'}], vz:'Abrir '+a.t.replace(/^\S+\s/,'')};
-      if(a.p==='responsavel'||a.p==='coordenacao') return {label:a.t+(meu[a.p]?'':' 👁'), act:'acesso:'+ai+':*:0', vz:'Abrir '+a.t.replace(/^\S+\s/,'')};   // 13/12/2026: Coordenação também abre direto a página   // 08/12/2026: pedido do dono: abre direto a tela de botões
+      if(a.p==='aluno'||a.p==='responsavel') return {label:a.t+(meu[a.p]?'':' 👁'), children:[{label:T2('⚙️ Gestão operacional'), act:'acesso:'+ai+':gop:0', vz:'Abrir gestão operacional '+(a.p==='aluno'?'do aluno':'dos pais'), extra:'<small class="tdesc">Matérias, tarefas, agenda, biblioteca e tudo para estudar.</small>'},{label:T2('📰 Informativo'), act:'acesso:'+ai+':inf:0', vz:'Abrir informativo '+(a.p==='aluno'?'do aluno':'dos pais'), extra:'<small class="tdesc">Acompanhamento, avisos e recados e comunicação com a escola.</small>'}], vz:'Abrir '+a.t.replace(/^\S+\s/,'')};
+      if(a.p==='coordenacao') return {label:a.t+(meu[a.p]?'':' 👁'), act:'acesso:'+ai+':*:0', vz:'Abrir '+a.t.replace(/^\S+\s/,'')};   // 13/12/2026: Coordenação também abre direto a página   // 08/12/2026: pedido do dono: abre direto a tela de botões
       function folha(x,gi,ii){ return {label:T2(x[0]), act:'acesso:'+ai+':'+gi+':'+ii, vz:'', extra:'<small class="tdesc">'+esc(x[1])+'</small>'}; }
       var NOMEAV={'k:avcel':'🔔 Avisos no celular','k:recados':'💬 Mensagens','@quadroeq':'📋 Quadro de prazos'};
       function comHub(l){ var tem=false, r=[]; l.forEach(function(x,ii){ if(NOMEAV[x[2]]) tem=true; else r.push(folha(x,0,ii)); });
@@ -6326,7 +6326,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v533', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v534', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8104,8 +8104,8 @@ if ('serviceWorker' in navigator) {
       ds.forEach(function(d){ var on=d.getAttribute('data-tk')===ativo; d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
     // 13/12/2026: Acesso Aluno: dois botões no alto (Gestão operacional - Aluno e Informativo - Aluno); o Informativo guarda Acompanhamento, Avisos e recados e Comunicação
     function umAluno(q){ var ds=[].filter.call(q.children,function(c){ return c.tagName==='DETAILS'&&/^psf_/.test(c.getAttribute('data-tk')||''); }); if(!ds.length) return;
-      q.classList.add('sfabas');
-      var est=null, inf=null, outros=[]; ds.forEach(function(d){ var t=d.getAttribute('data-tk'); if(t==='psf_Estudoseagenda') est=d; else if(t==='psf_Informativo') inf=d; else outros.push(d); });
+      q.classList.add('sfabas'); var qm=q.getAttribute('data-pal')==='pais'?'Pais':'Aluno';
+      var est=null, inf=null, outros=[]; ds.forEach(function(d){ var t=d.getAttribute('data-tk'); if(t==='psf_Estudoseagenda'||t==='psf_Escolaeagenda') est=d; else if(t==='psf_Informativo') inf=d; else outros.push(d); });
       var top=ABA.top||'', sub=ABA.psf||''; if(top!=='ges'&&top!=='inf') top=''; if(sub&&!outros.some(function(d){ return d.getAttribute('data-tk')===sub; })) sub='';
       var hb=q.querySelector(':scope>.escavhub'), hn=hb?(hb.querySelector('.escnovas')||{}).textContent||'':''; if(hb) hb.style.display='none';
       function nv(d){ var n=d&&d.querySelector('.escturn'); return n?n.textContent.trim():''; }
@@ -8115,15 +8115,15 @@ if ('serviceWorker' in navigator) {
       if(!bar||bar.getAttribute('data-sig')!==sig){ if(!bar){ bar=document.createElement('div'); bar.className='sfbar sfalu'; } q.insertBefore(bar,ds[0]); bar.className='sfbar sfalu'; bar.setAttribute('data-sig',sig); bar.innerHTML='';
         function mk(txt,cls,attrs,nov){ var b=document.createElement('button'); b.type='button'; b.className=cls; for(var k in attrs) b.setAttribute(k,attrs[k]); b.appendChild(document.createTextNode(txt)); if(nov){ var v=document.createElement('b'); v.className='escnovas'; v.textContent=nov; b.appendChild(v); } return b; }
         var r1=document.createElement('div'); r1.className='sfrow';
-        r1.appendChild(mk('Gestão operacional - Aluno',top==='ges'?'escbtn':'escbtn2',{'data-sfaba':'ges','data-sfk':'top',title:'Matérias, tarefas, agenda, biblioteca e tudo para estudar.'},nGes));
-        r1.appendChild(mk('Informativo - Aluno',top==='inf'?'escbtn':'escbtn2',{'data-sfaba':'inf','data-sfk':'top',title:'Acompanhamento, avisos e recados e comunicação com a escola.'},nInf));
+        r1.appendChild(mk('Gestão operacional - '+qm,top==='ges'?'escbtn':'escbtn2',{'data-sfaba':'ges','data-sfk':'top',title:'Matérias, tarefas, agenda, biblioteca e tudo para estudar.'},nGes));
+        r1.appendChild(mk('Informativo - '+qm,top==='inf'?'escbtn':'escbtn2',{'data-sfaba':'inf','data-sfk':'top',title:'Acompanhamento, avisos e recados e comunicação com a escola.'},nInf));
         bar.appendChild(r1);
         if(top==='inf'){ var it=outros.map(function(d){ var tx=((d.querySelector('summary b')||{}).textContent||'').trim(), tk=d.getAttribute('data-tk'); return {t:tx,b:mk(tx,sub===tk?'escbtn':'escbtn2',{'data-sfaba':tk,'data-sfk':'psf',title:'Mostra os botões desta coluna'},nv(d))}; });
           if(hb) it.push({t:'Avisos e recados',b:mk('Avisos e recados','escbtn2',{'data-ea':'hubabre',title:hb.title||''},hn.trim())});
           var r2=document.createElement('div'); r2.className='sfrow'; it.sort(function(x,y){ return x.t.localeCompare(y.t,'pt',{sensitivity:'base'}); }).forEach(function(i){ r2.appendChild(i.b); }); bar.appendChild(r2); } }
       ds.forEach(function(d){ var tk=d.getAttribute('data-tk'), on=(d===est)?top==='ges':(d===inf)?top==='inf':(top==='inf'&&tk===sub); d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
     window.bdAbaTop=function(v){ ABA.top=v; ABA.psf=''; };
-    function um(q){ if(q.getAttribute('data-pal')==='aluno') umAluno(q); else umBase(q); }
+    function um(q){ if(q.getAttribute('data-pal')) umAluno(q); else umBase(q); }
     function tudo(){ pend=false; [].forEach.call(document.querySelectorAll('.coordq'),um); }
     function agenda(){ if(pend) return; pend=true; requestAnimationFrame(tudo); }
     if(window.MutationObserver) new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true});
@@ -10105,17 +10105,17 @@ if ('serviceWorker' in navigator) {
   var paisDe=null;
   function menuPais(){ if(!box) return; var m=atual(); if(!m||!/^(responsavel|aluno)$/.test(m.papel)||m.bloqueado||precisaTermo(m)||modoRel||!box.querySelector(':scope>.eschead')) return;
     var secs=[].filter.call(box.children,function(c){ return c.classList.contains('escsec'); }); if(!secs.length) return;
-    var al=m.papel==='aluno', terc=al?'Estudos e agenda':'Escola e agenda', col=al?{'Informativo':[],'Acompanhamento':[],'Comunicação':[]}:{'Acompanhamento':[],'Comunicação':[]}; col[terc]=[];
+    var al=m.papel==='aluno', terc=al?'Estudos e agenda':'Escola e agenda', col={'Informativo':[],'Acompanhamento':[],'Comunicação':[]}; col[terc]=[];
     function nome(x){ return x.replace(/[^0-9A-Za-zÀ-ÿ ]+/g,'').trim(); }
     var hubN=false;
     secs.forEach(function(sx){ var g=sx.querySelector(':scope>.escgh'), c=g.cloneNode(true); [].forEach.call(c.querySelectorAll('.esccar,.esccount'),function(z){ z.remove(); });
       var tit=c.textContent.replace(/\s+/g,' ').trim(), nov=!!sx.querySelector('.escnovas,.escpz.perto,.compq tr.perto');
-      var onde=al&&/Cadastro de aluno|Cardápio|Grade de hor|Declaraç|Mural de fotos|Matrículas/.test(tit)?'Informativo':(al?/[Nn]otas|[Ff]requência|[Tt]empo de estudo|Ocorrênc|Ranking|Destaque|Queda/:/Frequência|Notas|[Ss]imulado|Tempo de estudo|Ocorrênc|Queda|Ranking|Redaç|Destaque/).test(tit)?'Acompanhamento':/Avisos|Linha direta|Fale|Grupo|Disque|Pais|Avaliar|Pesquisa|Avaliação|Segurança/.test(tit)?'Comunicação':terc;
+      var onde=/Cadastro de aluno|Cardápio|Grade de hor|Declaraç|Mural de fotos|Matrículas/.test(tit)?'Informativo':(al?/[Nn]otas|[Ff]requência|[Tt]empo de estudo|Ocorrênc|Ranking|Destaque|Queda/:/Frequência|Notas|[Ss]imulado|Tempo de estudo|Ocorrênc|Queda|Ranking|Redaç|Destaque/).test(tit)?'Acompanhamento':/Avisos|Linha direta|Fale|Grupo|Disque|Pais|Avaliar|Pesquisa|Avaliação|Segurança/.test(tit)?'Comunicação':terc;
       var bt='<button type="button" class="escturbt" data-ea="paisab" data-k="'+E(g.getAttribute('data-k'))+'">'+E(tit)+(nov?' <b class="escnovas">novo</b>':'')+'</button>';
       if(/Avisos no celular|Avisos da escola/.test(tit)) hubN=hubN||nov; else col[onde].push([tit,bt]);
       sx.classList.add('escoculto'); });
     if(al) col[terc].push(['📚 Matérias','<button type="button" class="escturbt" data-abrmat="1" title="Abre as suas matérias e aulas.">📚 Matérias</button>']);   // 13/12/2026: a Matérias do índice também fica aqui
-    var d=document.createElement('div'); d.className='coordq escpaismenu'; d.style.margin='0 0 12px'; if(al) d.setAttribute('data-pal','aluno');
+    var d=document.createElement('div'); d.className='coordq escpaismenu'; d.style.margin='0 0 12px'; d.setAttribute('data-pal',al?'aluno':'pais');
     d.innerHTML=avHub(hubN?' <b class="escnovas">novo</b>':'')+Object.keys(col).filter(function(k){ return col[k].length; }).map(function(k){ return sfGrupo('psf_'+k.replace(/[^0-9A-Za-zÀ-ÿ]+/g,''),E(k),col[k].sort(function(a,b){ return nome(a[0]).localeCompare(nome(b[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return x[1]; }).join('')); }).join('');
     var card=box.querySelector(':scope>.esccard'); box.insertBefore(d,card&&(card.compareDocumentPosition(secs[0])&Node.DOCUMENT_POSITION_FOLLOWING)?card:secs[0]); }
   function aplicaFoco(){ if(!box) return; var bar=box.querySelector('.escfocobar'); if(bar) bar.remove();
