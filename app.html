@@ -626,6 +626,7 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
 #view-subject:not(.secmode):not(.estmode) .dsection>.dsbody{margin-top:0}
 #subBar{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;margin:0 0 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}#subBar button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none}#subBar button:hover{border-color:var(--accent)}#subBar button.escbtn{background:var(--accent);color:#fff;border-color:var(--accent)}
 #view-subject.secmode #subBar,#view-subject.estmode #subBar{display:none}
+#view-subject.aulamode #estHead{display:block}#view-subject.aulamode>.subrow,#view-subject.aulamode>.dsection,#view-subject.aulamode>.subnomerow>*:not(.vtTop){display:none}#view-subject.aulamode #subBar{display:block;background:none;border:none;padding:0;margin:0}#view-subject.aulamode #subBar>*:not(#aulasBody){display:none!important}#view-subject.aulamode #subBar>#aulasBody{display:block}
 #view-subject:not(.secmode):not(.estmode) .profrow:not(.profopen){display:none}
 .subrow{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .subrow input{flex:1 1 150px;min-width:120px;font-family:var(--font-head);font-size:.9rem;
@@ -1535,8 +1536,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     // 06/12/2026: dentro de uma subtela da Minha escola (Diário, Notas, Chamada, Ficha…), "Página anterior" volta para a tela de onde veio, como o Esc
     var ve=document.getElementById('view-escola'), eb=document.getElementById('escBox');
     if(ve&&!ve.hidden&&eb){ var sai=[].filter.call(eb.querySelectorAll('[data-ea="sair"]'),function(b){ return b.offsetParent; })[0]; if(sai){ sai.click(); return; } }
-    if(curNoteId){ if(curIsEst) openSubject(curSubjectId,{est:true,estItem:curNoteId}); else openSubject(curSubjectId); }
-    else if(curSubjectId){ showSubjects(); }
+    if(curNoteId){ if(curIsEst) openSubject(curSubjectId,{est:true,estItem:curNoteId}); else openSubject(curSubjectId,aulasVolta?{aulas:true}:undefined); }
+    else if(curSubjectId){ if(viewSubject.classList.contains('aulamode')) openSubject(curSubjectId); else showSubjects(); }
     else if(window.bdMatVolta&&!viewNotes.hidden&&window.bdEscolaIr){ var mv=window.bdMatVolta; window.bdMatVolta=null; if(window.bdAbaTop) window.bdAbaTop('ges'); window.bdEscolaIr(mv.id); }
     else if(active){ openFolder(folderOf[active].id); }
     else { showIndex(); }
@@ -2215,7 +2216,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   function caminhoMonta(){ [].forEach.call(document.querySelectorAll('.bdCam'),function(x){ x.remove(); }); [].forEach.call(document.querySelectorAll('.bdTemCab'),function(x){ x.classList.remove('bdTemCab'); });
     var vn=document.getElementById('view-notes'), vs=document.getElementById('view-subject'), host=null, fim=[];
     if(vn&&!vn.hidden){ host=vn; fim=['Matérias']; }
-    else if(vs&&!vs.hidden&&curSubjectId){ var sb=findSub(getSubs(),curSubjectId); host=vs; fim=['<button type="button" class="camlk" data-cam="mat">Matérias</button>',esc((sb&&sb.name)||'matéria')]; }
+    else if(vs&&!vs.hidden&&curSubjectId){ var sb=findSub(getSubs(),curSubjectId); host=vs; fim=['<button type="button" class="camlk" data-cam="mat">Matérias</button>']; if(vs.classList.contains('aulamode')) fim.push('<button type="button" class="camlk" data-cam="sub">'+esc((sb&&sb.name)||'matéria')+'</button>','Aulas'); else fim.push(esc((sb&&sb.name)||'matéria')); }
     if(!host) return; var o=window.bdMatVolta;
     var cam='<button type="button" class="camlk" data-cam="ini">Início</button>'+(o?'<span class="camsep"> › </span><button type="button" class="camlk" data-cam="esc">'+o.rot+'</button>':'')+fim.map(function(x){ return '<span class="camsep"> › </span>'+x; }).join('');
     var d=document.createElement('div'); d.className='bdCam';
@@ -2227,6 +2228,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(k==='ini'){ var hb=document.getElementById('homeBtn'); if(hb) hb.click(); }
     else if(k==='esc'){ var mv=window.bdMatVolta; if(mv&&window.bdEscolaIr){ window.bdMatVolta=null; if(window.bdAbaTop) window.bdAbaTop('ges'); window.bdEscolaIr(mv.id); } }
     else if(k==='mat'){ showSubjects(); }
+    else if(k==='sub'){ if(curSubjectId) openSubject(curSubjectId); }
     else if(k==='voltar'){ var bk=document.getElementById('backBtn'); if(bk) bk.click(); } });
   function showSubjects(){
     flushAll(); active=null; curFolder=null; curNoteId=null; curSubjectId=null;
@@ -2260,9 +2262,9 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   }
 
   // --- single Matéria (aulas list) ---
-  var itemViewOn=false,itemViewSec='',itemViewId='',itemViewIcon='';
+  var itemViewOn=false,itemViewSec='',itemViewId='',itemViewIcon='',aulasVolta=false;
   function openSubject(sid,opt){
-    flushAll(); opt=opt||{};
+    flushAll(); opt=opt||{}; aulasVolta=!!(opt.aulas&&!opt.est);
     var a=getSubs(); var s=findSub(a,sid); if(!s){ showSubjects(); return; }
     estFromAula=opt.fromAula||null;
     [].slice.call(document.querySelectorAll('#view-subject .dsection')).forEach(function(d){ d.classList.remove('open'); });
@@ -2270,15 +2272,17 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(opt.est) SEC=null;
     viewSubject.classList.toggle('estmode',!!opt.est);
     viewSubject.classList.toggle('secmode',!!SEC);
+    viewSubject.classList.toggle('aulamode',!!opt.aulas&&!opt.est&&!SEC);
     [].slice.call(document.querySelectorAll('#view-subject .dsection')).forEach(function(d){ d.classList.remove('showsec'); });
     if(SEC){ var sx=document.getElementById(SEC.id); if(sx){ sx.classList.add('showsec','open'); } }
     var estTitle=document.getElementById('estTitle'); if(estTitle) estTitle.textContent=SEC?(SEC.t+' — '+(s.name||'matéria')):('📚 Material de Estudo — '+(s.name||'matéria'));
-    var estLead=document.getElementById('estLead'); if(estLead) estLead.textContent=SEC?SEC.d:'Materiais de estudo desta matéria. As aulas ficam somente na página da matéria';
+    if(estTitle&&opt.aulas&&!opt.est&&!SEC) estTitle.textContent='📝 Aulas — '+(s.name||'matéria');
+    var estLead=document.getElementById('estLead'); if(estLead) estLead.textContent=(opt.aulas&&!opt.est&&!SEC)?'Aulas desta matéria':SEC?SEC.d:'Materiais de estudo desta matéria. As aulas ficam somente na página da matéria';
     curSubjectId=sid; curNoteId=null; active=null; curFolder=null; setActSub(sid); var vab0=document.getElementById('voltaAulaBtn'); if(vab0) vab0.hidden=true;
     hideViews(); viewSubject.hidden=false; hideControls();
     backBtn.hidden=false; backBtn.textContent='← Página anterior';
     var ITEM=SEC&&opt.item?((s[opt.sec]||[]).filter(function(x){return x.id===opt.item;})[0]||null):null;
-    crumb.innerHTML=ITEM?('<span class="dim">Início › '+esc(s.name||'matéria')+' › '+SEC.t.slice(SEC.t.indexOf(' ')+1)+' ›</span> '+esc(ITEM.label||'')):(opt.est||SEC)?('<span class="dim">Início › '+esc(s.name||'matéria')+' ›</span> '+(SEC?(SEC.t.slice(SEC.t.indexOf(' ')+1)):'Material de Estudo')):('<span class="dim">Início › Matérias ›</span> '+esc(s.name||'matéria'));
+    crumb.innerHTML=ITEM?('<span class="dim">Início › '+esc(s.name||'matéria')+' › '+SEC.t.slice(SEC.t.indexOf(' ')+1)+' ›</span> '+esc(ITEM.label||'')):(opt.aulas&&!opt.est&&!SEC)?('<span class="dim">Início › '+esc(s.name||'matéria')+' ›</span> Aulas'):(opt.est||SEC)?('<span class="dim">Início › '+esc(s.name||'matéria')+' ›</span> '+(SEC?(SEC.t.slice(SEC.t.indexOf(' ')+1)):'Material de Estudo')):('<span class="dim">Início › Matérias ›</span> '+esc(s.name||'matéria'));
     subName.value=s.name||''; subProf.value=s.prof||'';
     if(subFone) subFone.value=s.fone||''; if(subEmail) subEmail.value=s.email||'';
     if(subPer){ subPer.value=s.periodo||''; var dl=document.getElementById('subPerList'); if(dl) dl.innerHTML=periodos().map(function(p){ return '<option value="'+escAttr(p)+'">'; }).join(''); }
@@ -2322,7 +2326,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       var itens=SUBSEC.map(function(x){ var b=document.createElement('button'); b.type='button'; b.setAttribute('data-sec',x[0]); b.textContent=x[1]; return {t:x[1],b:b}; });
       var pbt=document.createElement('button'); pbt.type='button'; pbt.setAttribute('data-prof','1'); pbt.textContent='Professor'; pbt.title='Nome, e-mail e WhatsApp do professor desta matéria.'; var pwr=document.createElement('div'); pwr.className='profwrap'; pwr.appendChild(pbt); itens.push({t:'Professor',b:pwr});
       var abt=document.createElement('button'); abt.type='button'; abt.setAttribute('data-aulas','1'); abt.textContent='Aulas'; abt.title='Mostrar ou esconder as aulas desta matéria.'; itens.push({t:'Aulas',b:abt});
-      abt.addEventListener('click',function(){ var ad=document.getElementById('aulasBody'); if(ad){ ad.classList.toggle('aulasopen'); subBarSync(); } });
+      abt.addEventListener('click',function(){ if(curSubjectId) openSubject(curSubjectId,{aulas:true}); });
       var bxd=document.createElement('button'); bxd.type='button'; bxd.className='escbtn2'; bxd.textContent='🗑 Excluir matéria'; itens.push({t:'Excluir matéria',b:bxd});
       bxd.addEventListener('click',function(){ if(curSubjectId&&confirm('Excluir esta matéria com todas as aulas e materiais?')){ delSubject(curSubjectId); showSubjects(); } });
       var plb=vs.querySelector('.subperlbl'), nrw=vs.querySelector(':scope>.subnomerow'), nin=document.getElementById('subName'); if(plb&&nrw&&nin&&plb.parentNode!==nrw){ var old=plb.parentNode; nin.after(plb); if(old&&old.classList.contains('subrow')&&!old.children.length) old.remove(); }
@@ -6367,7 +6371,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v550', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v551', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8658,17 +8662,19 @@ if ('serviceWorker' in navigator) {
   function simRedes(){ var d=box.querySelector('#simItens'); if(d) d.innerHTML=simLista(simMatSel); }
   // sinal de "processando" enquanto a IA monta o simulado
   var SIMFR=['✨ A IA está lendo o material e as suas aulas…','📚 Separando os assuntos…','✍️ Escrevendo as questões…','🔎 Conferindo as alternativas…','💡 Preparando as explicações…','⏳ Quase pronto…'];
-  var simIni=0, simTick=null;
+  var simIni=0, simTick=null, simFiltro='';
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-ea]'); if(!b) return; var ea=b.getAttribute('data-ea')||''; if(ea==='sair'||/^sim/.test(ea)) return; simFiltro=''; },true);
   function simRelogio(on){ clearInterval(simTick); simTick=null; if(!on) return; simIni=Date.now();
     simTick=setInterval(function(){ var t=Math.round((Date.now()-simIni)/1000), a=box.querySelector('#simSeg'), f=box.querySelector('#simFrase');
       if(!a){ return; } a.textContent=(t<60?t+' s':Math.floor(t/60)+' min '+(t%60)+' s'); if(f) f.textContent=SIMFR[Math.min(SIMFR.length-1,Math.floor(t/12))]; },1000); }
   function simHTML(m){
-    var meus=sims.filter(function(s){ return s.membro_id===m.membro_id; }), seg=segundaISO();
+    var todos=sims.filter(function(s){ return s.membro_id===m.membro_id; }), seg=segundaISO();
+    var meus=simFiltro?todos.filter(function(s){ return sem(s.materia)===sem(simFiltro); }):todos;   // 13/12/2026: vindo de dentro de uma matéria, só os simulados dela
     // pendente = gerado e não respondido; pode = ainda tem simulado para gerar (sem o SQL novo: 1 por semana, como antes)
     var pend=meus.filter(function(s){ return !s.respondido; })[0], esta=meus.filter(function(s){ return s.semana===seg&&s.respondido; })[0];
-    var pode=simSaldo!=null?simSaldo>0:!meus.some(function(s){ return s.semana===seg; }), mostra=pend||(!pode?esta:null);
+    var pode=simSaldo!=null?simSaldo>0:!todos.some(function(s){ return s.semana===seg; }), mostra=pend||(!pode?esta:null);
     var velhos=meus.filter(function(s){ return s!==mostra; });
-    var h='<h2 class="esch2">📝 Simulados</h2><div class="esccard escsim">';
+    var h='<h2 class="esch2">📝 Simulados'+(simFiltro?' — '+E(simFiltro):'')+'</h2><div class="esccard escsim">';
     if(!pend&&pode){
       var ms=materiasDoAluno(m);
       if(simMatSel!=='__outra'&&ms.indexOf(simMatSel)<0) simMatSel=ms[0]||'__outra';
@@ -16638,7 +16644,7 @@ if ('serviceWorker' in navigator) {
       if(e.target.id==='tuVel'){ window.bdIaVel(+e.target.value); return; }
       if(e.target.id==='mkSair'){ var v=+e.target.value||0; salvarMarca({sair_min:v},v?'O app vai sair sozinho depois de '+minTxt(v)+' parado':'O app não sai mais sozinho'); return; } if(e.target.id==='simConteudo'){ simConteudo=e.target.value; } if(e.target.id==='simOutra'){ simOutraPre=e.target.value; } if(e.target.id==='simMat'){ simMatSel=e.target.value; var o=box.querySelector('#simOutra'); if(o){ o.hidden=e.target.value!=='__outra'; if(!o.hidden) o.focus(); } simRedes(); } var si=e.target.getAttribute&&e.target.getAttribute('data-simi'); if(si!=null){ simMarc(simMatSel)[si]=e.target.checked; simRedes(); } }); } pararTudo(); if(dados.length) desenhar(); if(!escFresco()) carregar(); } };
   // 📝 abrir só a parte de Simulados (do índice ou de dentro de uma matéria), já com a matéria escolhida
-  window.bdSimuladoDe=function(materia){ materia=String(materia||'').trim();
+  window.bdSimuladoDe=function(materia){ materia=String(materia||'').trim(); simFiltro=materia;
     var al=null; dados.some(function(m){ if(m.papel==='aluno'){ al=m.membro_id; return true; } });
     if(!al){ var mp=null; try{ mp=JSON.parse(localStorage.getItem('bd_esc_mapa')||'null'); }catch(_){} ((mp&&mp.papeis)||[]).some(function(p){ if(p.papel==='aluno'){ al=p.id; return true; } }); }
     if(materia){ var ma=al&&dados.filter(function(m){ return m.membro_id===al; })[0], ms=ma?materiasDoAluno(ma):[], ach=ms.filter(function(x){ return sem(x)===sem(materia); })[0];
