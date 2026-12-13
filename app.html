@@ -5548,8 +5548,11 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     if(atualiza&&!prazoModal.hidden){ prazoBody.innerHTML=h; return; }
     // 05/12/2026: logo do colégio no cabeçalho do Quadro de Avisos
     try{ var plg=document.getElementById('prazoLogo'), pmk=JSON.parse(localStorage.getItem('esc_marca')||'null'); if(plg){ if(pmk&&pmk.logo){ if(plg.getAttribute('src')!==pmk.logo) plg.src=pmk.logo; plg.alt=pmk.nome||''; plg.hidden=false; } else plg.hidden=true; } }catch(_){}
-    prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(!document.querySelector('.esctrava')){ if(document.activeElement) document.activeElement.blur(); prazoClose.focus(); } }catch(e){}
+    prazoBody.innerHTML=h; prazoModal.hidden=false; try{ if(!document.querySelector('.esctrava')){ if(document.activeElement) document.activeElement.blur(); prazoClose.focus({preventScroll:true}); } }catch(e){}
   }
+  // 13/12/2026: ao abrir ou fechar o Quadro de Avisos, o índice volta ao topo (antes os primeiros itens ficavam escondidos)
+  function topoIndice(){ var vi=document.getElementById('view-index'); if(!vi||vi.hidden) return; try{ window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0; [].forEach.call(vi.querySelectorAll('*'),function(e){ if(e.scrollTop>0) e.scrollTop=0; }); }catch(_){} }
+  if(prazoModal&&window.MutationObserver) new MutationObserver(function(){ setTimeout(topoIndice,0); setTimeout(topoIndice,350); }).observe(prazoModal,{attributes:true,attributeFilter:['hidden']});
   if(prazoClose) prazoClose.addEventListener('click',function(){ prazoModal.hidden=true; prazoFechado=true; });
   if(prazoBody) prazoBody.addEventListener('click',function(e){ var mb=e.target.closest('[data-menu]'); if(mb){ przMenu=!przMenu; checkPrazos(true,true); return; } var mm=e.target.closest('[data-mmat]'); if(mm){ przMenuMat=!przMenuMat; checkPrazos(true,true); return; } var fm=e.target.closest('[data-fmat]'); if(fm){ przMat=fm.getAttribute('data-fmat'); przMenu=false; przMenuMat=false; checkPrazos(true,true); prazoBody.scrollTop=0; return; } var bf=e.target.closest('[data-f]'); if(bf){ przFiltro=bf.getAttribute('data-f'); przMenu=false; przMenuMat=false; checkPrazos(true,true); prazoBody.scrollTop=0; return; } var sa=e.target.closest('[data-sa]'); if(sa){ var gp=sa.closest('.przgrp'); gp.classList.toggle('open'); przAb[sa.getAttribute('data-sa')]=gp.classList.contains('open'); return; } if(e.target.closest('[data-fm]')) return; var ir=e.target.closest('[data-ir]'); if(ir){ prazoModal.hidden=true; prazoFechado=true; if(window.bdIrParte) window.bdIrParte(ir.getAttribute('data-ir')); return; } var r=e.target.closest('[data-avesc]'); if(!r) return; prazoModal.hidden=true; prazoFechado=true; if(window.bdDstAbrirAvisos) window.bdDstAbrirAvisos(r.getAttribute('data-avesc')); });
   document.addEventListener('keydown',function(e){ if(prazoModal && !prazoModal.hidden && (e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); e.stopPropagation(); prazoModal.hidden=true; prazoFechado=true; } },true);
@@ -6314,7 +6317,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v527', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v528', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8071,6 +8074,26 @@ if ('serviceWorker' in navigator) {
     hd.after(d); }
   // 10/12/2026: pedido do dono: em todo o app, os grupos de botões viram sanfonas (como no Painel da Coordenação),
   // com os botões em colunas dentro de um quadro cinza (3 no computador, 1 no celular)
+  // 13/12/2026: pedido do dono: as colunas (Acessos e cadastros, Acompanhamento, Comunicação...) viram uma fileira de botões;
+  // tocar num botão mostra só os botões daquela coluna logo abaixo (Coordenação, Aluno e Pais). As sanfonas continuam por baixo.
+  var ABA={};
+  (function(){ var st=document.createElement('style'); st.textContent='.sfabas>details.coordsf{display:none}.sfabas>details.coordsf.sfativo{display:block}.sfabas>details.coordsf.sfativo>summary{display:none}.sfbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.sfbar button{padding:8px 14px}.sfbar .escnovas{margin-left:4px;font-size:.75rem}'; document.head.appendChild(st);
+    var pend=false;
+    function um(q){ var ds=[].filter.call(q.children,function(c){ return c.tagName==='DETAILS'&&/^(cq_|psf_)/.test(c.getAttribute('data-tk')||''); }); if(ds.length<2) return;
+      var key=ds[0].getAttribute('data-tk').split('_')[0], ativo=ABA[key]||''; if(ativo&&!ds.some(function(d){ return d.getAttribute('data-tk')===ativo; })) ativo='';
+      q.classList.add('sfabas');
+      var sig=ativo+'|'+ds.map(function(d){ var n=d.querySelector('.escturn'); return d.getAttribute('data-tk')+':'+(d.querySelector('summary b')||{}).textContent+':'+(n?n.textContent:''); }).join('|');
+      var bar=q.querySelector(':scope>.sfbar');
+      if(!bar||bar.getAttribute('data-sig')!==sig){ if(!bar){ bar=document.createElement('div'); bar.className='sfbar'; q.insertBefore(bar,ds[0]); } else q.insertBefore(bar,ds[0]);
+        bar.setAttribute('data-sig',sig); bar.innerHTML='';
+        ds.forEach(function(d){ var tk=d.getAttribute('data-tk'), b=document.createElement('button'), n=d.querySelector('.escturn'); b.type='button'; b.className=ativo===tk?'escbtn':'escbtn2'; b.setAttribute('data-sfaba',tk); b.setAttribute('data-sfk',key); b.title='Mostra os botões desta coluna';
+          b.appendChild(document.createTextNode(((d.querySelector('summary b')||{}).textContent||'').trim())); if(n&&n.textContent.trim()){ var nv=document.createElement('b'); nv.className='escnovas'; nv.textContent=n.textContent.trim(); b.appendChild(nv); } bar.appendChild(b); }); }
+      ds.forEach(function(d){ var on=d.getAttribute('data-tk')===ativo; d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
+    function tudo(){ pend=false; [].forEach.call(document.querySelectorAll('.coordq'),um); }
+    function agenda(){ if(pend) return; pend=true; requestAnimationFrame(tudo); }
+    if(window.MutationObserver) new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true});
+    document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sfaba]'); if(!b) return; var k=b.getAttribute('data-sfk'), tk=b.getAttribute('data-sfaba'); ABA[k]=(ABA[k]===tk?'':tk); tudo(); });
+  })();
   function sfGrupo(tk,tit,inner,extra){ return '<details class="esccard escturma coordsf" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>'+tit+'</b><span class="escdim escturn"></span>'+(extra||'')+'</summary><div class="coordsfl">'+inner+'</div></details>'; }
   window.bdSfGrupo=sfGrupo;
   function coordQuadrosHTML(){ var so=window.bdCoordSo, g=(window.bdAcessoCoord||[]).filter(function(q){ return !so||String(so).split('|').indexOf(q[0])>=0; }).sort(porNome); if(!g.length) return '';
