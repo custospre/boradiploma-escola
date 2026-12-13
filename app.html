@@ -624,7 +624,7 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
 .bdCam{margin:0 0 10px;font-size:.92rem;color:var(--muted,#6b6455)}.camlk{all:unset;cursor:pointer;color:var(--accent);font-weight:600}.camlk:hover{text-decoration:underline}.camsep{opacity:.6}.bdTemCab>.vtTop,.bdTemCab .subnomerow>.vtTop{display:none!important}.bdCamEsc{margin:0 0 14px}.bdCamEsc .escsub{display:inline-block;vertical-align:middle}.bdCamEsc .vtTop{display:inline-block;vertical-align:middle;margin:4px 10px 4px 0}.escsub .camlk{font-weight:600}
 #view-subject:not(.secmode):not(.estmode) .dstoggle{display:none}
 #view-subject:not(.secmode):not(.estmode) .dsection>.dsbody{margin-top:0}
-#subBar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#subBar button{padding:8px 14px}
+#subBar{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;margin:0 0 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}#subBar button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none}#subBar button:hover{border-color:var(--accent)}#subBar button.escbtn{background:var(--accent);color:#fff;border-color:var(--accent)}
 #view-subject.secmode #subBar,#view-subject.estmode #subBar{display:none}
 #view-subject:not(.secmode):not(.estmode) .profrow:not(.profopen){display:none}
 .subrow{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
@@ -6364,7 +6364,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v546', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v547', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
