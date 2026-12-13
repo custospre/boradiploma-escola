@@ -2097,6 +2097,43 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       resumo:['Yesterday, last week e ago indicam passado.','Na negativa e na pergunta o verbo volta para a forma base.','Pronúncia do -ed: /t/, /d/ ou /id/.'],
       exerc:['1) Passe para o passado: "I play soccer".','2) Faça a negativa: "She went to school".','3) Faça a pergunta: "They saw the movie".']}
   };
+  // 13/12/2026: mais 3 aulas de exemplo por matéria (junto com a aula completa de CAD_EX, dá 4 por matéria)
+  // professores de exemplo (nome, e-mail e WhatsApp fictícios, com o domínio reservado exemplo.com.br)
+  var CAD_PROF={"Biologia":["Prof. Marcos Teixeira","marcos.teixeira@exemplo.com.br","(49) 99999-0101"],"Física":["Profa. Luciana Prado","luciana.prado@exemplo.com.br","(49) 99999-0102"],"Geografia":["Prof. Ricardo Moura","ricardo.moura@exemplo.com.br","(49) 99999-0103"],"História":["Profa. Helena Duarte","helena.duarte@exemplo.com.br","(49) 99999-0104"],"Inglês":["Profa. Sofia Albuquerque","sofia.albuquerque@exemplo.com.br","(49) 99999-0105"],"Matemática":["Prof. Carlos Mendes","carlos.mendes@exemplo.com.br","(49) 99999-0106"],"Português":["Profa. Patrícia Lemos","patricia.lemos@exemplo.com.br","(49) 99999-0107"],"Química":["Prof. André Barros","andre.barros@exemplo.com.br","(49) 99999-0108"]};
+  var CAD_EX2={
+    "Matemática":[
+      {tema:"Equação do 1º grau",quadro:["Forma geral: ax + b = 0, com a ≠ 0.","Passar o termo para o outro lado troca o sinal.","Exemplo: 2x + 6 = 14 → 2x = 8 → x = 4."],coment:"Sempre confiro a resposta colocando o valor de volta na equação."},
+      {tema:"Teorema de Pitágoras",quadro:["Vale só no triângulo retângulo.","a² = b² + c², onde a é a hipotenusa (lado oposto ao ângulo reto).","Exemplo: catetos 3 e 4 → hipotenusa 5."],coment:"Decorei a trinca 3, 4 e 5: ela aparece em muitas questões."},
+      {tema:"Porcentagem",quadro:["20% de 150 = 0,20 × 150 = 30.","Aumento de 10%: multiplicar por 1,10.","Desconto de 15%: multiplicar por 0,85."],coment:"Transformar a porcentagem em decimal facilita todas as contas."}],
+    "Português":[
+      {tema:"Substantivo e adjetivo",quadro:["Substantivo: dá nome aos seres (casa, Maria, alegria).","Adjetivo: caracteriza o substantivo (casa bonita).","O adjetivo concorda com o substantivo em gênero e número."],coment:"Para achar o adjetivo, pergunto: que tipo de casa? Bonita."},
+      {tema:"Concordância verbal",quadro:["O verbo concorda com o sujeito em número e pessoa.","Haver no sentido de existir não vai para o plural: Há muitos alunos.","Fazer indicando tempo também fica no singular: Faz dois anos."],coment:"Cuidado com o sujeito que vem depois do verbo: Chegaram os convidados."},
+      {tema:"Crase",quadro:["Crase = preposição a + artigo a.","Vou à escola (ir a + a escola).","Não ocorre antes de verbo nem de palavra masculina: Vou a pé."],coment:"Teste que me ajuda: troco por voltar. Se der da, tem crase."}],
+    "História":[
+      {tema:"Independência do Brasil",quadro:["1821: Dom João VI volta a Portugal; Dom Pedro fica como regente.","1822: Dia do Fico (janeiro) e Grito do Ipiranga (7 de setembro).","Dom Pedro I é aclamado primeiro imperador do Brasil."],coment:"Fiz um cartão com as datas e leio antes de dormir."},
+      {tema:"Segundo Reinado",quadro:["1840–1889: governo de Dom Pedro II.","Café como principal produto de exportação.","1888: Lei Áurea abole a escravidão."],coment:"O café liga este conteúdo com a economia do Sudeste."},
+      {tema:"Proclamação da República",quadro:["15 de novembro de 1889: fim do Império.","Marechal Deodoro da Fonseca assume o governo provisório.","Primeira República (1889–1930): política do café com leite."],coment:"Atenção: Proclamação (1889) vem depois da Lei Áurea (1888)."}],
+    "Biologia":[
+      {tema:"Primeira Lei de Mendel",quadro:["Cada característica é determinada por dois fatores (alelos).","Os alelos se separam na formação dos gametas.","Aa × Aa → proporção de 3 dominantes para 1 recessivo."],coment:"Montar o quadro de Punnett evita errar a proporção."},
+      {tema:"Cadeia alimentar",quadro:["Produtores: fazem fotossíntese (plantas, algas).","Consumidores: primários, secundários e terciários.","Decompositores: fungos e bactérias reciclam a matéria."],coment:"A seta aponta para quem come: grama → coelho → raposa."},
+      {tema:"Fotossíntese e respiração",quadro:["Fotossíntese: CO2 + H2O + luz → glicose + O2.","Respiração celular: glicose + O2 → CO2 + H2O + energia.","Um processo constrói matéria; o outro libera energia."],coment:"Uma é o inverso da outra: isso resume a prova."}],
+    "Geografia":[
+      {tema:"Placas tectônicas",quadro:["A crosta é dividida em placas que se movem lentamente.","Limites convergentes, divergentes e transformantes.","O Brasil fica no meio da Placa Sul-Americana: poucos terremotos."],coment:"Ligo vulcões e terremotos às bordas das placas."},
+      {tema:"Urbanização brasileira",quadro:["A partir de 1950 a industrialização atrai gente para as cidades.","Hoje a grande maioria da população brasileira vive em áreas urbanas.","Problemas: moradia, transporte e saneamento."],coment:"Cai muito a relação entre indústria e êxodo rural."},
+      {tema:"Fusos horários",quadro:["A Terra tem 360° e gira em 24 h: cada fuso tem 15°.","Para o leste, o horário avança; para o oeste, atrasa.","O horário de Brasília é UTC−3."],coment:"Faço a conta dos graus dividindo por 15."}],
+    "Física":[
+      {tema:"Leis de Newton",quadro:["1ª lei (inércia): sem força resultante, o corpo mantém o movimento.","2ª lei: F = m · a.","3ª lei: toda ação tem uma reação igual e contrária."],coment:"O cinto de segurança é o exemplo clássico da inércia."},
+      {tema:"Queda livre",quadro:["Só a gravidade atua; g ≈ 9,8 m/s² (usamos 10).","v = g · t.","h = g · t² / 2."],coment:"Sem resistência do ar, tudo cai com a mesma aceleração."},
+      {tema:"Energia mecânica",quadro:["Energia cinética: Ec = m · v² / 2.","Energia potencial gravitacional: Ep = m · g · h.","Sem atrito, Em = Ec + Ep se conserva."],coment:"Na montanha-russa a energia vai trocando de forma."}],
+    "Química":[
+      {tema:"Ligações químicas",quadro:["Iônica: transferência de elétrons (metal + ametal).","Covalente: compartilhamento de elétrons (ametal + ametal).","Metálica: elétrons livres entre os átomos do metal."],coment:"Sal de cozinha (NaCl) é o exemplo de ligação iônica."},
+      {tema:"Ácidos e bases",quadro:["Ácidos liberam H+ em água (ex.: HCl).","Bases liberam OH− em água (ex.: NaOH).","Ácido + base → sal + água (neutralização)."],coment:"O suco de limão é ácido e o sabão é básico."},
+      {tema:"Mol e massa molar",quadro:["1 mol = 6,02 · 10²³ partículas.","Massa molar da água (H2O) = 18 g/mol (H = 1 e O = 16).","Quantidade de mols = massa ÷ massa molar."],coment:"Primeiro somo as massas atômicas, depois divido."}],
+    "Inglês":[
+      {tema:"Present Perfect",quadro:["Estrutura: have/has + verbo no particípio.","I have studied English for two years.","For indica duração; since indica o ponto de partida."],coment:"Uso o presente perfeito quando o passado ainda importa agora."},
+      {tema:"Modal verbs",quadro:["Can: habilidade (I can swim).","Should: conselho (You should study).","Must: obrigação (You must wear a helmet)."],coment:"Depois do modal, o verbo fica sempre na forma base."},
+      {tema:"Comparatives and superlatives",quadro:["Comparativo: taller than, more beautiful than.","Superlativo: the tallest, the most beautiful.","Irregulares: good → better → best; bad → worse → worst."],coment:"Palavras curtas usam er e est; as longas usam more e most."}]
+  };
   // PDF simples de 1 página (texto), feito aqui mesmo, sem internet
   function cadPdf(titulo,sub,linhas){
     var L=function(t){ return String(t).replace(/[\\()]/g,function(c){ return '\\'+c; }).replace(/[−–—]/g,'-').replace(/[²]/g,'2').replace(/[√]/g,'raiz de ').replace(/[Δ]/g,'Delta').replace(/[≠]/g,'diferente de').replace(/[·]/g,'.').replace(/[“”]/g,'"'); };
@@ -2160,6 +2197,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         if(temAula&&temMat){ if(brancas.length){ s.aulas=s.aulas.filter(function(x){ return !ehBranca(x); }); n++; } return; }   // já tem o exemplo completo
         var E=function(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
         var img=cadImg(nome,d), t0=Date.now()-(i+1)*86400000, dAula=new Date(t0), dm=('0'+dAula.getDate()).slice(-2)+'/'+('0'+(dAula.getMonth()+1)).slice(-2);
+        if(CAD_PROF[nome]){ if(!s.prof) s.prof=CAD_PROF[nome][0]; if(!s.email) s.email=CAD_PROF[nome][1]; if(!s.fone) s.fone=CAD_PROF[nome][2]; }
         var prof=s.prof||('Professor(a) de '+nome), nid=function(){ return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); };
         var au=temAula;
         if(!au){
@@ -2194,6 +2232,18 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         if(Array.isArray(s.trabalhos)&&s.trabalhos[0]&&!s.trabalhos[0].date){ s.trabalhos[0].date=dia(10+i); s.trabalhos[0].body=s.trabalhos[0].body||('<p>Trabalho em grupo sobre <b>'+E(d.tema)+'</b>: pesquisar, montar cartaz e apresentar em 5 minutos.</p>'); }
         n++;
       });
+      // 13/12/2026: mais 3 aulas de exemplo por matéria (sem PDF: só quadro e comentário)
+      nomes.forEach(function(nome,i){ var ex=CAD_EX2[nome]; if(!ex) return;
+        var s=a.filter(function(x){ return x&&x.kind!=='agenda'&&semA(x.name)===semA(nome); })[0]; if(!s) return;
+        if(!Array.isArray(s.aulas)) s.aulas=[];
+        var cp=CAD_PROF[nome]; if(cp&&(!s.prof||!s.email||!s.fone)){ if(!s.prof) s.prof=cp[0]; if(!s.email) s.email=cp[1]; if(!s.fone) s.fone=cp[2]; n++; }
+        ex.forEach(function(d,k){
+          if(s.aulas.some(function(x){ return x&&x.exemplo===3&&x.tema3===d.tema; })) return;
+          var E3=function(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
+          var t=Date.now()-(7*(k+1)+i)*86400000, dd=new Date(t), dm3=('0'+dd.getDate()).slice(-2)+'/'+('0'+(dd.getMonth()+1)).slice(-2);
+          var body='<h3>📋 Copiado do quadro</h3><p><b>'+E3(d.tema)+'</b></p><ul>'+d.quadro.map(function(l){ return '<li>'+E3(l)+'</li>'; }).join('')+'</ul><h3>💭 Meu comentário</h3><p><i>'+E3(d.coment)+'</i></p><p><br></p>';
+          var au={id:uid(),title:'Aula de '+dm3+' — '+d.tema,body:body,created:t,updated:t,exemplo:3,tema3:d.tema};
+          var no=nextOrd(s.aulas); if(no!=null) au.ord=no; s.aulas.push(au); n++; }); });
       if(!n){ cb('O caderno de exemplo já estava preenchido.'); return; }
       saveSubs(a);
       // agenda pessoal: alguns compromissos de estudo
@@ -6376,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v555', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v556', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8141,7 +8191,7 @@ if ('serviceWorker' in navigator) {
   // 13/12/2026: pedido do dono: as colunas (Acessos e cadastros, Acompanhamento, Comunicação...) viram uma fileira de botões;
   // tocar num botão mostra só os botões daquela coluna logo abaixo (Coordenação, Aluno e Pais). As sanfonas continuam por baixo.
   var ABA={};
-  (function(){ var st=document.createElement('style'); st.textContent='.sfabas>details.coordsf{display:none}.sfabas>details.coordsf.sfativo{display:block}.sfabas>details.coordsf.sfativo>summary{display:none}.sfbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.sfbar button{padding:8px 14px}.sfbar .escnovas{margin-left:4px;font-size:.75rem}.sfalu{display:block}.sfalu .sfrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}'; document.head.appendChild(st);
+  (function(){ var st=document.createElement('style'); st.textContent='.sfabas>details.coordsf{display:none}.sfabas>details.coordsf.sfativo{display:block}.sfabas>details.coordsf.sfativo>summary{display:none}.sfbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.sfbar:not(.sfalu),.sfalu .sfrow:nth-child(2){display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;margin:0 0 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}.sfbar:not(.sfalu) button,.sfalu .sfrow:nth-child(2) button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none}.sfbar:not(.sfalu) button.escbtn,.sfalu .sfrow:nth-child(2) button.escbtn{background:var(--accent);color:#fff;border-color:var(--accent)}.sfbar button{padding:8px 14px}.sfbar .escnovas{margin-left:4px;font-size:.75rem}.sfalu{display:block}.sfalu .sfrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}'; document.head.appendChild(st);
     var pend=false;
     function umBase(q){ var ds=[].filter.call(q.children,function(c){ return c.tagName==='DETAILS'&&/^(cq_|psf_)/.test(c.getAttribute('data-tk')||''); }); if(ds.length<2) return;
       var key=ds[0].getAttribute('data-tk').split('_')[0], ativo=ABA[key]||''; if(ativo&&!ds.some(function(d){ return d.getAttribute('data-tk')===ativo; })) ativo='';
@@ -10235,6 +10285,7 @@ if ('serviceWorker' in navigator) {
         ||(fe&&[].filter.call(fe.querySelectorAll('[data-ea="difmat"][aria-pressed="true"]'),function(b){ return b.offsetParent; })[0]);
       if(cx){ var yy=window.pageYOffset; cx.click(); setTimeout(function(){ window.scrollTo(0,yy); },0); return; }
       var sf=sanfonaAberta(); if(sf){ fechaSanfona(sf); return; }
+      var vsm=document.getElementById('view-subject'); if(vsm&&!vsm.hidden){ var atv=[].filter.call(vsm.querySelectorAll('#subBar>button.escbtn'),function(b){ return b.offsetParent; })[0]; if(atv){ atv.click(); return; } }   // 13/12/2026: na página da matéria, o Esc primeiro fecha o botão aberto (Professor, Avaliações, Material, Trabalhos)
       var eb=document.getElementById('escBox'), sai=eb&&[].filter.call(eb.querySelectorAll('[data-ea="sair"]'),function(b){ return b.offsetParent; })[0];
       if(sai){ sai.click(); return; }
       var pv=window.bdProfVolta, ve=document.getElementById('view-escola'); if(pv&&ve&&!ve.hidden&&window.bdEscolaIr){ window.bdEscolaIr(pv.m,pv.a); window.scrollTo(0,0); return; }
