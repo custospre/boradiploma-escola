@@ -619,6 +619,7 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
 #view-notes .items .item:hover,#aulasBody .items .item:hover,#estsBox .items .item:hover{border-color:var(--accent)}
 #view-notes .items .item .subopen b{color:var(--accent);font-size:.95rem;font-weight:700}#view-notes .items .item .subopen .notemeta{font-size:.78rem;margin-left:6px;font-weight:400}
 #view-notes .items .item .subdel{font-size:.78rem}#view-notes>h1{cursor:help}
+.matcard{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0}.matbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}.matbox .escturbt{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 10px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}.matbox .escturbt:hover{border-color:var(--accent)}
 #view-subject .dsection{margin-bottom:10px}
 .bdCam{margin:0 0 10px;font-size:.92rem;color:var(--muted,#6b6455)}.camlk{all:unset;cursor:pointer;color:var(--accent);font-weight:600}.camlk:hover{text-decoration:underline}.camsep{opacity:.6}.bdTemCab>.vtTop,.bdTemCab .subnomerow>.vtTop{display:none!important}.bdCamEsc{margin:0 0 14px}.bdCamEsc .escsub{display:inline-block;vertical-align:middle}.bdCamEsc .vtTop{display:inline-block;vertical-align:middle;margin:4px 10px 4px 0}.escsub .camlk{font-weight:600}
 #view-subject:not(.secmode):not(.estmode) .dstoggle{display:none}
@@ -2238,11 +2239,10 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var a=getSubs();
     var h='<div class="rowbtns"><button class="act" id="btnNewSub">＋ Nova matéria</button></div>';   // 13/12/2026: Levar meus estudos, Baixar e Restaurar backup foram para o Informativo; Preencher com exemplos saiu
     if(!a.length){ h+='<div class="placeholder">Nenhuma matéria ainda.<br>Crie a primeira (nome e professor) e adicione aulas.</div>'; }
-    else { h+='<div class="notemeta" style="margin-bottom:4px">'+a.length+' matéria'+(a.length===1?'':'s')+' · arraste ⠿ para reordenar</div><div class="items">'; sortSubs(a).forEach(function(s){
+    else { h+='<div class="matcard"><div class="matbox">'; sortSubs(a).forEach(function(s){
       var n=s.aulas.length;
-      h+='<div class="item" style="cursor:default" draggable="true" data-okind="sub" data-oid="'+s.id+'"><span class="dhandle" title="Arraste para reordenar">⠿</span><button class="subopen" data-id="'+s.id+'" style="all:unset;cursor:pointer;flex:1;min-width:0"><b>'+esc(s.name||'(matéria sem nome)')+'</b><span class="notemeta">'+(s.prof?esc(s.prof)+' · ':'')+n+' aula'+(n===1?'':'s')+'</span></button>'+
-         '<button class="linkbtn danger subdel" data-id="'+s.id+'">excluir</button></div>'; });
-      h+='</div>'; }
+      h+='<button type="button" class="escturbt subopen" data-id="'+s.id+'" title="'+n+' aula'+(n===1?'':'s')+(s.prof?' · '+esc(s.prof):'')+'">📚 '+esc(s.name||'(matéria sem nome)')+'</button>'; });
+      h+='</div></div>'; }
     notesBody.innerHTML=h;
     var bn=document.getElementById('btnNewSub'); if(bn) bn.addEventListener('click',function(){ var o=newSubject(); openSubject(o.id); });
     var bc=document.getElementById('btnLevar'); if(bc) bc.addEventListener('click',function(){ levarEstudos(); });
@@ -2252,7 +2252,6 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var be=document.getElementById('btnExport'); if(be) be.addEventListener('click',exportBackup);
     var fi=document.getElementById('fileImport'); if(fi) fi.addEventListener('change',function(){ if(fi.files&&fi.files[0]) importBackup(fi.files[0]); fi.value=''; });
     [].slice.call(notesBody.querySelectorAll('.subopen')).forEach(function(b){ b.addEventListener('click',function(){ openSubject(b.dataset.id); }); });
-    [].slice.call(notesBody.querySelectorAll('.subdel')).forEach(function(b){ b.addEventListener('click',function(){ if(confirm('Excluir esta matéria com todas as aulas e materiais?')) delSubject(b.dataset.id); }); });
   }
   function delSubject(id){
     var a=getSubs().filter(function(s){return s.id!==id;}); saveSubs(a);
@@ -2321,6 +2320,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var bar=document.getElementById('subBar'); if(!bar){ bar=document.createElement('div'); bar.id='subBar'; vs.insertBefore(bar,prim);
       var itens=SUBSEC.map(function(x){ var b=document.createElement('button'); b.type='button'; b.setAttribute('data-sec',x[0]); b.textContent=x[1]; return {t:x[1],b:b}; });
       var pbt=document.createElement('button'); pbt.type='button'; pbt.setAttribute('data-prof','1'); pbt.textContent='Professor'; pbt.title='Nome, telefone e e-mail do professor desta matéria.'; itens.push({t:'Professor',b:pbt});
+      var bxd=document.createElement('button'); bxd.type='button'; bxd.className='escbtn2'; bxd.textContent='🗑 Excluir matéria'; itens.push({t:'Excluir matéria',b:bxd});
+      bxd.addEventListener('click',function(){ if(curSubjectId&&confirm('Excluir esta matéria com todas as aulas e materiais?')){ delSubject(curSubjectId); showSubjects(); } });
       var bn=document.getElementById('subNameBtn'), bs=document.getElementById('subSimBtn'); if(bn){ bn.className='escbtn2'; itens.push({t:'Alterar nome',b:bn}); } if(bs){ bs.className='escbtn2'; itens.push({t:'Simulado desta matéria',b:bs}); }
       itens.sort(function(x,y){ return x.t.localeCompare(y.t,'pt',{sensitivity:'base'}); }).forEach(function(i){ bar.appendChild(i.b); });
       pbt.addEventListener('click',function(){ var pr=document.getElementById('subProf'); pr=pr&&pr.parentNode; if(pr){ pr.classList.toggle('profopen'); subBarSync(); } });
@@ -6364,7 +6365,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v543', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v544', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
