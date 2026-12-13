@@ -1629,11 +1629,10 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         kids.push({label:'↔ Mudar matéria de ano letivo', act:'mudaper:'+encodeURIComponent(p).replace(/:/g,'%3A'), vz:''});
         if(i===ordP.length-1){ kids.push({label:'＋ Novo ano letivo', act:'newper', vz:''}); }
         perKids.push({label:p?('📆 '+perCurto(p)):'📆 Matérias sem ano letivo', children:kids, vz:p?('Abrir '+p):''}); });
-      t.push({label:'Ano letivo', children:perKids, vz:'Abrir matérias'});
+      /* 13/12/2026: pedido do dono: Matérias saiu do Índice (já fica no Acesso Aluno) */
     } else {
       matKids.push({label:'＋ Nova matéria', act:'newsub', vz:'Nova matéria (nome da matéria)'});
       matKids.push({label:'＋ Novo ano letivo', act:'newper', vz:''});
-      t.push({label:'Matérias', children:matKids, vz:'Abrir matérias'});
     }
     var pk=[{label:'Todas as matérias', act:'prazos', vz:'Abrir painel de prazos de todas as matérias'}];
     subs.forEach(function(s){ pk.push({label:s.name||'(sem nome)', act:'prazos:'+s.id, vz:s.name?('Abrir prazos matéria '+s.name):''}); });
@@ -6426,7 +6425,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v557', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v558', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8191,7 +8190,7 @@ if ('serviceWorker' in navigator) {
   // 13/12/2026: pedido do dono: as colunas (Acessos e cadastros, Acompanhamento, Comunicação...) viram uma fileira de botões;
   // tocar num botão mostra só os botões daquela coluna logo abaixo (Coordenação, Aluno e Pais). As sanfonas continuam por baixo.
   var ABA={};
-  (function(){ var st=document.createElement('style'); st.textContent='.sfabas>details.coordsf{display:none}.sfabas>details.coordsf.sfativo{display:block}.sfabas>details.coordsf.sfativo>summary{display:none}.sfbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.sfbar:not(.sfalu),.sfalu .sfrow:nth-child(2){display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;margin:0 0 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}.sfbar:not(.sfalu) button,.sfalu .sfrow:nth-child(2) button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none}.sfbar:not(.sfalu) button.escbtn,.sfalu .sfrow:nth-child(2) button.escbtn{background:var(--accent);color:#fff;border-color:var(--accent)}.sfbar button{padding:8px 14px}.sfbar .escnovas{margin-left:4px;font-size:.75rem}.sfalu{display:block}.sfalu .sfrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}'; document.head.appendChild(st);
+  (function(){ var st=document.createElement('style'); st.textContent='.sfabas>details.coordsf{display:none}.sfabas>details.coordsf.sfativo{display:block}.sfabas>details.coordsf.sfativo>summary{display:none}.sfbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.sfbar:not(.sfalu),.sfalu .sfrow:nth-child(2){display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;margin:0 0 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}.sfbar:not(.sfalu) button,.sfalu .sfrow:nth-child(2) button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none}.sfbar:not(.sfalu) button.escbtn,.sfalu .sfrow:nth-child(2) button.escbtn{background:var(--accent);color:#fff;border-color:var(--accent)}.sfbar button{padding:8px 14px}.pendbtn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;font-weight:700}.pendbtn .pendqt{background:#b3261e;color:#fff;border-radius:999px;padding:1px 9px;font-size:.85rem}.sfbar .escnovas{margin-left:4px;font-size:.75rem}.sfalu{display:block}.sfalu .sfrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}'; document.head.appendChild(st);
     var pend=false;
     function umBase(q){ var ds=[].filter.call(q.children,function(c){ return c.tagName==='DETAILS'&&/^(cq_|psf_)/.test(c.getAttribute('data-tk')||''); }); if(ds.length<2) return;
       var key=ds[0].getAttribute('data-tk').split('_')[0], ativo=ABA[key]||''; if(ativo&&!ds.some(function(d){ return d.getAttribute('data-tk')===ativo; })) ativo='';
@@ -13890,9 +13889,9 @@ if ('serviceWorker' in navigator) {
   function ocAlertaHTML(m){ if(m.papel!=='professor'&&m.papel!=='coordenacao') return '';
     var prof=m.papel==='professor', l=confCache(m).filter(function(x){ return !x.feito_em&&(prof?x.meu:x.vencido); }); if(!l.length) return '';
     var velha=Math.max.apply(null,l.map(ocRelDias));
-    return '<div class="esccard" style="border:2px solid #b3261e;background:#fdecea;color:#7a1a14;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">'
-      +'<div><b>⏳ '+l.length+(prof?(l.length===1?' envio seu':' envios seus')+' sem confirmação':' sem confirmação há mais de 24 h')+'</b><br><small>'+(velha===0?'de hoje':'o mais antigo há '+velha+' dia'+(velha===1?'':'s'))+'</small></div>'
-      +'<button type="button" class="escbtn" data-ea="ocrel" data-sit="'+(prof?'p':'v')+'">Ver pendentes</button></div>'; }
+    // 13/12/2026: pedido do dono: a faixa vermelha virou um botão "Pendências" com a quantidade ao lado
+    var tt=(prof?(l.length===1?'1 envio seu sem confirmação':l.length+' envios seus sem confirmação'):l.length+' sem confirmação há mais de 24 h')+' · '+(velha===0?'o mais antigo é de hoje':'o mais antigo há '+velha+' dia'+(velha===1?'':'s'));
+    return '<div style="margin:0 0 10px"><button type="button" class="escbtn2 pendbtn" data-ea="ocrel" data-sit="'+(prof?'p':'v')+'" title="'+tt+'">⏳ Pendências <b class="pendqt">'+l.length+'</b></button></div>'; }
   function ocRel(sit,tipo){
     var m=atual(); ocR={m:m,l:null,tur:'',alu:'',tipo:tipo||'',sit:sit||'',meu:m.papel==='professor'&&!!sit,novo:false,auto:false};
     confDados(m).then(function(d){ ocR.l=d.itens; ocR.novo=d.novo; ocR.auto=d.auto; ocRelJanela(); },function(e){ aviso(novErro(e)); });
