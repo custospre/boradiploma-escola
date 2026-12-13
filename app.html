@@ -613,6 +613,12 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
   color:var(--muted);padding:2px 0;border-bottom:2px solid transparent}
 .subperlbl{display:inline-flex;gap:8px;align-items:center;font-weight:600;color:var(--muted)}
 #subPer{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:7px;padding:4px 8px;width:11em;background:transparent;color:inherit}
+/* 13/12/2026: cada matéria da lista vira um botão */
+#view-notes .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;border:0}
+#view-notes .items .item{border:1px solid #1e4f8c;background:#e3ebf7;border-radius:10px;padding:10px 12px;margin:0;align-items:center;transition:background .15s}
+#view-notes .items .item:hover{background:#d3e0f3}
+#view-notes .items .item .subopen b{color:#1e4f8c}
+#view-notes .items .item .subdel{font-size:.8rem}
 .subrow{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .subrow input{flex:1 1 150px;min-width:120px;font-family:var(--font-head);font-size:.9rem;
   background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg)}
@@ -6317,7 +6323,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v529', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v530', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
