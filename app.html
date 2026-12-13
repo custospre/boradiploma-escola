@@ -6312,7 +6312,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v521', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v522', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -15076,7 +15076,7 @@ if ('serviceWorker' in navigator) {
         return [nomeLnk(p),E(p.materia||''),E(d.nivel_estudo||''),pesSit(p),tur.filter(function(t){ return (p.turmas||[]).indexOf(t.id)>=0; }).map(function(t){ return E(t.nome); }).join(', '),pesBts(p)]; }))
       :'<div class="escvazio">Nenhum professor com esses filtros.</div>';
     return filtros+(D.erro?'<p class="escdim" style="font-size:.8rem">O nível de estudo e os outros dados completos ainda não estão ativos no servidor (falta rodar o SQL cadastro_completo.sql).</p>':'')+corpo
-      +'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="professor">＋ Professor</button>'+(ver?pfInfo(m):''); }
+      +'<button type="button" class="escbtn escadd" data-ea="novo" data-papel="professor">＋ Professor</button>'; }
   function pfInfo(m){ var v=RC.pinfo||'';
     return '<div class="esccard" data-tk="prof_info"><div class="escacts" style="margin:0;align-items:center"><b>ℹ️ Informações</b>'
       +[['aulas','⏱ Aulas realizadas'],['horarios','🕒 Horários das aulas']].map(function(x){ return '<button type="button" class="'+(v===x[0]?'escbtn':'escbtn2')+'" data-ea="pfinfo" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
@@ -15154,7 +15154,7 @@ if ('serviceWorker' in navigator) {
   function rcComConta(m){ var c=RC.com[m.escola.id+'|'+RC.dias.com+'|'+RC.tipo]; if(!c||!xOk(c)) return 'tudo que pais, alunos e professores escrevem'; var n=0,ct=(c.d&&c.d.contagem)||{}; Object.keys(ct).forEach(function(k){ n+=+ct[k]; }); return n+' registro'+(n===1?'':'s')+' no período'; }
   function rcComHTML(m){ var id=m.escola.id, c=rcCarrega('com',id+'|'+RC.dias.com+'|'+RC.tipo,'comunicacao_relatorio',{p_escola:id,p_dias:RC.dias.com,p_tipo:RC.tipo||null});
     var h='<p class="escdim" style="margin:0 0 6px">Tudo o que alunos, pais e professores escrevem na escola chega aqui para a coordenação: respostas a avisos, conversas da linha direta e do Fale com a escola, grupos das turmas, ocorrências e parabéns enviados.</p>'
-      +rcChips([[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[0,'Tudo']],RC.dias.com,'rcfiltro','dias_com')+rcChips(RCTIPOS,RC.tipo,'rcfiltro','tipo');
+      +pfInfo(m)+rcChips([[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[0,'Tudo']],RC.dias.com,'rcfiltro','dias_com')+rcChips(RCTIPOS,RC.tipo,'rcfiltro','tipo');
     var e=rcEstado(c); if(e) return h+e;
     var d=c.d||{}, ct=d.contagem||{}, it=d.itens||[];
     h+='<div class="escchc">'+RCTIPOS.slice(1).map(function(t){ return '<span>'+t[1]+': <b>'+(ct[t[0]]||0)+'</b></span>'; }).join('')+'</div>';
@@ -15279,7 +15279,7 @@ if ('serviceWorker' in navigator) {
     if(a==='rcapagar'){ var c3=RC.regras[m.escola.id], r3=c3&&c3.d&&c3.d[+b.getAttribute('data-i')]; if(!r3) return true;
       if(!confirm('Apagar a meta de '+r3.turma+' · '+r3.materia+'? Os parabéns já enviados continuam no relatório.')) return true;
       rpc('reconhec_regra_apagar',{p_id:r3.id}).then(function(){ rcLimpa(); aviso('Meta apagada'); desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
-    if(a==='pfinfo'){ var pv=b.getAttribute('data-v'); RC.pinfo=(RC.pinfo===pv?'':pv); aberto.profs=true; aberto.prof_info=true; desenhar(); return true; }
+    if(a==='pfinfo'){ var pv=b.getAttribute('data-v'); RC.pinfo=(RC.pinfo===pv?'':pv); aberto.xcom=true; desenhar(); return true; }
     if(a==='pflimpa'){ PF.materia=PF.nivel=PF.nome=PF.turma=''; aberto.profs=true; desenhar(); return true; }
     if(a==='rcfiltro'){ var k=b.getAttribute('data-k'), v=b.getAttribute('data-v'); if(k==='tipo') RC.tipo=v; else if(k==='dias_com') RC.dias.com=+v; else if(k==='dias_prof') RC.dias.prof=+v; else if(k==='ordhor') RC.ordHor=v; else if(k==='vis') RC.vis=v; aberto.xcom=aberto.xcom||k==='tipo'||k==='dias_com'; desenhar(); return true; }
     if(a==='rcfalta'){ rcFaltaForm(m,b.getAttribute('data-p')); return true; }
