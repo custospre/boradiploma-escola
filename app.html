@@ -626,7 +626,7 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
 #view-subject:not(.secmode):not(.estmode) .dsection>.dsbody{margin-top:0}
 #subBar{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;margin:0 0 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}#subBar button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:none}#subBar button:hover{border-color:var(--accent)}#subBar button.escbtn{background:var(--accent);color:#fff;border-color:var(--accent)}
 #view-subject.secmode #subBar,#view-subject.estmode #subBar{display:none}
-#view-subject.aulamode #estHead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}#view-subject.aulamode #estHead .lead{display:none}#estAcoes{display:none}#view-subject.aulamode #estAcoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#estAcoes button{padding:9px 16px;border-radius:10px;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}#estAcoes .act{background:var(--accent);color:#fff;border:1px solid var(--accent)}#estAcoes .escbtn2{background:var(--card,#fff);color:var(--accent);border:1px solid var(--line)}#view-subject.aulamode #aulasBody .rowbtns{display:none}#view-subject.aulamode>.subrow,#view-subject.aulamode>.dsection,#view-subject.aulamode>.subnomerow>*:not(.vtTop){display:none}#view-subject.aulamode #subBar{display:block;background:none;border:none;padding:0;margin:0}#view-subject.aulamode #subBar>*:not(#aulasBody){display:none!important}#view-subject.aulamode #subBar>#aulasBody{display:block}
+#view-subject.aulamode #estHead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}#view-subject.aulamode #estHead .lead{display:none}#estAcoes{display:none}#view-subject.aulamode #estAcoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#estAcoes button{padding:9px 16px;border-radius:10px;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}#estAcoes .act{background:var(--accent);color:#fff;border:1px solid var(--accent)}#estAcoes .escbtn2{background:var(--card,#fff);color:var(--accent);border:1px solid var(--line)}#view-subject.aulamode .bdCamEsc .vtTop{display:none}#view-subject.aulamode #aulasBody .rowbtns{display:none}#view-subject.aulamode>.subrow,#view-subject.aulamode>.dsection,#view-subject.aulamode>.subnomerow>*:not(.vtTop){display:none}#view-subject.aulamode #subBar{display:block;background:none;border:none;padding:0;margin:0}#view-subject.aulamode #subBar>*:not(#aulasBody){display:none!important}#view-subject.aulamode #subBar>#aulasBody{display:block}
 #view-subject:not(.secmode):not(.estmode) .profrow:not(.profopen){display:none}
 .subrow{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .subrow input{flex:1 1 150px;min-width:120px;font-family:var(--font-head);font-size:.9rem;
@@ -2279,9 +2279,9 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var estTitle=document.getElementById('estTitle'); if(estTitle) estTitle.textContent=SEC?(SEC.t+' — '+(s.name||'matéria')):('📚 Material de Estudo — '+(s.name||'matéria'));
     if(estTitle&&opt.aulas&&!opt.est&&!SEC) estTitle.textContent='📝 Aulas — '+(s.name||'matéria');
     var eh=document.getElementById('estHead'); if(eh&&!document.getElementById('estAcoes')){ var ac=document.createElement('div'); ac.id='estAcoes';
-      ac.innerHTML='<button type="button" class="act" id="estNovaAula">＋ Nova aula</button><button type="button" class="escbtn2" id="estCompleta">Abrir a matéria completa</button>'; eh.appendChild(ac);
+      ac.innerHTML='<button type="button" class="act" id="estNovaAula">＋ Nova aula</button>'; eh.appendChild(ac);
       ac.querySelector('#estNovaAula').addEventListener('click',function(){ if(!curSubjectId) return; var o=newAula(curSubjectId); openNote(curSubjectId,o.id); focaTitulo(); });
-      ac.querySelector('#estCompleta').addEventListener('click',function(){ if(curSubjectId) openSubject(curSubjectId); }); }
+      }
     var estLead=document.getElementById('estLead'); if(estLead) estLead.textContent=(opt.aulas&&!opt.est&&!SEC)?'Aulas desta matéria':SEC?SEC.d:'Materiais de estudo desta matéria. As aulas ficam somente na página da matéria';
     curSubjectId=sid; curNoteId=null; active=null; curFolder=null; setActSub(sid); var vab0=document.getElementById('voltaAulaBtn'); if(vab0) vab0.hidden=true;
     hideViews(); viewSubject.hidden=false; hideControls();
@@ -6376,7 +6376,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v554', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v555', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -17327,6 +17327,7 @@ a.bdvideo{display:inline-block;background:#fdecea;color:#b3261e !important;borde
       var ok=!sc.hidden&&!back.hidden;
       if(ok&&sc.id==='view-escola'){ var eb=document.getElementById('escBox'); if(eb&&[].some.call(eb.querySelectorAll('[data-ea="sair"],.escchead'),vis)) ok=false; }
       if(b.hidden===ok) b.hidden=!ok;
+      var eh0=(sc.id==='view-subject'&&sc.classList.contains('aulamode'))?document.getElementById('estHead'):null; if(eh0){ b.classList.remove('vtIn'); b.style.margin='0'; if(eh0.firstChild!==b) eh0.insertBefore(b,eh0.firstChild); return; }
       var nrow=sc.id==='view-subject'?sc.querySelector(':scope>.subnomerow'):null; if(nrow){ b.classList.remove('vtIn'); b.style.margin='0 10px 0 0'; if(nrow.firstChild!==b) nrow.insertBefore(b,nrow.firstChild); return; }
       var cab=sc.id==='view-escola'?document.querySelector('#escBox > .eschead .escsub'):null;
       if(cab){ b.classList.remove('vtIn'); if(cab.previousSibling!==b) cab.parentNode.insertBefore(b,cab); }
