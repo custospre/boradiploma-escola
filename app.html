@@ -1616,13 +1616,12 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       ordP.forEach(function(p,i){ var kids=grp[p];
         kids.push({label:'＋ Nova matéria', act:'newsub:'+encodeURIComponent(p).replace(/:/g,'%3A'), vz:''});
         kids.push({label:'↔ Mudar matéria de ano letivo', act:'mudaper:'+encodeURIComponent(p).replace(/:/g,'%3A'), vz:''});
-        if(i===ordP.length-1){ kids.push({label:'＋ Novo ano letivo', act:'newper', vz:''}); kids.push({label:'📚 Preencher com exemplos', act:'cadex', vz:''}); }
+        if(i===ordP.length-1){ kids.push({label:'＋ Novo ano letivo', act:'newper', vz:''}); }
         perKids.push({label:p?('📆 '+perCurto(p)):'📆 Matérias sem ano letivo', children:kids, vz:p?('Abrir '+p):''}); });
       t.push({label:'Ano letivo', children:perKids, vz:'Abrir matérias'});
     } else {
       matKids.push({label:'＋ Nova matéria', act:'newsub', vz:'Nova matéria (nome da matéria)'});
       matKids.push({label:'＋ Novo ano letivo', act:'newper', vz:''});
-      matKids.push({label:'📚 Preencher com exemplos', act:'cadex', vz:''});
       t.push({label:'Matérias', children:matKids, vz:'Abrir matérias'});
     }
     var pk=[{label:'Todas as matérias', act:'prazos', vz:'Abrir painel de prazos de todas as matérias'}];
@@ -2212,11 +2211,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   }
   function renderSubjects(){
     var a=getSubs();
-    var h='<div class="rowbtns"><button class="act" id="btnNewSub">＋ Nova matéria</button><button class="notesbtn" id="btnCadEx">📚 Preencher com exemplos</button>'+
-          (a.length?'<button class="notesbtn" id="btnLevar">📦 Levar meus estudos</button>':'')+
-          (a.length?'<button class="notesbtn" id="btnExport">⬇ Baixar backup</button>':'')+
-          '<label class="notesbtn" style="cursor:pointer">⬆ Restaurar backup<input type="file" id="fileImport" accept="application/json,.json" style="display:none"></label>'+
-          '</div>';
+    var h='<div class="rowbtns"><button class="act" id="btnNewSub">＋ Nova matéria</button></div>';   // 13/12/2026: Levar meus estudos, Baixar e Restaurar backup foram para o Informativo; Preencher com exemplos saiu
     if(!a.length){ h+='<div class="placeholder">Nenhuma matéria ainda.<br>Crie a primeira (nome e professor) e adicione aulas.</div>'; }
     else { h+='<div class="notemeta" style="margin-bottom:4px">'+a.length+' matéria'+(a.length===1?'':'s')+' · arraste ⠿ para reordenar</div><div class="items">'; sortSubs(a).forEach(function(s){
       var n=s.aulas.length;
@@ -4661,6 +4656,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     return {build:build, tableXml:tableXml, h2:h2, par:par};
   })();
 
+  window.bdLevarEstudos=function(){ levarEstudos(); }; window.bdExportBackup=function(){ exportBackup(); }; window.bdImportBackup=function(f){ importBackup(f); };
   function levarEstudos(){
     flushAll();
     var subs=getSubs(), ag=getAgenda().filter(function(x){ return x&&!x.del; });
@@ -6327,7 +6323,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v538', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v539', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8131,6 +8127,9 @@ if ('serviceWorker' in navigator) {
     document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sfaba]'); if(!b) return; var k=b.getAttribute('data-sfk'), tk=b.getAttribute('data-sfaba'); ABA[k]=(ABA[k]===tk?'':tk); tudo(); });
   })();
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-abrmat]'); if(!b) return; e.preventDefault(); var nb=document.getElementById('notesBtn'); if(nb) nb.click(); });
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-bdest]'); if(!b) return; e.preventDefault(); var k=b.getAttribute('data-bdest');
+    if(k==='levar'&&window.bdLevarEstudos) window.bdLevarEstudos(); else if(k==='export'&&window.bdExportBackup) window.bdExportBackup();
+    else if(k==='import'){ var fi=document.createElement('input'); fi.type='file'; fi.accept='application/json,.json'; fi.style.display='none'; document.body.appendChild(fi); fi.addEventListener('change',function(){ if(fi.files&&fi.files[0]&&window.bdImportBackup) window.bdImportBackup(fi.files[0]); fi.remove(); }); fi.click(); } });
   function sfGrupo(tk,tit,inner,extra){ return '<details class="esccard escturma coordsf" data-tk="'+E(tk)+'"'+(aberto[tk]?' open':'')+'><summary><span class="escturcar">▶</span><b>'+tit+'</b><span class="escdim escturn"></span>'+(extra||'')+'</summary><div class="coordsfl">'+inner+'</div></details>'; }
   window.bdSfGrupo=sfGrupo;
   function coordQuadrosHTML(){ var so=window.bdCoordSo, g=(window.bdAcessoCoord||[]).filter(function(q){ return !so||String(so).split('|').indexOf(q[0])>=0; }).sort(porNome); if(!g.length) return '';
@@ -10117,6 +10116,7 @@ if ('serviceWorker' in navigator) {
       var bt='<button type="button" class="escturbt" data-ea="paisab" data-k="'+E(g.getAttribute('data-k'))+'">'+E(tit)+(nov?' <b class="escnovas">novo</b>':'')+'</button>';
       if(/Avisos no celular|Avisos da escola/.test(tit)) hubN=hubN||nov; else col[onde].push([tit,bt]);
       sx.classList.add('escoculto'); });
+    [['📦 Levar meus estudos','levar','Cria um arquivo com todas as suas matérias, aulas e anexos para levar a outro aparelho.'],['⬇ Baixar backup','export','Baixa um arquivo com tudo o que você guardou no app.'],['⬆ Restaurar backup','import','Volta o que está num arquivo de backup para este aparelho.']].forEach(function(b){ col['Informativo'].push([b[0],'<button type="button" class="escturbt" data-bdest="'+b[1]+'" title="'+b[2]+'">'+b[0]+'</button>']); });   // 13/12/2026
     col[terc].push(['📚 Matérias','<button type="button" class="escturbt" data-abrmat="1" title="Abre as suas matérias e aulas.">📚 Matérias</button>']);   // 13/12/2026: a Matérias do índice também fica aqui
     var d=document.createElement('div'); d.className='coordq escpaismenu'; d.style.margin='0 0 12px'; d.setAttribute('data-pal',al?'aluno':'pais');
     d.innerHTML=avHub(hubN?' <b class="escnovas">novo</b>':'')+Object.keys(col).filter(function(k){ return col[k].length; }).map(function(k){ return sfGrupo('psf_'+k.replace(/[^0-9A-Za-zÀ-ÿ]+/g,''),E(k),col[k].sort(function(a,b){ return nome(a[0]).localeCompare(nome(b[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return x[1]; }).join('')); }).join('');
