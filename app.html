@@ -620,7 +620,7 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
 #view-notes .items,#aulasBody .items,#estsBox .items .item .subopen b{color:var(--accent);font-size:.9rem}
 #view-notes .items,#aulasBody .items,#estsBox .items .item .subdel{font-size:.8rem}
 #view-subject .dsection{margin-bottom:10px}
-.bdCam{margin:0 0 10px;font-size:.92rem;color:var(--muted,#6b6455)}.camlk{all:unset;cursor:pointer;color:var(--accent);font-weight:600}.camlk:hover{text-decoration:underline}.camsep{opacity:.6}.escsub .camlk{font-weight:600}
+.bdCam{margin:0 0 10px;font-size:.92rem;color:var(--muted,#6b6455)}.camlk{all:unset;cursor:pointer;color:var(--accent);font-weight:600}.camlk:hover{text-decoration:underline}.camsep{opacity:.6}.bdTemCab>.vtTop,.bdTemCab .subnomerow>.vtTop{display:none!important}.bdCamEsc{margin:0 0 14px}.bdCamEsc .escsub{display:inline-block;vertical-align:middle}.bdCamEsc .vtTop{display:inline-block;vertical-align:middle;margin:4px 10px 4px 0}.escsub .camlk{font-weight:600}
 #view-subject:not(.secmode):not(.estmode) .dstoggle{display:none}
 #view-subject:not(.secmode):not(.estmode) .dsection>.dsbody{margin-top:0}
 #subBar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#subBar button{padding:8px 14px}
@@ -2211,18 +2211,22 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
 
   // --- Matérias list ---
   // 13/12/2026: caminho (Início › Aluno › Matérias › Biologia) no alto das páginas Matérias e da matéria
-  function caminhoMonta(){ [].forEach.call(document.querySelectorAll('.bdCam'),function(x){ x.remove(); });
+  function caminhoMonta(){ [].forEach.call(document.querySelectorAll('.bdCam'),function(x){ x.remove(); }); [].forEach.call(document.querySelectorAll('.bdTemCab'),function(x){ x.classList.remove('bdTemCab'); });
     var vn=document.getElementById('view-notes'), vs=document.getElementById('view-subject'), host=null, fim=[];
     if(vn&&!vn.hidden){ host=vn; fim=['Matérias']; }
     else if(vs&&!vs.hidden&&curSubjectId){ var sb=findSub(getSubs(),curSubjectId); host=vs; fim=['<button type="button" class="camlk" data-cam="mat">Matérias</button>',esc((sb&&sb.name)||'matéria')]; }
     if(!host) return; var o=window.bdMatVolta;
-    var ini='<button type="button" class="camlk" data-cam="ini">Início</button>'+(o?'<span class="camsep"> › </span><button type="button" class="camlk" data-cam="esc">'+o.rot+'</button>':'');
-    var d=document.createElement('div'); d.className='bdCam'; d.innerHTML=ini+fim.map(function(x){ return '<span class="camsep"> › </span>'+x; }).join(''); host.insertBefore(d,host.firstChild); }
+    var cam='<button type="button" class="camlk" data-cam="ini">Início</button>'+(o?'<span class="camsep"> › </span><button type="button" class="camlk" data-cam="esc">'+o.rot+'</button>':'')+fim.map(function(x){ return '<span class="camsep"> › </span>'+x; }).join('');
+    var d=document.createElement('div'); d.className='bdCam';
+    if(o&&o.hdr){ d.classList.add('bdCamEsc'); d.innerHTML='<h1 class="bdCamT">🏫 Minha escola</h1>'+o.hdr; var sub=d.querySelector('.escsub'); if(sub) sub.innerHTML=cam; var vb=d.querySelector('.vtTop'); if(vb){ vb.setAttribute('data-cam','voltar'); vb.hidden=false; } host.classList.add('bdTemCab'); }
+    else d.innerHTML=cam;
+    host.insertBefore(d,host.firstChild); }
   window.bdCaminho=caminhoMonta;
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-cam]'); if(!b) return; e.preventDefault(); var k=b.getAttribute('data-cam');
     if(k==='ini'){ var hb=document.getElementById('homeBtn'); if(hb) hb.click(); }
     else if(k==='esc'){ var mv=window.bdMatVolta; if(mv&&window.bdEscolaIr){ window.bdMatVolta=null; if(window.bdAbaTop) window.bdAbaTop('ges'); window.bdEscolaIr(mv.id); } }
-    else if(k==='mat'){ showSubjects(); } });
+    else if(k==='mat'){ showSubjects(); }
+    else if(k==='voltar'){ var bk=document.getElementById('backBtn'); if(bk) bk.click(); } });
   function showSubjects(){
     flushAll(); active=null; curFolder=null; curNoteId=null; curSubjectId=null;
     hideViews(); viewNotes.hidden=false; hideControls();
@@ -6360,7 +6364,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v541', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v542', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8164,7 +8168,7 @@ if ('serviceWorker' in navigator) {
     document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sfaba]'); if(!b) return; var k=b.getAttribute('data-sfk'), tk=b.getAttribute('data-sfaba'); ABA[k]=(ABA[k]===tk?'':tk); tudo(); });
   })();
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-minhaturma]'); if(!b) return; e.preventDefault(); var d=document.querySelector('#escBox details[data-tk="al_turma"]'); if(!d) return; if(d.classList.contains('escoculto')){ d.classList.remove('escoculto'); d.open=true; d.scrollIntoView({behavior:'smooth',block:'nearest'}); } else d.classList.add('escoculto'); });
-  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-abrmat]'); if(!b) return; e.preventDefault(); var nb=document.getElementById('notesBtn'); if(nb) nb.click(); var mm=atual(); if(mm&&mm.membro_id){ window.bdMatVolta={id:mm.membro_id,rot:ICO[mm.papel]+' <b>'+PAPEL[mm.papel]+'</b>'+(mm.papel!=='coordenacao'&&mm.nome?' · '+E(mm.nome):'')}; if(window.bdCaminho) window.bdCaminho(); } });
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-abrmat]'); if(!b) return; e.preventDefault(); var nb=document.getElementById('notesBtn'); if(nb) nb.click(); var mm=atual(); if(mm&&mm.membro_id){ var hd0=box.querySelector(':scope>.eschead'); window.bdMatVolta={id:mm.membro_id,rot:ICO[mm.papel]+' <b>'+PAPEL[mm.papel]+'</b>'+(mm.papel!=='coordenacao'&&mm.nome?' · '+E(mm.nome):''),hdr:hd0?hd0.outerHTML:''}; if(window.bdCaminho) window.bdCaminho(); } });
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-bdest]'); if(!b) return; e.preventDefault(); var k=b.getAttribute('data-bdest');
     if(k==='levar'&&window.bdLevarEstudos) window.bdLevarEstudos(); else if(k==='export'&&window.bdExportBackup) window.bdExportBackup();
     else if(k==='import'){ var fi=document.createElement('input'); fi.type='file'; fi.accept='application/json,.json'; fi.style.display='none'; document.body.appendChild(fi); fi.addEventListener('change',function(){ if(fi.files&&fi.files[0]&&window.bdImportBackup) window.bdImportBackup(fi.files[0]); fi.remove(); }); fi.click(); } });
