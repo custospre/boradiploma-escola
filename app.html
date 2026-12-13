@@ -1842,7 +1842,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       // 07/12/2026 (09/12: os cinco quadros): cada quadro abre direto pelo índice, só com o quadro escolhido
       // 13/12/2026: pedido do dono: abaixo do Acesso Aluno, no índice, ficam Gestão operacional - Aluno e Informativo - Aluno
       if(a.p==='aluno'||a.p==='responsavel') return {label:a.t+(meu[a.p]?'':' 👁'), children:[{label:T2('⚙️ Gestão operacional'), act:'acesso:'+ai+':gop:0', vz:'Abrir gestão operacional '+(a.p==='aluno'?'do aluno':'dos pais'), extra:'<small class="tdesc">Matérias, tarefas, agenda, biblioteca e tudo para estudar.</small>'},{label:T2('📰 Informativo'), act:'acesso:'+ai+':inf:0', vz:'Abrir informativo '+(a.p==='aluno'?'do aluno':'dos pais'), extra:'<small class="tdesc">Acompanhamento, avisos e recados e comunicação com a escola.</small>'}].concat(a.p==='aluno'?[{label:T2('📚 Matérias'), act:'materias', vz:'Abrir matérias', extra:'<small class="tdesc">Suas matérias e aulas.</small>'}]:[]), vz:'Abrir '+a.t.replace(/^\S+\s/,'')};
-      if(a.p==='coordenacao') return {label:a.t+(meu[a.p]?'':' 👁'), act:'acesso:'+ai+':*:0', vz:'Abrir '+a.t.replace(/^\S+\s/,'')};   // 13/12/2026: Coordenação também abre direto a página   // 08/12/2026: pedido do dono: abre direto a tela de botões
+      // 13/12/2026: pedido do dono: abaixo do Acesso Coordenação, no índice, ficam Gestão operacional - Coordenação e Informativo - Coordenação
+      if(a.p==='coordenacao') return {label:a.t+(meu[a.p]?'':' 👁'), children:[{label:T2('⚙️ Gestão operacional'), act:'acesso:'+ai+':gop:0', vz:'Abrir gestão operacional da coordenação', extra:'<small class="tdesc">Acessos e cadastros, configurações, gestão administrativa e pedagógico.</small>'},{label:T2('📰 Informativo'), act:'acesso:'+ai+':inf:0', vz:'Abrir informativo da coordenação', extra:'<small class="tdesc">Acompanhamento, avisos e recados e comunicação.</small>'}], vz:'Abrir '+a.t.replace(/^\S+\s/,'')};   // 13/12/2026: Coordenação também abre direto a página   // 08/12/2026: pedido do dono: abre direto a tela de botões
       function folha(x,gi,ii){ return {label:T2(x[0]), act:'acesso:'+ai+':'+gi+':'+ii, vz:'', extra:'<small class="tdesc">'+esc(x[1])+'</small>'}; }
       var NOMEAV={'k:avcel':'🔔 Avisos no celular','k:recados':'💬 Mensagens','@quadroeq':'📋 Quadro de prazos'};
       function comHub(l){ var tem=false, r=[]; l.forEach(function(x,ii){ if(NOMEAV[x[2]]) tem=true; else r.push(folha(x,0,ii)); });
@@ -1871,7 +1872,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
       if(x[2]==='@quadro'){ if(window.bdAbrirPrazos) window.bdAbrirPrazos(); return; }
       if(x[2]==='@novoaluno'){ if(window.bdEscolaIr) window.bdEscolaIr(me,'k:turmas'); var tn=0, ti=setInterval(function(){ tn++; if((window.bdNovoAluno&&window.bdNovoAluno())||tn>40) clearInterval(ti); },250); return; }
       if(x[2]==='@quadroeq'){ if(window.bdQuadroEquipe) window.bdQuadroEquipe(me); return; }
-      if(topoAl&&window.bdAbaTop) window.bdAbaTop(topoAl==='gop'?'ges':'inf');
+      if(topoAl&&window.bdAbaTop) window.bdAbaTop(topoAl==='gop'?'ges':'inf',a.p==='coordenacao');
       escLocal=x[2]?{item:x[0],papel:String(a.t).replace(/Acesso\s+/,''),me:me,alvo:x[2]}:null;   // 05/12/2026: mostra no título de onde veio (item do índice e acesso)
       if(window.bdEscolaIr) window.bdEscolaIr(me,x[2]); else openEscola(); return; }
     var o=document.getElementById('verComoBox'); if(o) o.remove();
@@ -6425,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v559', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v560', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8248,7 +8249,7 @@ if ('serviceWorker' in navigator) {
           if(hb) it.push({t:'Avisos e recados',b:mk('Avisos e recados','escbtn2',{'data-ea':'hubabre',title:hb.title||''},hn.trim())});
           var r2=document.createElement('div'); r2.className='sfrow'; it.sort(function(x,y){ return x.t.localeCompare(y.t,'pt',{sensitivity:'base'}); }).forEach(function(i){ r2.appendChild(i.b); }); bar.appendChild(r2); } }
       ds.forEach(function(d){ var tk=d.getAttribute('data-tk'), on=(d===est)?top==='ges':(d===inf)?top==='inf':(top==='inf'&&tk===sub); d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
-    window.bdAbaTop=function(v){ ABA.top=v; ABA.psf=''; };
+    window.bdAbaTop=function(v,coord){ if(coord){ ABA.cqtop=v; ABA.cq=''; return; } ABA.top=v; ABA.psf=''; };
     function um(q){ if(q.getAttribute('data-pal')) umAluno(q); else umBase(q); }
     function tudo(){ pend=false; [].forEach.call(document.querySelectorAll('.coordq'),um); }
     function agenda(){ if(pend) return; pend=true; requestAnimationFrame(tudo); }
