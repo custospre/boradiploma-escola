@@ -619,7 +619,7 @@ select.mini{font:inherit;font-family:var(--font-head);font-size:.82rem;padding:7
 #view-notes .items .item:hover,#aulasBody .items .item:hover,#estsBox .items .item:hover{border-color:var(--accent)}
 #view-notes .items .item .subopen b{color:var(--accent);font-size:.95rem;font-weight:700}#view-notes .items .item .subopen .notemeta{font-size:.78rem;margin-left:6px;font-weight:400}
 #view-notes .items .item .subdel{font-size:.78rem}#view-notes>h1{cursor:help}
-.matcard{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0}.matbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}.matbox .escturbt{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 10px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}.matbox .escturbt:hover{border-color:var(--accent)}#aulasBody .matcard{margin-top:6px}#view-subject .subnomerow #subName{flex:0 1 auto;width:auto;min-width:8ch;max-width:60%;field-sizing:content}.subnomerow .subperlbl{margin-left:18px}.subnomerow .subperlbl input{width:9ch}
+.matcard{margin:8px 0}.matbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}.matbox .escturbt{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:8px 10px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}.matbox .escturbt:hover{border-color:var(--accent)}.matbox .escturbt.aulaopen{display:block;line-height:1.3}#aulasBody .matcard{margin-top:6px}#view-subject .subnomerow #subName{flex:0 1 auto;width:auto;min-width:8ch;max-width:60%;field-sizing:content}.subnomerow .subperlbl{margin-left:18px}.subnomerow .subperlbl input{width:9ch}
 #view-subject .dsection{margin-bottom:10px}
 .bdCam{margin:0 0 10px;font-size:.92rem;color:var(--muted,#6b6455)}.camlk{all:unset;cursor:pointer;color:var(--accent);font-weight:600}.camlk:hover{text-decoration:underline}.camsep{opacity:.6}.bdTemCab>.vtTop,.bdTemCab .subnomerow>.vtTop{display:none!important}.bdCamEsc{margin:0 0 14px}.bdCamEsc .escsub{display:inline-block;vertical-align:middle}.bdCamEsc .vtTop{display:inline-block;vertical-align:middle;margin:4px 10px 4px 0}.escsub .camlk{font-weight:600}
 #view-subject:not(.secmode):not(.estmode) .dstoggle{display:none}
@@ -2342,7 +2342,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
     var h='<div class="rowbtns"><button class="act" id="btnNewAula">＋ Nova aula</button></div>';
     if(!s.aulas.length){ h+='<div class="placeholder">Nenhuma aula nesta matéria ainda.</div>'; }
     else { h+='<div class="matcard"><div class="matbox">'; sortAulas(s.aulas).forEach(function(o){
-      h+='<button type="button" class="escturbt aulaopen" data-id="'+o.id+'" title="Abrir esta aula. Para excluir, abra a aula e use o botão Excluir.">📝 '+esc(o.title||'(sem título)')+'</button>'; });
+      h+='<button type="button" class="escturbt aulaopen" data-id="'+o.id+'" title="Abrir esta aula. Para excluir, abra a aula e use o botão Excluir.">📝 '+esc(o.title||'(sem título)').replace(/ [—–-] /,'<br>')+'</button>'; });
       h+='</div></div>'; }
     aulasBody.innerHTML=h;
     var bn=document.getElementById('btnNewAula'); if(bn) bn.addEventListener('click',function(){ var o=newAula(curSubjectId); openNote(curSubjectId,o.id); focaTitulo(); });
@@ -6364,7 +6364,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v545', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v546', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
