@@ -1546,7 +1546,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   var homeBtn=document.getElementById('homeBtn');
   if(homeBtn) homeBtn.addEventListener('click',function(){ window.bdSimVoltaSub=null; showIndex(); });
   if(aulaBtn) aulaBtn.addEventListener('click',function(){ var a=getSubs(), r=findAula(a,getActAula()); if(r) openNote(r.sub.id,r.aula.id); else showSubjects(); });
-  notesBtn.addEventListener('click',function(){ window.bdMatVolta=null; window.bdSimVoltaSub=null; showSubjects(); });
+  notesBtn.addEventListener('click',function(){ window.bdMatVolta=(window.bdCabMat&&window.bdCabMat())||null; window.bdSimVoltaSub=null; showSubjects(); });
   [].slice.call(document.querySelectorAll('.folder')).forEach(function(b){
     b.addEventListener('click',function(){
       if(b.dataset.action==='notes'){ showSubjects(); } else { openFolder(b.dataset.fid); }
@@ -6376,7 +6376,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v553', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v554', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8026,6 +8026,9 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   function atual(){ return dados[sel]||null; }
+  // 13/12/2026: cabeçalho da Minha escola (escola, logo e caminho) para a página Matérias aberta pelo botão do topo
+  window.bdCabMat=function(){ var m=dados.filter(function(x){ return x&&x.papel==='aluno'; })[0]; if(!m||!m.escola){ if(!logado()) return null; try{ var c=JSON.parse(localStorage.getItem('bd_cab_mat')||'null'); return c&&c.u===window.bdUsuario().id?c:null; }catch(_){ return null; } } var lg=marcaDe(m.escola.id).logo, rot=ICO[m.papel]+' <b>'+PAPEL[m.papel]+'</b>'+(m.nome?' · '+E(m.nome):'');
+    var r={id:m.membro_id, rot:rot, hdr:'<div class="eschead">'+(lg?'<img class="esclogo eschlogo" src="'+E(lg)+'" alt="">':'')+'<div class="escnome">'+E(m.escola.nome)+'</div><button type="button" class="escbtn2 vtTop">← Voltar</button><div class="escsub"></div></div>'}; try{ if(logado()){ r.u=window.bdUsuario().id; localStorage.setItem('bd_cab_mat',JSON.stringify(r)); } }catch(_){} return r; };
   function pessoa(id){ var m=atual(); return ((m&&m.membros)||[]).filter(function(x){ return x.id===id; })[0]||null; }
   function turma(id){ var m=atual(); return ((m&&m.turmas)||[]).filter(function(x){ return x.id===id; })[0]||null; }
 
@@ -8040,6 +8043,7 @@ if ('serviceWorker' in navigator) {
     var lg=marcaDe(m.escola.id).logo;
     h+='<div class="eschead">'+(lg?'<img class="esclogo eschlogo" src="'+E(lg)+'" alt="">':'')+'<div class="escnome">'+E(m.escola.nome)+((m.escola.modelo&&/modelo/i.test(m.escola.nome||''))?' <span class="escex">exemplo</span>':'')+'</div>'
       +'<div class="escsub"><button type="button" class="camlk" data-cam="ini">Início</button><span class="camsep"> › </span>'+ICO[m.papel]+' <b>'+PAPEL[m.papel]+'</b>'+(m.papel!=='coordenacao'?' · '+E(m.nome):'')+'</div></div>';   // 13/12/2026: o "Você está como" virou o começo do caminho
+    try{ window.bdCabMat(); }catch(_){}
     if(!m.bloqueado&&!precisaTermo(m)&&!modoRel&&!(m.papel==='professor'&&(profPag||(foco&&profAlvo(foco))))) h+=gincAvisoHTML(m)+gsAviso(m)+ctAviso(m)+peiAviso(m);
     if(m.bloqueado) h+='<div class="esccard escden"><h3>⛔ Seu acesso a esta escola está bloqueado</h3><p>A coordenação bloqueou o seu acesso aos grupos e às informações da escola. Fale com a escola para saber mais.</p></div>';
     else if(precisaTermo(m)) h+=termoHTML(m);
