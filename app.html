@@ -1761,6 +1761,8 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
         ['📘 Cadastro de matérias','Matérias da escola com professores, turmas e horários; quadro em PDF.','k:xmatcad']]],
       ['📢 Comunicação',[
         ['🔐 Convites, liberar e bloquear','Cadastrar pessoa, importar lista, convites, liberar, bloquear e remover.','@painel'],
+        ['⏱ Aulas realizadas','Aula por aula, com horário previsto e real, de cada professor.','k:xaulas'],
+        ['🕒 Horários das aulas','Pontualidade de cada professor: quando começou e quando terminou a aula.','k:xhor'],
         ['📌 Destaques da tela inicial','Eventos e avisos em destaque na tela inicial de todos.','k:dest'],
         ['💬 Avisos e recados','Avisos da escola, Fale com a escola, Linha direta, Disque-denúncia e tudo o que foi dito.','g:avrec'],
         ['💬 Grupos das turmas','Grupos de alunos e de pais, com moderação.','k:grupos'],
@@ -6312,7 +6314,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v524', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v525', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -15185,7 +15187,7 @@ if ('serviceWorker' in navigator) {
   function rcComConta(m){ var c=RC.com[m.escola.id+'|'+RC.dias.com+'|'+RC.tipo]; if(!c||!xOk(c)) return 'tudo que pais, alunos e professores escrevem'; var n=0,ct=(c.d&&c.d.contagem)||{}; Object.keys(ct).forEach(function(k){ n+=+ct[k]; }); return n+' registro'+(n===1?'':'s')+' no período'; }
   function rcComHTML(m){ var id=m.escola.id, c=rcCarrega('com',id+'|'+RC.dias.com+'|'+RC.tipo,'comunicacao_relatorio',{p_escola:id,p_dias:RC.dias.com,p_tipo:RC.tipo||null});
     var h='<p class="escdim" style="margin:0 0 6px">Tudo o que alunos, pais e professores escrevem na escola chega aqui para a coordenação: respostas a avisos, conversas da linha direta e do Fale com a escola, grupos das turmas, ocorrências e parabéns enviados.</p>'
-      +pfInfo(m)+'<div class="esccard"><div class="escacts" style="margin:0;align-items:center"><b>📋 Questionário</b><button type="button" class="escbtn2" data-ea="psq">Sistemas</button></div><p class="escdim" style="margin:4px 0 0;font-size:.82rem">Responda marcando os quadrinhos e envie: ajuda a decidir com quais sistemas do estado, município e governo federal o app deve se conectar.</p></div>'+rcChips([[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[0,'Tudo']],RC.dias.com,'rcfiltro','dias_com')+rcChips(RCTIPOS,RC.tipo,'rcfiltro','tipo');
+      +'<div class="esccard"><div class="escacts" style="margin:0;align-items:center"><b>📋 Questionário</b><button type="button" class="escbtn2" data-ea="psq">Sistemas</button></div><p class="escdim" style="margin:4px 0 0;font-size:.82rem">Responda marcando os quadrinhos e envie: ajuda a decidir com quais sistemas do estado, município e governo federal o app deve se conectar.</p></div>'+rcChips([[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[0,'Tudo']],RC.dias.com,'rcfiltro','dias_com')+rcChips(RCTIPOS,RC.tipo,'rcfiltro','tipo');
     var e=rcEstado(c); if(e) return h+e;
     var d=c.d||{}, ct=d.contagem||{}, it=d.itens||[];
     h+='<div class="escchc">'+RCTIPOS.slice(1).map(function(t){ return '<button type="button" class="esclink" data-ea="rcfiltro" data-k="tipo" data-v="'+(RC.tipo===t[0]?'':t[0])+'" title="Mostra só estes registros" style="'+(RC.tipo===t[0]?'outline:2px solid var(--accent,#1f3a6e);border-radius:6px;':'')+'">'+t[1]+': <b>'+(ct[t[0]]||0)+'</b></button>'; }).join('')+'</div>';
@@ -15942,6 +15944,8 @@ if ('serviceWorker' in navigator) {
     h+=eduSecao(m);h+=rsmSecao(m);
     h+=secao('xinfreq','🚸 Infrequência e busca ativa',aberto.xinfreq?ifConta(m):'prevenção, casos e relatório',aberto.xinfreq?ifHTML(m):'<div class="escdim">Abra para ver os alertas e os casos.</div>');
     h+=secao('xcom','📑 Comunicação: tudo o que foi dito',rcComConta(m),rcComHTML(m));
+    h+=secao('xaulas','⏱ Aulas realizadas','aula por aula, com previsto e real',aberto.xaulas?rcPerChips()+rcHorHTML(m,'aulas'):'<div class="escdim">Carregando…</div>');
+    h+=secao('xhor','🕒 Horários das aulas','pontualidade de cada professor',aberto.xhor?rcPerChips()+rcHorHTML(m,'horarios'):'<div class="escdim">Carregando…</div>');
     h+=secao('xrprof','📑 Ocorrências dos professores',rcProfConta(m),rcProfHTML(m));
     h+=secao('xplano','📋 Plano de ensino','avanço do plano de cada professor',foco==='g:prof'||aberto.xplano?rcPerChips()+rcPlaHTML(m)+dResumoHTML(m):'<div class="escdim">Carregando…</div>');
     h+=secao('xctrl','🧾 Controladoria','itens, quem e datas',aberto.xctrl?ctrlHTML(m):'<div class="escdim">Carregando…</div>');
