@@ -6314,7 +6314,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v525', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v526', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -15206,11 +15206,23 @@ if ('serviceWorker' in navigator) {
   function rcDiasSrv(){ return RC.dias.prof>0?RC.dias.prof:3650; }
   function rcCor(v){ return v>=80?'#2e7d32':(v>=60?'#b07800':'#c0392b'); }
   // 07/12/2026: "Aulas realizadas" (antes "Aula por aula") pode ser ordenada por data (padrão), matéria, professor ou turma
-  function rcOrdHor(l){ var k=RC.ordHor; if(k!=='materia'&&k!=='professor'&&k!=='turma') return l;
+  // 13/12/2026: seletores de professor, turma, matéria, mês e situação nas Aulas realizadas e nos Horários (valem também para o PDF)
+  var HF={professor:'',turma:'',materia:'',mes:'',sit:''};
+  var HFSIT=[['ok','✔ No horário'],['atr','⚠ Começou depois'],['sai','⚠ Saiu antes'],['abe','Sem encerrar']];
+  function hfMes(x){ return String(x.data||'').slice(5,7)+'/'+String(x.data||'').slice(0,4); }
+  function hfSit(x){ var r=[]; if(x.atraso!=null&&x.atraso>5) r.push('atr'); if(x.saida!=null&&x.saida>5) r.push('sai'); if(!x.fim) r.push('abe'); if(!r.length&&x.atraso!=null) r.push('ok'); return r; }
+  function rcHorFiltra(l){ return l.filter(function(x){ return (!HF.professor||x.professor===HF.professor)&&(!HF.turma||x.turma===HF.turma)&&(!HF.materia||x.materia===HF.materia)&&(!HF.mes||hfMes(x)===HF.mes)&&(!HF.sit||hfSit(x).indexOf(HF.sit)>=0); }); }
+  function rcHorSel(l){ var cols=[['professor','Professor','Todos'],['turma','Turma','Todas'],['materia','Matéria','Todas'],['mes','Mês','Todos']].map(function(f){ var v={}; l.forEach(function(x){ var q=f[0]==='mes'?hfMes(x):x[f[0]]; if(q) v[q]=1; }); if(HF[f[0]]&&!v[HF[f[0]]]) HF[f[0]]='';
+      return ['data-hf="'+f[0]+'"',f[1],f[2],Object.keys(v).sort(rcAz).map(function(n){ return [n,n]; }),HF[f[0]]]; });
+    cols.push(['data-hf="sit"','Situação','Todas',HFSIT,HF.sit]); return ftTab(cols); }
+  document.addEventListener('change',function(e){ var t=e.target, k=t&&t.getAttribute&&t.getAttribute('data-hf'); if(k){ HF[k]=t.value; desenhar(); } },true);
+  function rcOrdHor(l){ l=rcHorFiltra(l); var k=RC.ordHor; if(k!=='materia'&&k!=='professor'&&k!=='turma') return l;
     return l.slice().sort(function(a,b){ return String(a[k]||'').localeCompare(String(b[k]||''),'pt',{numeric:true,sensitivity:'base'})||String(b.data).localeCompare(String(a.data))||(+a.aula)-(+b.aula); }); }
   function rcHorHTML(m,parte){ var id=m.escola.id, c=rcCarrega('hor',id+'|'+RC.dias.prof,'professores_horarios',{p_escola:id,p_dias:rcDiasSrv()}); var e=rcEstado(c); if(e) return e; var l=c.d||[];
     if(!l.length) return '<div class="escvazio">Nenhuma aula com horário registrado neste período. O professor registra em Chamada → ▶ Iniciar aula e ⏹ Encerrar aula.</div>';
-    var pdf='<div class="escacts" style="margin:6px 0"><button type="button" class="escbtn2" data-ea="rccsv" data-w="hor">📄 Ver em PDF</button></div>';
+    var cab=rcHorSel(l); l=rcHorFiltra(l);
+    var pdf=cab+'<div class="escacts" style="margin:6px 0"><button type="button" class="escbtn2" data-ea="rccsv" data-w="hor">📄 Ver em PDF</button></div>';
+    if(!l.length) return pdf+'<div class="escvazio">Nenhuma aula com esses filtros. Escolha “Todos” em algum seletor.</div>';
     if(parte==='aulas') return pdf+'<h3 style="margin:12px 0 4px;font-size:1rem">Aulas realizadas</h3><div class="escdim">Ordenar por:</div>'+rcChips([['data','Data'],['materia','Matéria'],['professor','Professor'],['turma','Turma']],RC.ordHor||'data','rcfiltro','ordhor')+tbHTML('Aulas realizadas',['Data','Professor','Turma','Matéria','Aula','Previsto','Real','Observação'],rcOrdHor(l).slice(0,200).map(function(x){
         var av=[]; if(x.atraso!=null&&x.atraso>5) av.push('<b style="color:#c0392b">⚠ começou '+x.atraso+' min depois</b>'); if(x.saida!=null&&x.saida>5) av.push('<b style="color:#c0392b">⚠ saiu '+x.saida+' min antes</b>'); if(!x.fim) av.push('<span class="escdim">sem encerrar</span>');
         return [dataBR(x.data),E(x.professor),E(x.turma),E(x.materia),x.aula+'ª',E(x.prev_ini||'—')+' às '+E(x.prev_fim||'—'),E(x.inicio)+' às '+E(x.fim||'—'),av.length?av.join(' · '):(x.atraso!=null?'✔ no horário':'')]; }),true)
