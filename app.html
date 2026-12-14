@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v580', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v581', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8365,13 +8365,13 @@ if ('serviceWorker' in navigator) {
     X.atrT=X.atrT||{}; X.atrC=X.atrC||{}; var ct=X.atrT[id], cc=X.atrC[id];
     if(!ct){ ct=X.atrT[id]={carregando:true}; rpc('tarefas_prof_dados',{p_escola:id,p_papel:m.papel}).then(function(d){ X.atrT[id]={d:d}; },function(){ X.atrT[id]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
     if(!cc){ cc=X.atrC[id]={carregando:true}; rpc('chamadas_pendentes').then(function(d){ X.atrC[id]={d:d}; },function(){ X.atrC[id]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
-    var cfc=X.conf&&X.conf[id], nA=(ct.erro||cc.erro)?'–':(xOk(ct)&&xOk(cc)&&xOk(cfc))?atrMonta(m,ct.d,cc.d).length:'…';
+    var cfc=X.conf&&X.conf[id], nA=(ct.erro||cc.erro)?'–':(xOk(ct)&&xOk(cc))?atrMonta(m,ct.d,cc.d).length:'…';
     var cd=function(att,n,t,tt){ return '<button type="button" class="escnumb" '+att+' title="'+tt+'"><b>'+n+'</b>'+t+'</button>'; };
     return '<div class="escnums escnums5">'
+      +cd('data-ea="ocrel" data-sit="v"',nP,'avisos aos alunos','Autorizações, avisos e ocorrências que os pais ainda não confirmaram há mais de 24 h (um número por aluno): abre a lista')
       +cd('data-ea="numab" data-v="evasao"',nE,'evasão','Alunos evadidos: abre a Situação dos alunos')
       +cd('data-ea="numab" data-v="ocorr"',nO,'ocorrências','Ocorrências dos últimos 30 dias: abre o quadro de ocorrências')
-      +cd('data-ea="ocrel" data-sit="v"',nP,'pendências','Envios sem confirmação há mais de 24 h: abre a lista')
-      +cd('data-ea="eqatraso"',nA,'prazos','Itens em atraso (tarefas dos professores, chamadas sem liberar e envios sem confirmação): abre a lista com filtros por professor, tipo de item e data')
+      +cd('data-ea="eqatraso"',nA,'pendências pedagógicas','Tarefas dos professores atrasadas e chamadas sem liberar: abre a lista com filtros por professor, tipo de item e data')
       +cd('data-ea="numab" data-v="subst"',nS,'substituições','Aulas dadas por substituto neste mês: abre a Substituição de professores')
       +'</div>'; }
   function telaCoord(m){
@@ -16108,16 +16108,13 @@ if ('serviceWorker' in navigator) {
       eqMostra();
     });
   }
-  // 14/12/2026: itens em atraso (coordenação): tarefas dos professores, chamadas sem liberar e envios sem confirmação há mais de 24 h
+  // 14/12/2026: itens em atraso da escola (coordenação): tarefas dos professores e chamadas sem liberar (os envios sem confirmação ficam em "Avisos aos alunos")
   function atrMonta(m,t,cham){
-    var id=m.escola.id, L=[], TP={autorizacao:'Autorização',aviso:'Aviso aos pais',ocorrencia:'Ocorrência'};
+    var id=m.escola.id, L=[];
     ((t&&t.professores)||[]).forEach(function(p){ tpItens(t,p.id).forEach(function(i){ if(i.s!=='atrasada') return;
       L.push({tipo:'Tarefa do professor',prof:p.nome||'Não informado',dias:Math.max(1,-diasAte(i.x.fim)),data:String(i.x.fim).slice(0,10),tit:i.t.titulo||'',sub:'prazo era '+eqDM(i.x.fim),ir:'k:xtarefas'}); }); });
     (cham||[]).filter(function(c){ return c.escola_id===id&&c.data&&diasAte(String(c.data).slice(0,10))<0; }).forEach(function(c){
       L.push({tipo:'Chamada sem liberar',prof:'Não informado',dias:-diasAte(String(c.data).slice(0,10)),data:String(c.data).slice(0,10),tit:'Chamada de '+(c.turma||'')+(c.materia?' · '+c.materia:''),sub:'aula de '+eqDM(c.data),ir:'k:chpend'}); });
-    var g={}; confCache(m).forEach(function(x){ if(x.feito_em||!x.vencido) return; var k=x.tipo+'|'+x.item, o=g[k];
-      if(!o) o=g[k]={tipo:TP[x.tipo]||x.tipo||'Envio',prof:x.autor||'Não informado',dias:Math.max(1,ocRelDias(x)-1),data:(function(){ var d=new Date(new Date(x.em).getTime()+864e5); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); })(),tit:x.titulo||'',n:0,ir:''}; o.n++; });
-    Object.keys(g).forEach(function(k){ var o=g[k]; o.sub=o.n+(o.n===1?' aluno ainda não confirmou':' alunos ainda não confirmaram'); L.push(o); });
     L.sort(function(a,b){ return b.dias-a.dias||String(a.tit).localeCompare(String(b.tit),'pt',{sensitivity:'base'}); });
     return L;
   }
@@ -16205,8 +16202,7 @@ if ('serviceWorker' in navigator) {
   var ATR=null;
   function atrFecha(){ var o=document.getElementById('atrQuadro'); if(o) o.hidden=true; ATR=null; }
   function atrAbrir(m){ if(!m) return; var id=m.escola.id; var q=ATR={m:m,fp:'',ft:'',d1:'',d2:'',t:null,c:null,ok:false}; atrMostra();
-    Promise.all([rpc('tarefas_prof_dados',{p_escola:id,p_papel:m.papel}).then(function(d){ return d; },function(){ return null; }),rpc('chamadas_pendentes').then(function(d){ return d; },function(){ return null; }),
-      confDados(m).then(function(d){ X.conf=X.conf||{}; X.conf[id]={d:d}; return 1; },function(){ return 0; })]).then(function(r){ if(ATR!==q) return; q.t=r[0]; q.c=r[1]; q.ok=true; atrMostra(); }); }
+    Promise.all([rpc('tarefas_prof_dados',{p_escola:id,p_papel:m.papel}).then(function(d){ return d; },function(){ return null; }),rpc('chamadas_pendentes').then(function(d){ return d; },function(){ return null; })]).then(function(r){ if(ATR!==q) return; q.t=r[0]; q.c=r[1]; q.ok=true; atrMostra(); }); }
   function atrHTML(){ var q=ATR; if(!q.ok) return '<div class="przvz">Carregando…</div>';
     var AL=atrMonta(q.m,q.t,q.c), fp=q.fp, ft=q.ft, d1=q.d1, d2=q.d2, az=function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); }, cnt=function(f){ return AL.filter(f).length; };
     var pr={}, tp={}; AL.forEach(function(i){ pr[i.prof]=1; tp[i.tipo]=1; });
@@ -16222,7 +16218,7 @@ if ('serviceWorker' in navigator) {
   function atrMostra(){ if(!ATR) return; if(window.bdPrzCss) window.bdPrzCss();
     var o=document.getElementById('atrQuadro');
     if(!o){ o=document.createElement('div'); o.id='atrQuadro'; o.className='modal'; o.hidden=true;
-      o.innerHTML='<div class="box"><div class="mhead prazohead"><span>⏰ Itens em atraso</span><img id="atrLogo" alt="" hidden></div><div class="mbody" id="atrBody"></div><div class="mfoot"><button type="button" class="act" id="atrFechar">Fechar</button></div></div>';
+      o.innerHTML='<div class="box"><div class="mhead prazohead"><span>⏰ Pendências pedagógicas</span><img id="atrLogo" alt="" hidden></div><div class="mbody" id="atrBody"></div><div class="mfoot"><button type="button" class="act" id="atrFechar">Fechar</button></div></div>';
       document.body.appendChild(o);
       o.addEventListener('click',function(e){ if(e.target===o||e.target.closest('#atrFechar')){ atrFecha(); return; } if(!ATR) return; var b;
         if(e.target.closest('[data-atrlimpa]')){ ATR.fp=''; ATR.ft=''; ATR.d1=''; ATR.d2=''; }
