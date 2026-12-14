@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v566', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v567', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8246,24 +8246,29 @@ if ('serviceWorker' in navigator) {
       ds.forEach(function(d){ var on=d.getAttribute('data-tk')===ativo; d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
     // 13/12/2026: Acesso Aluno: dois botões no alto (Gestão operacional - Aluno e Informativo - Aluno); o Informativo guarda Acompanhamento, Avisos e recados e Comunicação
     function umAluno(q){ var ds=[].filter.call(q.children,function(c){ return c.tagName==='DETAILS'&&/^psf_/.test(c.getAttribute('data-tk')||''); }); if(!ds.length) return;
-      q.classList.add('sfabas'); var qm=q.getAttribute('data-pal')==='pais'?'Pais':'Aluno';
-      var est=null, inf=null, outros=[]; ds.forEach(function(d){ var t=d.getAttribute('data-tk'); if(t==='psf_Estudoseagenda'||t==='psf_Escolaeagenda') est=d; else if(t==='psf_Informativo') inf=d; else outros.push(d); });
-      var top=ABA.top||'', sub=ABA.psf||''; if(top!=='ges'&&top!=='inf') top=''; if(sub&&!outros.some(function(d){ return d.getAttribute('data-tk')===sub; })) sub='';
-      var hb=q.querySelector(':scope>.escavhub'), hn=hb?(hb.querySelector('.escnovas')||{}).textContent||'':''; if(hb) hb.style.display='none';
+      q.classList.add('sfabas');
+      // 13/12/2026: pedido do dono: Aluno e Pais com a mesma divisão da Coordenação (Gestão Operacional e Informativo no alto, depois as colunas, depois os botões)
+      var est=null, inf=null, acp=[], outros=[]; ds.forEach(function(d){ var t=d.getAttribute('data-tk'); if(t==='psf_Estudoseagenda'||t==='psf_Escolaeagenda') est=d; else if(t==='psf_Informativo') inf=d; else if(/Acompanhamento/.test(t)) acp.push(d); else outros.push(d); });
+      var gesD=[est].concat(acp).filter(Boolean), infD=[inf].concat(outros).filter(Boolean);
+      var top=ABA.top||''; if(top!=='ges'&&top!=='inf') top=''; var cur=top==='ges'?gesD:top==='inf'?infD:[];
+      var sub=ABA.psf||''; if(sub&&!cur.some(function(d){ return d.getAttribute('data-tk')===sub; })) sub='';
+      var hb=q.querySelector(':scope>.escavhub')||(q.parentNode&&q.parentNode.querySelector(':scope>.escavhub')), hn=hb?(hb.querySelector('.escnovas')||{}).textContent||'':''; if(hb) hb.style.display='none';
       function nv(d){ var n=d&&d.querySelector('.escturn'); return n?n.textContent.trim():''; }
-      var nInf=outros.map(nv).join('')+nv(inf)+hn.trim(), nGes=nv(est);
-      var sig='A|'+top+'|'+sub+'|'+nInf+'|'+nGes+'|'+nv(inf)+'|'+outros.map(function(d){ return d.getAttribute('data-tk')+':'+nv(d); }).join(',');
-      var bar=q.querySelector(':scope>.sfbar');
-      if(!bar||bar.getAttribute('data-sig')!==sig){ if(!bar){ bar=document.createElement('div'); bar.className='sfbar sfalu'; } q.insertBefore(bar,ds[0]); bar.className='sfbar sfalu'; bar.setAttribute('data-sig',sig); bar.innerHTML='';
+      var nGes=gesD.map(nv).join('')?'novidade':'', nInf=(infD.map(nv).join('')+hn.trim())?'novidade':'';
+      var pw=document.querySelector('#escBox .pendwrap'), bar=q.querySelector(':scope>.sfbar');
+      var sig='A|'+top+'|'+sub+'|'+nInf+'|'+nGes+'|'+ds.map(function(d){ return d.getAttribute('data-tk')+':'+nv(d); }).join(',');
+      var okPos=pw?!!pw.querySelector('.sftop'):!!(bar&&bar.querySelector('.sftop'));
+      if(!bar||bar.getAttribute('data-sig')!==sig||!okPos){ if(!bar){ bar=document.createElement('div'); } q.insertBefore(bar,ds[0]); bar.className='sfbar sfalu'; bar.setAttribute('data-sig',sig); bar.innerHTML='';
+        [].forEach.call(document.querySelectorAll('#escBox .sftop'),function(e){ e.remove(); });
         function mk(txt,cls,attrs,nov){ var b=document.createElement('button'); b.type='button'; b.className=cls; for(var k in attrs) b.setAttribute(k,attrs[k]); b.appendChild(document.createTextNode(txt)); if(nov){ var v=document.createElement('b'); v.className='escnovas'; v.textContent=nov; b.appendChild(v); } return b; }
-        var r1=document.createElement('div'); r1.className='sfrow';
-        r1.appendChild(mk('Gestão operacional - '+qm,top==='ges'?'escbtn':'escbtn2',{'data-sfaba':'ges','data-sfk':'top',title:'Matérias, tarefas, agenda, biblioteca e tudo para estudar.'},nGes));
-        r1.appendChild(mk('Informativo - '+qm,top==='inf'?'escbtn':'escbtn2',{'data-sfaba':'inf','data-sfk':'top',title:'Acompanhamento, avisos e recados e comunicação com a escola.'},nInf));
-        bar.appendChild(r1);
-        if(top==='inf'){ var it=outros.map(function(d){ var tx=((d.querySelector('summary b')||{}).textContent||'').trim(), tk=d.getAttribute('data-tk'); return {t:tx,b:mk(tx,sub===tk?'escbtn':'escbtn2',{'data-sfaba':tk,'data-sfk':'psf',title:'Mostra os botões desta coluna'},nv(d))}; });
-          if(hb) it.push({t:'Avisos e recados',b:mk('Avisos e recados','escbtn2',{'data-ea':'hubabre',title:hb.title||''},hn.trim())});
-          var r2=document.createElement('div'); r2.className='sfrow'; it.sort(function(x,y){ return x.t.localeCompare(y.t,'pt',{sensitivity:'base'}); }).forEach(function(i){ r2.appendChild(i.b); }); bar.appendChild(r2); } }
-      ds.forEach(function(d){ var tk=d.getAttribute('data-tk'), on=(d===est)?top==='ges':(d===inf)?top==='inf':(top==='inf'&&tk===sub); d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
+        var r1=document.createElement('div'); r1.className='sfrow sftop';
+        r1.appendChild(mk('Gestão Operacional',top==='ges'?'escbtn':'escbtn2',{'data-sfaba':'ges','data-sfk':'top',title:'Matérias, tarefas, agenda e acompanhamento.'},nGes));
+        r1.appendChild(mk('Informativo',top==='inf'?'escbtn':'escbtn2',{'data-sfaba':'inf','data-sfk':'top',title:'Cadastros e documentos, avisos e recados e comunicação com a escola.'},nInf));
+        if(pw) pw.appendChild(r1); else bar.appendChild(r1);
+        if(top){ var it=cur.map(function(d){ var tx=((d.querySelector('summary b')||{}).textContent||'').trim(), tk=d.getAttribute('data-tk'); if(d===inf) tx='Cadastros e documentos'; return {t:tx,b:mk(tx,sub===tk?'escbtn':'escbtn2',{'data-sfaba':tk,'data-sfk':'psf',title:'Mostra os botões desta coluna'},nv(d))}; });
+          if(top==='inf'&&hb) it.push({t:'Avisos e recados',b:mk('Avisos e recados','escbtn2',{'data-ea':'hubabre',title:hb.title||''},hn.trim())});
+          var r2=document.createElement('div'); r2.className='sfrow sfgrid'; it.sort(function(x,y){ return x.t.replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim().localeCompare(y.t.replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(),'pt',{sensitivity:'base'}); }).forEach(function(i){ r2.appendChild(i.b); }); bar.appendChild(r2); } }
+      ds.forEach(function(d){ var on=!!top&&d.getAttribute('data-tk')===sub; d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
     window.bdAbaTop=function(v,coord){ if(coord){ ABA.cqtop=v; ABA.cq=''; return; } ABA.top=v; ABA.psf=''; };
     function um(q){ if(q.getAttribute('data-pal')) umAluno(q); else umBase(q); }
     function tudo(){ pend=false; [].forEach.call(document.querySelectorAll('.coordq'),um); }
@@ -8615,7 +8620,9 @@ if ('serviceWorker' in navigator) {
     else if(p==='quadro') c=quadroHTML(m)+'<h2 class="esch2">🏅 Reconhecimentos</h2>'+rcRecHTML(m);
     else if(p==='sim') c=sem(simProfHTML(m));
     else if(p==='rec') c=novo('avturma','📢 Enviar aviso')+recadosDados(m).html;
-    return '<div class="escchead"><button type="button" class="escbtn2" data-ea="sair" data-prof="1">← Voltar</button><div class="escctit"><b>'+PROFPAG[p]+'</b></div></div>'+c;
+    // 13/12/2026: pedido do dono: Professor com os mesmos botões do alto da Coordenação (Gestão Operacional e Informativo)
+    var abas=(p==='ops'||p==='inf')?'<div class="sfbar sfalu sfprof"><div class="sfrow sftop"><button type="button" class="'+(p==='ops'?'escbtn':'escbtn2')+'" data-ea="profpag" data-p="ops" data-t="*" title="Chamada, conteúdo do dia, material, tarefas, aulas on-line e o dia a dia das turmas.">Gestão Operacional</button><button type="button" class="'+(p==='inf'?'escbtn':'escbtn2')+'" data-ea="profpag" data-p="inf" data-t="*" title="Agenda, avisos e recados, cardápio, grade de horários, mural, biblioteca e tudo para consultar.">Informativo</button></div></div>':'';
+    return '<div class="escchead"><button type="button" class="escbtn2" data-ea="sair" data-prof="1">← Voltar</button><div class="escctit"><b>'+PROFPAG[p]+'</b></div></div>'+abas+c;
   }
   // o índice (menu) aponta para as antigas faixas: abre a página certa
   function profAlvo(a){ var M={'k:xbib':'bib','k:xcard':'card','k:xmural':'mural','p:📚 Minhas':'tur','p:📚 1':'tur','p:📚 2':'tur','p:📚 3':'tur','k:subst':'subst','k:pinf':'inf','k:pmtu':'mtu','k:pagenda':'agenda','k:pgrade':'grade','k:pops':'ops','k:xiae':'iae','k:xpei':'pei','k:xdinf':'dinf','k:recados':'rec','k:avisos':'rec','p:📢 Avisos':'rec','k:planos':'planos','k:relat2':'ind','k:tarefas':'mat','k:reds':'mat','p:📊':'sim','k:ginc':'ginc','k:quadro':'quadro','k:xrecon':'quadro','k:xocorr':'ocorr','k:xautz':'autz','k:dest':'dest','k:aulason':'aulas','k:xavprof':'avp','k:xtarefas':'tar','k:xctrl':'ctrl'};
