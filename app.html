@@ -6427,7 +6427,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v586', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v587', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -16373,7 +16373,7 @@ if ('serviceWorker' in navigator) {
   var SC_NIVEIS=[['aluno','Alunos'],['escola','Escola'],['prof','Professores'],['turma','Turmas']];
   var SC_PAD={escola:{freq:25,notas:20,perm:15,tarefas:15,familias:15,rotina:10},turma:{freq:25,notas:20,perm:15,tarefas:15,familias:15,rotina:10},
     aluno:{freq:30,notas:25,perm:15,tarefas:20,acesso:10,familias:0},prof:{chamadas:30,tarefas:30,notas:20,planos:20}};
-  var SCS={}, SC_ABA='escola', SC_ORD='az', SC_VER=null, SC_FT='', SC_F={faixa:'',turma:'',prof:'',q:'',crit:''};
+  var SCS={}, SC_ABA='escola', SC_ORD='az', SC_VER=null, SC_MENU=false, SC_FT='', SC_F={faixa:'',turma:'',prof:'',q:'',crit:''};
   function scCfgPadrao(){ var c={dias:90,faixas:{verde:80,amarelo:60},niveis:{}};
     Object.keys(SC_CR).forEach(function(n){ c.niveis[n]={}; SC_CR[n].forEach(function(x){ var p=SC_PAD[n][x[0]]||0; c.niveis[n][x[0]]={on:p>0,peso:p}; }); }); return c; }
   function scCfgDe(s){ var c=scCfgPadrao(); if(!s||typeof s!=='object') return c;
@@ -16412,7 +16412,7 @@ if ('serviceWorker' in navigator) {
       +(baixo.length?'<div class="scpuxa"><b>O que mais puxa a nota para baixo:</b><ul>'+baixo.map(function(p){ return '<li><b>'+E(p.t)+'</b>: tira '+(Math.round(p.perda*10)/10).toString().replace('.',',')+' ponto'+(p.perda>=1.5?'s':'')+' — '+E(scMotivo(nivel,p.k,l.r,p.v))+'</li>'; }).join('')+'</ul></div>':(l.nota==null?'':'<div class="scpuxa">Nada puxa a nota para baixo de forma relevante. 👏</div>'))
       +'<div class="esctab"><table><tr><th>Critério</th><th>Peso</th><th>Nota</th><th>Situação</th></tr>'+ps.slice().sort(function(a,b){ return a.t.localeCompare(b.t,'pt',{sensitivity:'base'}); }).map(function(p){ return '<tr><td>'+E(p.t)+'</td><td>'+p.peso+'%'+(p.pn!=null&&Math.round(p.pn)!==p.peso?' <span class="escdim">(conta '+Math.round(p.pn)+'%)</span>':'')+'</td><td>'+(p.v===null?'<span class="escdim">sem dados</span>':'<b>'+Math.round(p.v)+'</b>')+'</td><td>'+(p.v===null?'':E(scMotivo(nivel,p.k,l.r,p.v)))+'</td></tr>'; }).join('')+'</table></div></div>'; }
   function scCss(){ if(document.getElementById('scCss')) return; var st=document.createElement('style'); st.id='scCss';
-    st.textContent='.scdet{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px;margin:10px 0;background:var(--accent-soft,#f3f6fb)}.scdett{font-size:1.05rem;margin-bottom:6px}.scpuxa{margin:6px 0}.scpuxa ul{margin:4px 0 8px 18px;padding:0}.scbig{font-size:2.2rem;font-weight:800;line-height:1}.scabas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.scabas .on{background:var(--accent,#1e4f9c);color:#fff}.sctab{overflow-x:auto}.sctab table{width:100%;border-collapse:collapse;font-size:.88rem}.sctab th,.sctab td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line,#e5e7eb)}.sctab th{background:var(--accent-soft,#e3ebf6)}.sctab tr[data-ea]{cursor:pointer}.sctab tr.sel{background:var(--accent-soft,#e3ebf6)}.scpeso{width:64px}.scfil{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:6px}.scfil label{display:flex;align-items:center;gap:4px;font-size:.85rem}.scfil select,.scfil input{max-width:180px}.scerr{color:#b91c1c;font-weight:600}.scok{color:#15803d;font-weight:600}.esctab table{width:100%;border-collapse:collapse;font-size:.86rem}.esctab th,.esctab td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line,#e5e7eb)}';
+    st.textContent='.scmenu{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:8px 10px;margin:0 0 10px;background:var(--accent-soft,#f3f6fb)}.scsf{border-bottom:1px solid var(--line,#e5e7eb)}.scsf summary{cursor:pointer;font-weight:700;padding:7px 2px}.scml{display:flex;flex-direction:column;gap:2px;padding:0 0 8px 14px}.scopt{text-align:left;background:none;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit;color:inherit}.scopt:hover{background:rgba(0,0,0,.07)}.scopt.on{background:var(--accent,#1f4e8c);color:#fff}.scdet{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px;margin:10px 0;background:var(--accent-soft,#f3f6fb)}.scdett{font-size:1.05rem;margin-bottom:6px}.scpuxa{margin:6px 0}.scpuxa ul{margin:4px 0 8px 18px;padding:0}.scbig{font-size:2.2rem;font-weight:800;line-height:1}.scabas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.scabas .on{background:var(--accent,#1e4f9c);color:#fff}.sctab{overflow-x:auto}.sctab table{width:100%;border-collapse:collapse;font-size:.88rem}.sctab th,.sctab td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line,#e5e7eb)}.sctab th{background:var(--accent-soft,#e3ebf6)}.sctab tr[data-ea]{cursor:pointer}.sctab tr.sel{background:var(--accent-soft,#e3ebf6)}.scpeso{width:64px}.scfil{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:6px}.scfil label{display:flex;align-items:center;gap:4px;font-size:.85rem}.scfil select,.scfil input{max-width:180px}.scerr{color:#b91c1c;font-weight:600}.scok{color:#15803d;font-weight:600}.esctab table{width:100%;border-collapse:collapse;font-size:.86rem}.esctab th,.esctab td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line,#e5e7eb)}';
     document.head.appendChild(st); }
   function scTotal(ed,n){ var t=0; SC_CR[n].forEach(function(x){ var c=ed.niveis[n][x[0]]; if(c.on) t+=c.peso; }); return t; }
   function scConfHTML(s,m){ var ed=s.ed||(s.ed=scClone(s.cfg));
@@ -16442,8 +16442,7 @@ if ('serviceWorker' in navigator) {
         if(nivel==='aluno'&&tid(p).indexOf(l.r.turma_id)<0) return false; if(nivel==='turma'&&tid(p).indexOf(l.id)<0) return false; if(nivel==='prof'&&l.id!==F.prof) return false; }
       return true; }); }
   function scValor(l,k){ if(!k) return l.nota; var p=l.partes.filter(function(x){ return x.k===k; })[0]; return p&&p.v!==null?p.v:null; }
-  function scTabela(s,nivel){ var d=s.dados||{}, F=SC_F, ls0=scLinhas(s,nivel), ls=scFiltros(s,nivel,ls0);
-    SC_FT=F.turma;
+  function scTabela(s,nivel){ var d=s.dados||{}, F=SC_F; SC_FT=F.turma; var ls0=scLinhas(s,nivel), ls=scFiltros(s,nivel,ls0);
     var az=function(a,b){ return a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}); }, nv=function(l,v){ var x=scValor(l,F.crit); return x==null?v:x; };
     var tcmp=function(a,b){ return String(a.sub).localeCompare(String(b.sub),'pt',{numeric:true,sensitivity:'base'}); };
     var ORD={az:az,za:function(a,b){ return az(b,a); },
@@ -16462,13 +16461,22 @@ if ('serviceWorker' in navigator) {
     var opt=function(v,cur,t){ return '<option value="'+E(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+E(t)+'</option>'; };
     var turmasO=(d.turmas||[]).slice().sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt',{numeric:true,sensitivity:'base'}); }), profsO=(d.professores||[]).slice().sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}); });
     var crits=SC_CR[nivel].slice().sort(function(a,b){ return a[1].localeCompare(b[1],'pt',{sensitivity:'base'}); });
-    var filtro='<div class="scfil"><label>🔎 <input type="search" data-scq placeholder="Buscar pelo nome" value="'+E(F.q)+'"></label>'
-      +'<label>Ordem <select data-scord>'+ops.map(function(o){ return opt(o[0],SC_ORD,o[1]); }).join('')+'</select></label>'
-      +'<label>Nota por <select data-sccrit>'+opt('',F.crit,'Nota geral')+crits.map(function(c){ return opt(c[0],F.crit,c[1]); }).join('')+'</select></label>'
-      +'<label>Faixa <select data-scfaixa>'+[['','Todas'],['🟢','🟢 Verde'],['🟡','🟡 Amarelo'],['🔴','🔴 Vermelho'],['sem','Sem dados']].map(function(o){ return opt(o[0],F.faixa,o[1]); }).join('')+'</select></label>'
-      +(nivel!=='turma'?'<label>Turma <select data-scft><option value="">Todas</option>'+turmasO.map(function(t){ return opt(t.id,F.turma,t.nome); }).join('')+'</select></label>':'')
-      +(nivel!=='prof'?'<label>Professor <select data-scfprof><option value="">Todos</option>'+profsO.map(function(t){ return opt(t.id,F.prof,t.nome); }).join('')+'</select></label>':'<label>Professor <select data-scfprof><option value="">Todos</option>'+profsO.map(function(t){ return opt(t.id,F.prof,t.nome); }).join('')+'</select></label>')
-      +'<button type="button" class="escbtn2" data-ea="scxlimpa">✖ Limpar</button></div>';
+    var ch=function(act,val,cur,t){ return '<button type="button" class="scopt'+(String(cur)===String(val)?' on':'')+'" data-ea="'+act+'" data-v="'+E(val)+'">'+E(t)+'</button>'; };
+    var grp=function(tit,atual,corpo){ return '<details class="scsf"><summary>'+tit+' <span class="escdim">· '+E(atual)+'</span></summary><div class="scml">'+corpo+'</div></details>'; };
+    var fxs=[['','Todas'],['🟢','🟢 Verde'],['🟡','🟡 Amarelo'],['🔴','🔴 Vermelho'],['sem','Sem dados']];
+    var nomeDe=function(lst,id){ var x=lst.filter(function(t){ return t.id===id; })[0]; return x?x.nome:''; };
+    var ativos=[]; if(SC_ORD!=='az') ativos.push('ordem: '+(ops.filter(function(o){ return o[0]===SC_ORD; })[0]||[,''])[1].toLowerCase());
+    if(F.faixa) ativos.push('faixa: '+(fxs.filter(function(o){ return o[0]===F.faixa; })[0]||[,''])[1]);
+    if(F.turma&&nivel!=='turma') ativos.push('turma: '+nomeDe(turmasO,F.turma)); if(F.prof) ativos.push('professor: '+nomeDe(profsO,F.prof));
+    if(F.crit) ativos.push('nota por: '+((crits.filter(function(c){ return c[0]===F.crit; })[0]||[,''])[1]).toLowerCase());
+    var filtro=(SC_MENU?'<div class="scmenu">'
+      +grp('Ordem',(ops.filter(function(o){ return o[0]===SC_ORD; })[0]||[,''])[1],ops.map(function(o){ return ch('scxo',o[0],SC_ORD,o[1]); }).join(''))
+      +grp('Faixa',(fxs.filter(function(o){ return o[0]===F.faixa; })[0]||[,''])[1],fxs.map(function(o){ return ch('scxf',o[0],F.faixa,o[1]); }).join(''))
+      +(nivel==='aluno'||nivel==='prof'?grp('Turma',nomeDe(turmasO,F.turma)||'Todas',ch('scxt','',F.turma,'Todas')+turmasO.map(function(t){ return ch('scxt',t.id,F.turma,t.nome); }).join('')):'')
+      +grp('Professor',nomeDe(profsO,F.prof)||'Todos',ch('scxp','',F.prof,'Todos')+profsO.map(function(t){ return ch('scxp',t.id,F.prof,t.nome); }).join(''))
+      +grp('Nota por',((crits.filter(function(c){ return c[0]===F.crit; })[0]||[,'Nota geral'])[1]),ch('scxc','',F.crit,'Nota geral')+crits.map(function(c){ return ch('scxc',c[0],F.crit,c[1]); }).join(''))
+      +'<button type="button" class="scopt" data-ea="scxlimpa">✖ Limpar tudo</button></div>':'')
+      +(ativos.length?'<div class="escdim" style="margin:0 0 6px">Em uso: '+E(ativos.join(' · '))+'</div>':'');
     var selId=(s.sel&&s.sel.n===nivel)?s.sel.id:null;
     var med=ls.filter(function(l){ return l.nota!=null; });
     var h=filtro+'<div class="escdim" style="margin:4px 0 8px">'+ls.length+' de '+ls0.length+' · 🔴 '+ls.filter(function(l){ return l.fx.e==='🔴'; }).length+' · 🟡 '+ls.filter(function(l){ return l.fx.e==='🟡'; }).length+' · 🟢 '+ls.filter(function(l){ return l.fx.e==='🟢'; }).length+(med.length?' · média '+Math.round(med.reduce(function(a,l){ return a+l.nota; },0)/med.length):'')+'</div>';
@@ -16479,17 +16487,20 @@ if ('serviceWorker' in navigator) {
     return h; }
   function scHTML(m){ scCss(); var s=scCarrega(m); if(s.carregando) return '<div class="escdim">Carregando…</div>';
     if(s.erro) return '<div class="escvazio">⚠️ '+E(/score_|function|schema/i.test(s.erro)?'O Score ainda não foi ativado no servidor (falta rodar o SQL score.sql).':s.erro)+'</div>';
-    var ab=[['escola','🏫 Escola'],['turmas','👥 Turmas'],['alunos','🎒 Alunos'],['profs','🧑‍🏫 Professores'],['conf','⚙️ Configurar']];
-    var h='<div class="scabas">'+ab.map(function(x){ return '<button type="button" class="escbtn2'+(SC_ABA===x[0]?' on':'')+'" data-ea="scxaba" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>';
+    var ab=[['escola','🏫 Escola'],['turmas','👥 Turmas'],['alunos','🎒 Alunos'],['profs','🧑‍🏫 Professores'],['conf','⚙️ Configurar']], lista=function(v){ return v==='turmas'||v==='alunos'||v==='profs'; };
+    var h='<div class="scabas">'+ab.map(function(x){ return '<button type="button" class="escbtn2'+(SC_ABA===x[0]?' on':'')+'" data-ea="scxaba" data-v="'+x[0]+'"'+(lista(x[0])?' title="Toque de novo para ordenar e filtrar"':'')+'>'+x[1]+(lista(x[0])?(SC_ABA===x[0]&&SC_MENU?' ▴':' ▾'):'')+'</button>'; }).join('')+'</div>';
     h+='<div class="escdim" style="margin-bottom:8px">Período: últimos '+s.cfg.dias+' dias · 🟢 '+s.cfg.faixas.verde+'+ · 🟡 '+s.cfg.faixas.amarelo+'+ · 🔴 abaixo · <b>visível só para a coordenação</b></div>';
     if(SC_ABA==='conf') return h+scConfHTML(s,m);
     if(SC_ABA==='escola'){ var e=scEscola(s); return h+'<div class="esccard" style="text-align:center"><div class="escdim">Score da escola</div><div class="scbig" style="color:'+e.fx.cor+'">'+(e.nota==null?'—':e.nota)+'</div><div>'+e.fx.e+' '+e.fx.t+'</div></div>'+scDetalhe(e,'escola'); }
     return h+scTabela(s,SC_ABA==='turmas'?'turma':SC_ABA==='alunos'?'aluno':'prof'); }
   function scSecao(m){ return secao('xscore','⭐ Score','escola, turmas, alunos e professores',aberto.xscore?scHTML(m):'<div class="escdim">Carregando…</div>'); }
   function scClique(a,b,m){ if(!m) return false; var s=SCS[m.escola.id];
-    if(a==='scxaba'){ SC_ABA=b.getAttribute('data-v'); SC_VER=null; desenhar(); return true; }
+    if(a==='scxaba'){ var v=b.getAttribute('data-v'), li=(v==='turmas'||v==='alunos'||v==='profs'); if(v===SC_ABA&&li) SC_MENU=!SC_MENU; else { SC_ABA=v; SC_MENU=false; } SC_VER=null; desenhar(); return true; }
+    if(a==='scxo'||a==='scxf'||a==='scxt'||a==='scxp'||a==='scxc'){ var vv=b.getAttribute('data-v');
+      if(a==='scxo') SC_ORD=vv; else if(a==='scxf') SC_F.faixa=vv; else if(a==='scxt') SC_F.turma=vv; else if(a==='scxp') SC_F.prof=vv; else SC_F.crit=vv;
+      SC_MENU=false; desenhar(); return true; }
     if(a==='scxsel'&&s){ var n=b.getAttribute('data-n'), id=b.getAttribute('data-id'); s.sel=(s.sel&&s.sel.n===n&&String(s.sel.id)===id)?null:{n:n,id:id}; desenhar(); return true; }
-    if(a==='scxlimpa'){ SC_F={faixa:'',turma:'',prof:'',q:'',crit:''}; SC_ORD='az'; desenhar(); return true; }
+    if(a==='scxlimpa'){ SC_F={faixa:'',turma:'',prof:'',q:'',crit:''}; SC_ORD='az'; SC_MENU=false; desenhar(); return true; }
     if(a==='scxpadrao'&&s){ s.ed=scCfgPadrao(); desenhar(); return true; }
     if(a==='scxdesfaz'&&s){ s.ed=null; desenhar(); return true; }
     if(a==='scxver'&&s){ rpc('score_config_versao',{p_escola:m.escola.id,p_id:+b.getAttribute('data-id')}).then(function(v){ SC_VER=v; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
