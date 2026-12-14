@@ -6427,7 +6427,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v589', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v590', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8372,7 +8372,11 @@ if ('serviceWorker' in navigator) {
     var cfc=X.conf&&X.conf[id], nA=(ct.erro||cc.erro)?'–':(xOk(ct)&&xOk(cc))?atrMonta(m,ct.d,cc.d).length:'…';
     var sc=scCarrega(m), nSc='…', scCor='';   // 14/12/2026: pedido do dono: Score da escola na barra de números
     if(sc.erro) nSc='–'; else if(sc.dados){ var se=scEscola(sc); nSc=se.nota==null?'–':se.nota; scCor=se.nota==null?'':' style="color:'+se.fx.cor+'"'; }
-    var cd=function(att,n,t,tt){ return '<button type="button" class="escnumb" '+att+' title="'+tt+'"><b>'+n+'</b>'+t+'</button>'; };
+    // 14/12/2026: aquecimento — enquanto a coordenação olha o quadro, já busca (uma a uma, sem pressa) as 3 telas que mais demoravam a abrir
+    X.aq=X.aq||{}; if(!X.aq[id]){ X.aq[id]=1; [cdPainel,ifDados,mcDados].forEach(function(f,i){ setTimeout(function(){ if(!foco&&!ocupado()&&!document.hidden){ try{ f(m); }catch(_){} } },3500+i*1200); }); }
+    scCss(); var scCorHx=(sc.dados&&scEscola(sc).nota!=null)?scEscola(sc).fx.cor:'#6b7280';   // 14/12/2026: o cartão do Score pulsa suave, tom sobre tom da faixa
+    var scRgb=function(a){ var n=parseInt(scCorHx.replace('#',''),16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'; };
+    var cd=function(att,n,t,tt){ var pul=att.indexOf('data-v="score"')>-1; return '<button type="button" class="escnumb'+(pul?' scpulso':'')+'" '+(pul?'style="--scg:'+scRgb(.32)+';background:'+scRgb(.10)+';border-color:'+scRgb(.35)+'" ':'')+att+' title="'+tt+'"><b>'+n+'</b>'+t+'</button>'; };
     return '<div class="escnums escnums6">'
       +cd('data-ea="ocrel" data-sit="v"',nP,'avisos aos alunos','Autorizações, avisos e ocorrências que os pais ainda não confirmaram há mais de 24 h (um número por aluno): abre a lista')
       +cd('data-ea="numab" data-v="ocorr"',nO,'ocorrências','Todas as ocorrências registradas'+(xOk(oc)?' ('+nNR+' ainda não resolvidas)':'')+': abre o quadro de ocorrências')
