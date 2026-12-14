@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v568', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v569', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8198,7 +8198,7 @@ if ('serviceWorker' in navigator) {
     function umCoord(q,ds){
       var top=ABA.cqtop||''; if(top!=='ges'&&top!=='inf') top=''; if(ABA.cqt_ult!==top){ ABA.cqt_ult=top; ABA.cq=''; }
       var tx0=function(d){ return (d.querySelector('summary b')||{}).textContent||''; };
-      var isPed=function(d){ return /Pedagógico/.test(tx0(d)); }, isInf=function(d){ return /Acessos e cadastros|Comunica/.test(tx0(d)); };
+      var isPed=function(d){ return /Pedagógico/.test(tx0(d)); }, isInf=function(d){ return /Acessos e cadastros|Comunica|Configurações|Gestão administrativa/.test(tx0(d)); };
       var pedD=ds.filter(isPed), infD=ds.filter(isInf), acD=ds.filter(function(d){ return /Acompanhamento/.test(tx0(d)); })[0], gaD=ds.filter(function(d){ return /Gestão administrativa/.test(tx0(d)); })[0];
       // 13/12/2026: pedido do dono: os botões do Acompanhamento ficam dentro da Gestão administrativa e o botão Acompanhamento sai
       if(acD&&gaD){ var gx=gaD.querySelector('.coordsfl'), ax=acD.querySelector('.coordsfl'); if(gx&&ax&&ax.children.length){ var chv=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); }; [].slice.call(ax.children).forEach(function(b){ gx.appendChild(b); }); [].slice.call(gx.children).sort(function(x,y){ return chv(x.textContent).localeCompare(chv(y.textContent),'pt',{sensitivity:'base'}); }).forEach(function(b){ gx.appendChild(b); }); } acD.classList.add('escoculto'); }
@@ -8219,7 +8219,7 @@ if ('serviceWorker' in navigator) {
       q.classList.add('sfabas');
       var hb=q.querySelector(':scope>.escavhub')||(q.parentNode&&q.parentNode.querySelector(':scope>.escavhub')), hn=hb?(hb.querySelector('.escnovas')||{}).textContent||'':''; if(hb) hb.style.display='none';
       function nv(d){ var n=d&&d.querySelector('.escturn'); return n?n.textContent.trim():''; }
-      var nGes=gesD.concat(acD?[acD]:[]).map(nv).join('')?'novidade':'', nInf=(infD.map(nv).join('')+hn.trim())?'novidade':'';
+      var nGes=gesD.map(nv).join('')?'novidade':'', nInf=(infD.concat(acD?[acD]:[]).map(nv).join('')+hn.trim())?'novidade':'';
       var pw=document.querySelector('#escBox .pendwrap'), bar=q.querySelector(':scope>.sfbar');
       var sig='C|'+top+'|'+sub+'|'+nInf+'|'+nGes+'|'+ds.map(function(d){ return d.getAttribute('data-tk')+':'+nv(d); }).join(',');
       var okPos=pw?!!pw.querySelector('.sftop'):!!(bar&&bar.querySelector('.sftop'));
@@ -8227,8 +8227,8 @@ if ('serviceWorker' in navigator) {
         [].forEach.call(document.querySelectorAll('#escBox .sftop'),function(e){ e.remove(); });
         function mk(txt,cls,attrs,nov){ var b=document.createElement('button'); b.type='button'; b.className=cls; for(var k in attrs) b.setAttribute(k,attrs[k]); b.appendChild(document.createTextNode(txt)); if(nov){ var v=document.createElement('b'); v.className='escnovas'; v.textContent=nov; b.appendChild(v); } return b; }
         var r1=document.createElement('div'); r1.className='sfrow sftop';
-        r1.appendChild(mk('Gestão operacional - Coordenação',top==='ges'?'escbtn':'escbtn2',{'data-sfaba':'ges','data-sfk':'cqtop',title:'Pedagógico, configurações e gestão administrativa.'},nGes));
-        r1.appendChild(mk('Informativo - Coordenação',top==='inf'?'escbtn':'escbtn2',{'data-sfaba':'inf','data-sfk':'cqtop',title:'Acessos e cadastros, avisos e recados e comunicação.'},nInf));
+        r1.appendChild(mk('Gestão operacional',top==='ges'?'escbtn':'escbtn2',{'data-sfaba':'ges','data-sfk':'cqtop',title:'Pedagógico: o dia a dia das turmas.'},nGes));
+        r1.appendChild(mk('Informativo',top==='inf'?'escbtn':'escbtn2',{'data-sfaba':'inf','data-sfk':'cqtop',title:'Acessos e cadastros, avisos e recados, comunicação, configurações e gestão administrativa.'},nInf));
         if(pw) pw.appendChild(r1); else bar.appendChild(r1);
         if(top){ var it=rest.map(function(d){ var tx=((d.querySelector('summary b')||{}).textContent||'').trim(), tk=d.getAttribute('data-tk'); return {t:tx,b:mk(tx,sub===tk?'escbtn':'escbtn2',{'data-sfaba':tk,'data-sfk':'cq',title:'Mostra os botões desta coluna'},(d===gaD&&acD)?(nv(d)||nv(acD)):nv(d))}; });
           if(top==='inf'&&hb) it.push({t:'Avisos e recados',b:mk('Avisos e recados','escbtn2',{'data-ea':'hubabre',title:hb.title||''},hn.trim())});
