@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v572', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v573', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8196,13 +8196,13 @@ if ('serviceWorker' in navigator) {
     // 13/12/2026: pedido do dono: Acesso Coordenação com dois botões no alto (Gestão Operacional e Informativo), na mesma linha do botão Pendências.
     // Informativo: Acessos e cadastros, Configurações e Gestão administrativa. Gestão Operacional: os demais (Acompanhamento, Avisos e recados, Comunicação, Pedagógico).
     function umCoord(q,ds){
-      var top=ABA.cqtop||''; if(top!=='ges'&&top!=='inf') top=''; if(ABA.cqt_ult!==top){ ABA.cqt_ult=top; ABA.cq=''; }
+      var top=ABA.cqtop||''; if(top!=='ges'&&top!=='inf'&&top!=='cfg'&&top!=='adm') top=''; if(ABA.cqt_ult!==top){ ABA.cqt_ult=top; ABA.cq=''; }
       var tx0=function(d){ return (d.querySelector('summary b')||{}).textContent||''; };
       var isPed=function(d){ return /Pedagógico/.test(tx0(d)); }, isInf=function(d){ return /Acessos e cadastros|Comunica/.test(tx0(d)); };
       var pedD=ds.filter(isPed), infD=ds.filter(isInf), acD=ds.filter(function(d){ return /Acompanhamento/.test(tx0(d)); })[0], gaD=ds.filter(function(d){ return /Gestão administrativa/.test(tx0(d)); })[0];
       // 13/12/2026: pedido do dono: os botões do Acompanhamento ficam dentro da Gestão administrativa e o botão Acompanhamento sai
       if(acD&&gaD){ var gx=gaD.querySelector('.coordsfl'), ax=acD.querySelector('.coordsfl'); if(gx&&ax&&ax.children.length){ var chv=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); }; [].slice.call(ax.children).forEach(function(b){ gx.appendChild(b); }); [].slice.call(gx.children).sort(function(x,y){ return chv(x.textContent).localeCompare(chv(y.textContent),'pt',{sensitivity:'base'}); }).forEach(function(b){ gx.appendChild(b); }); } acD.classList.add('escoculto'); }
-      var gesD=ds.filter(function(d){ return !isInf(d)&&d!==acD; }), cur=top==='ges'?gesD:top==='inf'?infD:[];
+      var gesD=ds.filter(function(d){ return !isInf(d)&&d!==acD; }), cfgD=ds.filter(function(d){ return /Configurações/.test(tx0(d)); })[0], cur=top==='inf'?infD:[];
       // 13/12/2026: pedido do dono: estes botões saem da Gestão administrativa e vão para o Pedagógico (em ordem alfabética)
       (function(){ var pd=pedD[0]; if(!pd||!gaD) return; var gx=gaD.querySelector('.coordsfl'), px=pd.querySelector('.coordsfl'); if(!gx||!px) return;
         var chv=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); }, lista=/^(Controladoria|Chamadas sem liberar|Ocorr[êe]ncias|Di[áa]rio da Educa[çc][ãa]o Infantil|Infrequ[êe]ncia e busca ativa|Plano de apoio individual|Queda de rendimento|Resumo da semana|Tempo de estudo)/i;
@@ -8214,24 +8214,25 @@ if ('serviceWorker' in navigator) {
         var ch=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); }, ref=[].filter.call(bx.children,function(c){ return ch(c.textContent).localeCompare(ch(bb.textContent),'pt',{sensitivity:'base'})>0; })[0]; bx.insertBefore(bb,ref||null); })();
       // 13/12/2026: pedido do dono: a Coordenação fica no mesmo formato do Aluno, Pais e Professor: botões Gestão operacional e Informativo no alto; em cada um, a coluna principal já aberta e, abaixo, os botões das outras colunas
       var estP=pedD[0], infP=infD.filter(function(d){ return /Acessos e cadastros/.test(tx0(d)); })[0];
-      var prim=top==='ges'?estP:top==='inf'?infP:null, rest=cur.filter(function(d){ return d!==prim; });
+      var prim=top==='ges'?estP:top==='inf'?infP:top==='cfg'?cfgD:top==='adm'?gaD:null, rest=cur.filter(function(d){ return d!==prim; });
       var sub=ABA.cq||''; if(sub&&!rest.some(function(d){ return d.getAttribute('data-tk')===sub; })) sub='';
       q.classList.add('sfabas');
       var hb=q.querySelector(':scope>.escavhub')||(q.parentNode&&q.parentNode.querySelector(':scope>.escavhub')), hn=hb?(hb.querySelector('.escnovas')||{}).textContent||'':''; if(hb) hb.style.display='none';
       function nv(d){ var n=d&&d.querySelector('.escturn'); return n?n.textContent.trim():''; }
-      var nGes=gesD.concat(acD?[acD]:[]).map(nv).join('')?'novidade':'', nInf=(infD.map(nv).join('')+hn.trim())?'novidade':'';
+      var nGes=nv(estP)?'novidade':'', nCfg=nv(cfgD)?'novidade':'', nAdm=(nv(gaD)||nv(acD))?'novidade':'', nInf=(infD.map(nv).join('')+hn.trim())?'novidade':'';
       var pw=document.querySelector('#escBox .pendwrap'), bar=q.querySelector(':scope>.sfbar');
-      var sig='C|'+top+'|'+sub+'|'+nInf+'|'+nGes+'|'+ds.map(function(d){ return d.getAttribute('data-tk')+':'+nv(d); }).join(',');
+      var sig='C|'+top+'|'+sub+'|'+nInf+'|'+nGes+'|'+nCfg+'|'+nAdm+'|'+ds.map(function(d){ return d.getAttribute('data-tk')+':'+nv(d); }).join(',');
       var okPos=pw?!!pw.querySelector('.sftop'):!!(bar&&bar.querySelector('.sftop'));
       if(!bar||bar.getAttribute('data-sig')!==sig||!okPos){ if(!bar){ bar=document.createElement('div'); } q.insertBefore(bar,ds[0]); bar.className='sfbar sfalu'; bar.setAttribute('data-sig',sig); bar.innerHTML='';
         var pb0=document.querySelector('#escBox .sftop .pendbtn'), pw0=document.querySelector('#escBox .pendwrap'); if(pb0&&pw0) pw0.appendChild(pb0);
         [].forEach.call(document.querySelectorAll('#escBox .sftop'),function(e){ e.remove(); });
         function mk(txt,cls,attrs,nov){ var b=document.createElement('button'); b.type='button'; b.className=cls; for(var k in attrs) b.setAttribute(k,attrs[k]); b.appendChild(document.createTextNode(txt)); if(nov){ var v=document.createElement('b'); v.className='escnovas'; v.textContent=nov; b.appendChild(v); } return b; }
         var r1=document.createElement('div'); r1.className='sfrow sftop';
-        r1.appendChild(mk('Gestão operacional',top==='ges'?'escbtn':'escbtn2',{'data-sfaba':'ges','data-sfk':'cqtop',title:'Pedagógico, configurações e gestão administrativa.'},nGes));
+        // 13/12/2026: pedido do dono: os 5 botões ficam fixos na linha (Configurações, Gestão administrativa, Gestão pedagógica, Informativo, Pendências); ao tocar, só muda a cor (azul e branco)
+        r1.appendChild(mk('Gestão pedagógica',top==='ges'?'escbtn':'escbtn2',{'data-sfaba':'ges','data-sfk':'cqtop',title:'Pedagógico: o dia a dia das turmas.'},nGes));
         r1.appendChild(mk('Informativo',top==='inf'?'escbtn':'escbtn2',{'data-sfaba':'inf','data-sfk':'cqtop',title:'Acessos e cadastros, avisos e recados e comunicação.'},nInf));
-        // 13/12/2026: pedido do dono: Configurações e Gestão administrativa ficam dentro da Gestão operacional, na mesma linha do botão Informativo
-        if(top==='ges') rest.map(function(d){ return {t:((d.querySelector('summary b')||{}).textContent||'').trim(), d:d}; }).sort(function(x,y){ return x.t.replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim().localeCompare(y.t.replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(),'pt',{sensitivity:'base'}); }).forEach(function(i){ var tk=i.d.getAttribute('data-tk'); r1.appendChild(mk(i.t,sub===tk?'escbtn':'escbtn2',{'data-sfaba':tk,'data-sfk':'cq',title:'Mostra os botões desta coluna'},(i.d===gaD&&acD)?(nv(i.d)||nv(acD)):nv(i.d))); });
+        if(cfgD) r1.appendChild(mk(((cfgD.querySelector('summary b')||{}).textContent||'').trim(),top==='cfg'?'escbtn':'escbtn2',{'data-sfaba':'cfg','data-sfk':'cqtop',title:'Opções da escola, regras da IA e períodos do ano.'},nCfg));
+        if(gaD) r1.appendChild(mk(((gaD.querySelector('summary b')||{}).textContent||'').trim(),top==='adm'?'escbtn':'escbtn2',{'data-sfaba':'adm','data-sfk':'cqtop',title:'Contratos, indicadores, ranking, segurança e outros.'},nAdm));
         // 13/12/2026: pedido do dono: o botão Pendências vai para a mesma linha e todos os botões da linha ficam em ordem alfabética
         var pb=pw&&pw.querySelector('.pendbtn'); if(pb) r1.appendChild(pb);
         var chv2=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); };
