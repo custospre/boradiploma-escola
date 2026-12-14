@@ -6427,7 +6427,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v587', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v588', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -16487,15 +16487,15 @@ if ('serviceWorker' in navigator) {
     return h; }
   function scHTML(m){ scCss(); var s=scCarrega(m); if(s.carregando) return '<div class="escdim">Carregando…</div>';
     if(s.erro) return '<div class="escvazio">⚠️ '+E(/score_|function|schema/i.test(s.erro)?'O Score ainda não foi ativado no servidor (falta rodar o SQL score.sql).':s.erro)+'</div>';
-    var ab=[['escola','🏫 Escola'],['turmas','👥 Turmas'],['alunos','🎒 Alunos'],['profs','🧑‍🏫 Professores'],['conf','⚙️ Configurar']], lista=function(v){ return v==='turmas'||v==='alunos'||v==='profs'; };
+    var es=scEscola(s), ab=[['alunos','🎒 Alunos'],['profs','🧑‍🏫 Professores'],['turmas','👥 Turmas'],['conf','⚙️ Configurar'],['escola','🏫 Score da escola: '+(es.nota==null?'—':es.nota)+' '+es.fx.e]], lista=function(v){ return v==='turmas'||v==='alunos'||v==='profs'; };
     var h='<div class="scabas">'+ab.map(function(x){ return '<button type="button" class="escbtn2'+(SC_ABA===x[0]?' on':'')+'" data-ea="scxaba" data-v="'+x[0]+'"'+(lista(x[0])?' title="Toque de novo para ordenar e filtrar"':'')+'>'+x[1]+(lista(x[0])?(SC_ABA===x[0]&&SC_MENU?' ▴':' ▾'):'')+'</button>'; }).join('')+'</div>';
     h+='<div class="escdim" style="margin-bottom:8px">Período: últimos '+s.cfg.dias+' dias · 🟢 '+s.cfg.faixas.verde+'+ · 🟡 '+s.cfg.faixas.amarelo+'+ · 🔴 abaixo · <b>visível só para a coordenação</b></div>';
     if(SC_ABA==='conf') return h+scConfHTML(s,m);
-    if(SC_ABA==='escola'){ var e=scEscola(s); return h+'<div class="esccard" style="text-align:center"><div class="escdim">Score da escola</div><div class="scbig" style="color:'+e.fx.cor+'">'+(e.nota==null?'—':e.nota)+'</div><div>'+e.fx.e+' '+e.fx.t+'</div></div>'+scDetalhe(e,'escola'); }
+    if(SC_ABA==='escola') return h+scDetalhe(es,'escola');
     return h+scTabela(s,SC_ABA==='turmas'?'turma':SC_ABA==='alunos'?'aluno':'prof'); }
   function scSecao(m){ return secao('xscore','⭐ Score','escola, turmas, alunos e professores',aberto.xscore?scHTML(m):'<div class="escdim">Carregando…</div>'); }
   function scClique(a,b,m){ if(!m) return false; var s=SCS[m.escola.id];
-    if(a==='scxaba'){ var v=b.getAttribute('data-v'), li=(v==='turmas'||v==='alunos'||v==='profs'); if(v===SC_ABA&&li) SC_MENU=!SC_MENU; else { SC_ABA=v; SC_MENU=false; } SC_VER=null; desenhar(); return true; }
+    if(a==='scxaba'){ var v=b.getAttribute('data-v'), li=(v==='turmas'||v==='alunos'||v==='profs'); if(v===SC_ABA&&li) SC_MENU=!SC_MENU; else { SC_ABA=v; SC_MENU=li; } SC_VER=null; desenhar(); return true; }
     if(a==='scxo'||a==='scxf'||a==='scxt'||a==='scxp'||a==='scxc'){ var vv=b.getAttribute('data-v');
       if(a==='scxo') SC_ORD=vv; else if(a==='scxf') SC_F.faixa=vv; else if(a==='scxt') SC_F.turma=vv; else if(a==='scxp') SC_F.prof=vv; else SC_F.crit=vv;
       SC_MENU=false; desenhar(); return true; }
