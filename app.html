@@ -6427,7 +6427,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v584', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v585', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -7658,7 +7658,7 @@ if ('serviceWorker' in navigator) {
 .escnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
 .escnums div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;font-family:var(--font-head);font-size:.8rem;color:var(--muted)}
 .escnums b{display:block;font-size:1.4rem;color:var(--accent);line-height:1.2}
-.escnums5{grid-template-columns:repeat(5,minmax(0,1fr))}.escnums4{grid-template-columns:repeat(4,minmax(0,1fr))}.escnumb{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;font:inherit;font-size:.85rem;color:var(--muted,#6b6458);cursor:pointer}.escnumb:hover{border-color:var(--accent)}
+.escnums5{grid-template-columns:repeat(5,minmax(0,1fr))}.escnums6{grid-template-columns:repeat(6,minmax(0,1fr))}.escnums4{grid-template-columns:repeat(4,minmax(0,1fr))}.escnumb{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;font:inherit;font-size:.85rem;color:var(--muted,#6b6458);cursor:pointer}.escnumb:hover{border-color:var(--accent)}
 .escgp{display:flex;gap:14px;align-items:flex-start}
 .escok{color:#2e7d32}.escoff{color:var(--muted)}
 .escsw{position:relative;flex:0 0 auto;width:46px;height:26px;margin-top:2px;cursor:pointer}
@@ -7827,7 +7827,7 @@ if ('serviceWorker' in navigator) {
 .escchk input{margin-top:3px;width:auto}
 .escchk small{color:var(--muted)}
 .escmopts .escbtn2{text-align:left}
-@media (max-width:560px){ .escnums b{font-size:1.15rem} .escnums div{font-size:.72rem} .escchat{height:calc(100dvh - 190px)} .escbal{max-width:88%} }
+@media (max-width:560px){ .escnums6{grid-template-columns:repeat(3,minmax(0,1fr))} .escnums b{font-size:1.15rem} .escnums div{font-size:.72rem} .escchat{height:calc(100dvh - 190px)} .escbal{max-width:88%} }
 /* 🛟 disque-denúncia, 🤖 tira-dúvidas, 📊 relatório, 🎨 marca e 🔒 segurança */
 #view-manual,#view-manual *{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif}
 .escnotf{display:grid;grid-template-columns:2fr 2fr 1fr;gap:0 10px}
@@ -8341,6 +8341,7 @@ if ('serviceWorker' in navigator) {
     if(v==='evasao') return numIr('k:xstat');
     if(v==='ocorr') return numIr('k:xocorr');
     if(v==='subst') return numIr('k:xsubh');
+    if(v==='score') return numIr('k:xscore');
     if(v==='periodo') return numPeriodo(m); }
   function numPeriodo(m){ var p=numPerIni(), ag=xCarrega('agenda',m.escola.id,'agenda_turma_lista',{p_escola:m.escola.id}), oc=xCarrega('octd',m.escola.id,'ocorrencias_escola',{p_escola:m.escola.id});
     var it=[]; if(xOk(ag)) (ag.d||[]).forEach(function(x){ var d=String(x.data).slice(0,10); if(d>=p.de&&d<=p.ate) it.push([d+(x.hora||'')+' '+x.turma+' '+(x.titulo||''),'📅 <b>'+numDM(d)+(x.hora?' '+E(x.hora):'')+'</b> · '+E(x.turma)+' · '+E(x.titulo||x.materia||x.tipo||'')+' <small class="escdim">(agenda)</small>',function(){ numIr('k:xagenda'); }]); });
@@ -8369,12 +8370,15 @@ if ('serviceWorker' in navigator) {
     if(!ct){ ct=X.atrT[id]={carregando:true}; rpc('tarefas_prof_dados',{p_escola:id,p_papel:m.papel}).then(function(d){ X.atrT[id]={d:d}; },function(){ X.atrT[id]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
     if(!cc){ cc=X.atrC[id]={carregando:true}; rpc('chamadas_pendentes').then(function(d){ X.atrC[id]={d:d}; },function(){ X.atrC[id]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
     var cfc=X.conf&&X.conf[id], nA=(ct.erro||cc.erro)?'–':(xOk(ct)&&xOk(cc))?atrMonta(m,ct.d,cc.d).length:'…';
+    var sc=scCarrega(m), nSc='…', scCor='';   // 14/12/2026: pedido do dono: Score da escola na barra de números
+    if(sc.erro) nSc='–'; else if(sc.dados){ var se=scEscola(sc); nSc=se.nota==null?'–':se.nota; scCor=se.nota==null?'':' style="color:'+se.fx.cor+'"'; }
     var cd=function(att,n,t,tt){ return '<button type="button" class="escnumb" '+att+' title="'+tt+'"><b>'+n+'</b>'+t+'</button>'; };
-    return '<div class="escnums escnums5">'
+    return '<div class="escnums escnums6">'
       +cd('data-ea="ocrel" data-sit="v"',nP,'avisos aos alunos','Autorizações, avisos e ocorrências que os pais ainda não confirmaram há mais de 24 h (um número por aluno): abre a lista')
       +cd('data-ea="numab" data-v="ocorr"',nO,'ocorrências','Todas as ocorrências registradas'+(xOk(oc)?' ('+nNR+' ainda não resolvidas)':'')+': abre o quadro de ocorrências')
       +cd('data-ea="eqatraso"',nA,'pendências pedagógicas','Tarefas dos professores atrasadas e chamadas sem liberar: abre a lista com filtros por professor, tipo de item e data')
       +cd('data-ea="rscabrir"',nR,'risco de evasão','Alunos com sinais de que podem deixar a escola (faltas, notas, tarefas): abre a lista para agir antes. Já evadidos: '+nE)
+      +cd('data-ea="numab" data-v="score"','<span'+scCor+'>'+nSc+'</span>','score da escola','Nota de 0 a 100 da escola toda (só a coordenação vê): abre o Score com turmas, alunos e professores')
       +cd('data-ea="numab" data-v="subst"',nS,'substituições','Aulas dadas por substituto neste mês: abre a Substituição de professores')
       +'</div>'; }
   function telaCoord(m){
