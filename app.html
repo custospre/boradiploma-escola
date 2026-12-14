@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v565', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v566', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8203,6 +8203,12 @@ if ('serviceWorker' in navigator) {
       // 13/12/2026: pedido do dono: os botões do Acompanhamento ficam dentro da Gestão administrativa e o botão Acompanhamento sai
       if(acD&&gaD){ var gx=gaD.querySelector('.coordsfl'), ax=acD.querySelector('.coordsfl'); if(gx&&ax&&ax.children.length){ var chv=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); }; [].slice.call(ax.children).forEach(function(b){ gx.appendChild(b); }); [].slice.call(gx.children).sort(function(x,y){ return chv(x.textContent).localeCompare(chv(y.textContent),'pt',{sensitivity:'base'}); }).forEach(function(b){ gx.appendChild(b); }); } acD.classList.add('escoculto'); }
       var gesD=ds.filter(function(d){ return !isInf(d)&&d!==acD; }), cur=top==='ges'?gesD:top==='inf'?infD:[];
+      // 13/12/2026: pedido do dono: estes botões saem da Gestão administrativa e vão para o Pedagógico (em ordem alfabética)
+      (function(){ var pd=pedD[0]; if(!pd||!gaD) return; var gx=gaD.querySelector('.coordsfl'), px=pd.querySelector('.coordsfl'); if(!gx||!px) return;
+        var chv=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); }, lista=/^(Controladoria|Chamadas sem liberar|Ocorr[êe]ncias|Di[áa]rio da Educa[çc][ãa]o Infantil|Infrequ[êe]ncia e busca ativa|Plano de apoio individual|Queda de rendimento|Resumo da semana|Tempo de estudo)/i;
+        var mv=[].filter.call(gx.children,function(b){ return lista.test(chv(b.textContent)); }); if(!mv.length) return;
+        mv.forEach(function(b){ px.appendChild(b); });
+        [].slice.call(px.children).sort(function(x,y){ return chv(x.textContent).localeCompare(chv(y.textContent),'pt',{sensitivity:'base'}); }).forEach(function(b){ px.appendChild(b); }); })();
       // 13/12/2026: Biblioteca e acervo passa da coluna Pedagógico para a Comunicação (em ordem alfabética)
       (function(){ var cm=infD.filter(function(d){ return /Comunica/.test(tx0(d)); })[0], pd=pedD[0]; if(!cm||!pd) return; var bb=pd.querySelector('button[data-a="k:xbib"]'), bx=cm.querySelector('.coordsfl'); if(!bb||!bx) return;
         var ch=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); }, ref=[].filter.call(bx.children,function(c){ return ch(c.textContent).localeCompare(ch(bb.textContent),'pt',{sensitivity:'base'})>0; })[0]; bx.insertBefore(bb,ref||null); })();
