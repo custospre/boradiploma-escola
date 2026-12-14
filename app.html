@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v570', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v571', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8224,6 +8224,7 @@ if ('serviceWorker' in navigator) {
       var sig='C|'+top+'|'+sub+'|'+nInf+'|'+nGes+'|'+ds.map(function(d){ return d.getAttribute('data-tk')+':'+nv(d); }).join(',');
       var okPos=pw?!!pw.querySelector('.sftop'):!!(bar&&bar.querySelector('.sftop'));
       if(!bar||bar.getAttribute('data-sig')!==sig||!okPos){ if(!bar){ bar=document.createElement('div'); } q.insertBefore(bar,ds[0]); bar.className='sfbar sfalu'; bar.setAttribute('data-sig',sig); bar.innerHTML='';
+        var pb0=document.querySelector('#escBox .sftop .pendbtn'), pw0=document.querySelector('#escBox .pendwrap'); if(pb0&&pw0) pw0.appendChild(pb0);
         [].forEach.call(document.querySelectorAll('#escBox .sftop'),function(e){ e.remove(); });
         function mk(txt,cls,attrs,nov){ var b=document.createElement('button'); b.type='button'; b.className=cls; for(var k in attrs) b.setAttribute(k,attrs[k]); b.appendChild(document.createTextNode(txt)); if(nov){ var v=document.createElement('b'); v.className='escnovas'; v.textContent=nov; b.appendChild(v); } return b; }
         var r1=document.createElement('div'); r1.className='sfrow sftop';
@@ -8231,6 +8232,10 @@ if ('serviceWorker' in navigator) {
         r1.appendChild(mk('Informativo',top==='inf'?'escbtn':'escbtn2',{'data-sfaba':'inf','data-sfk':'cqtop',title:'Acessos e cadastros, avisos e recados e comunicação.'},nInf));
         // 13/12/2026: pedido do dono: Configurações e Gestão administrativa ficam dentro da Gestão operacional, na mesma linha do botão Informativo
         if(top==='ges') rest.map(function(d){ return {t:((d.querySelector('summary b')||{}).textContent||'').trim(), d:d}; }).sort(function(x,y){ return x.t.replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim().localeCompare(y.t.replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(),'pt',{sensitivity:'base'}); }).forEach(function(i){ var tk=i.d.getAttribute('data-tk'); r1.appendChild(mk(i.t,sub===tk?'escbtn':'escbtn2',{'data-sfaba':tk,'data-sfk':'cq',title:'Mostra os botões desta coluna'},(i.d===gaD&&acD)?(nv(i.d)||nv(acD)):nv(i.d))); });
+        // 13/12/2026: pedido do dono: o botão Pendências vai para a mesma linha e todos os botões da linha ficam em ordem alfabética
+        var pb=pw&&pw.querySelector('.pendbtn'); if(pb) r1.appendChild(pb);
+        var chv2=function(t){ return String(t).replace(/[^A-Za-zÀ-ÿ]+/g,' ').trim(); };
+        [].slice.call(r1.children).sort(function(x,y){ return chv2(x.textContent).localeCompare(chv2(y.textContent),'pt',{sensitivity:'base'}); }).forEach(function(b){ r1.appendChild(b); });
         if(pw) pw.appendChild(r1); else bar.appendChild(r1);
         if(top==='inf'){ var it=rest.map(function(d){ var tx=((d.querySelector('summary b')||{}).textContent||'').trim(), tk=d.getAttribute('data-tk'); return {t:tx,b:mk(tx,sub===tk?'escbtn':'escbtn2',{'data-sfaba':tk,'data-sfk':'cq',title:'Mostra os botões desta coluna'},(d===gaD&&acD)?(nv(d)||nv(acD)):nv(d))}; });
           if(top==='inf'&&hb) it.push({t:'Avisos e recados',b:mk('Avisos e recados','escbtn2',{'data-ea':'hubabre',title:hb.title||''},hn.trim())});
