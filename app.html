@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v581', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v582', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8358,8 +8358,8 @@ if ('serviceWorker' in navigator) {
   function numQuatro(m){ var id=m.escola.id, hoje=hojeISO(), ini=hoje.slice(0,8)+'01';
     X.nsub=X.nsub||{}; var cs=X.nsub[id]; if(!cs){ cs=X.nsub[id]={carregando:true}; rpc('substituicoes_relatorio',{p_escola:id,p_ini:ini,p_fim:hoje}).then(function(l){ X.nsub[id]={d:l||[]}; },function(){ X.nsub[id]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
     var nS=xOk(cs)?cs.d.length:'…';
-    var oc=xCarrega('octd',id,'ocorrencias_escola',{p_escola:id}), lim=new Date(); lim.setDate(lim.getDate()-30);
-    var nO=xOk(oc)?(oc.d||[]).filter(function(x){ return new Date(x.quando)>=lim; }).length:'…';
+    var oc=xCarrega('octd',id,'ocorrencias_escola',{p_escola:id});
+    var nO=xOk(oc)?(oc.d||[]).length:'…', nNR=xOk(oc)?(oc.d||[]).filter(function(x){ return !x.resolvido_em; }).length:0;   // 14/12/2026: todas as ocorrências, não só as de 30 dias
     var sd=stDados(m), nE=sd?((sd.resumo||{}).evadido||0):'…';
     var nP=confCache(m).filter(function(x){ return !x.feito_em&&x.vencido; }).length;
     X.atrT=X.atrT||{}; X.atrC=X.atrC||{}; var ct=X.atrT[id], cc=X.atrC[id];
@@ -8370,7 +8370,7 @@ if ('serviceWorker' in navigator) {
     return '<div class="escnums escnums5">'
       +cd('data-ea="ocrel" data-sit="v"',nP,'avisos aos alunos','Autorizações, avisos e ocorrências que os pais ainda não confirmaram há mais de 24 h (um número por aluno): abre a lista')
       +cd('data-ea="numab" data-v="evasao"',nE,'evasão','Alunos evadidos: abre a Situação dos alunos')
-      +cd('data-ea="numab" data-v="ocorr"',nO,'ocorrências','Ocorrências dos últimos 30 dias: abre o quadro de ocorrências')
+      +cd('data-ea="numab" data-v="ocorr"',nO,'ocorrências','Todas as ocorrências registradas'+(xOk(oc)?' ('+nNR+' ainda não resolvidas)':'')+': abre o quadro de ocorrências')
       +cd('data-ea="eqatraso"',nA,'pendências pedagógicas','Tarefas dos professores atrasadas e chamadas sem liberar: abre a lista com filtros por professor, tipo de item e data')
       +cd('data-ea="numab" data-v="subst"',nS,'substituições','Aulas dadas por substituto neste mês: abre a Substituição de professores')
       +'</div>'; }
@@ -13947,6 +13947,9 @@ if ('serviceWorker' in navigator) {
   function ocMeu(m,x){ if(m.papel==='aluno') return x.aluno_id===m.membro_id; if(m.papel==='responsavel') return x.sou_resp!==false&&x.aluno===(m.filho||{}).nome; return true; }
   // 10/12/2026: na coordenação, 📋 Ocorrências mostra TODAS as ocorrências da escola (alunos, professores e aulas),
   // com origem, destino, data e hora · servidor\ocorrencias_todas.sql
+  var ocQ={ori:'',pes:'',sit:'',d1:'',d2:''};
+  function ocDia(x){ if(x.dia) return String(x.dia).slice(0,10); var d=new Date(x.quando); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  document.addEventListener('change',function(e){ var sl=e.target.closest&&e.target.closest('[data-ocq]'); if(!sl) return; ocQ[sl.getAttribute('data-ocq')]=sl.value; desenhar(); });
   var ocFil='', OCFONTE={aluno:'🎒 Aluno',professor:'🧑‍🏫 Professor',aula:'📖 Aula'}, OCPTIPO={atraso:'⏰ Atraso',outro:'📌 Outro',aula:'📖 Anotação da aula'};
   function ocDH(iso,dia){ var d=new Date(iso); var h=d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     if(dia){ var p=String(dia).slice(0,10).split('-'), dd=p[2]+'/'+p[1]+'/'+p[0]; if(h.indexOf(dd)!==0) h+='<br><small class="escdim">do dia '+dd+'</small>'; } return h; }
@@ -13955,16 +13958,30 @@ if ('serviceWorker' in navigator) {
     if(c&&c.erro) return null;   // servidor ainda sem a parte nova: volta à lista antiga
     if(!xOk(c)) return cab+'<div class="escdim">Carregando…</div>';
     var tudo=c.d||[], cont={}; tudo.forEach(function(x){ cont[x.fonte]=(cont[x.fonte]||0)+1; });
-    var l=tudo.filter(function(x){ return !ocFil||x.fonte===ocFil; });
+    var l=tudo.filter(function(x){ return (!ocFil||x.fonte===ocFil)&&(!ocQ.ori||(x.origem_papel||'')===ocQ.ori)&&(!ocQ.pes||x.origem===ocQ.pes||(x.fonte!=='aula'&&x.destino===ocQ.pes))&&(!ocQ.sit||(ocQ.sit==='r'?!!x.resolvido_em:!x.resolvido_em))&&(!ocQ.d1||ocDia(x)>=ocQ.d1)&&(!ocQ.d2||ocDia(x)<=ocQ.d2); });
     var ch='<div class="escacts" style="margin:8px 0">'+[['','Todas',tudo.length],['aluno','🎒 Alunos',cont.aluno||0],['aula','📖 Aulas',cont.aula||0],['professor','🧑‍🏫 Professores',cont.professor||0]].map(function(f){
       return '<button type="button" class="'+(ocFil===f[0]?'escbtn':'escbtn2')+'" data-ea="ocfil" data-v="'+f[0]+'">'+f[1]+' ('+f[2]+')</button>'; }).join('')+'</div>';
-    var h=cab+'<p class="escdim" style="margin:6px 0 0">Todas as ocorrências registradas na escola nos últimos 13 meses: dos alunos (por professores e coordenação), dos professores (pela coordenação) e as anotações das aulas no diário de classe. A mais nova primeiro.</p>'+ch;
-    if(!l.length) return h+'<div class="escvazio">Nenhuma ocorrência registrada.</div>';
-    return h+tbHTML('Todas as ocorrências da escola',['Data e hora','De onde','Tipo','Origem (quem registrou)','Destino','O que aconteceu','Ciência'],l.map(function(x){
+    var h=cab+'<p class="escdim" style="margin:6px 0 0">Todas as ocorrências registradas na escola, desde o começo: dos alunos (por professores e coordenação), dos professores (pela coordenação) e as anotações das aulas no diário de classe. A mais nova primeiro.</p>'+ch;
+    // 14/12/2026: filtros por quem registrou, pessoa, situação e período
+    var az=function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); }, nomes={}; tudo.forEach(function(x){ if(x.origem) nomes[x.origem]=1; if(x.fonte!=='aula'&&x.destino) nomes[x.destino]=1; });
+    var sty='flex:1 1 30%;min-width:0;padding:7px 6px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:.82rem;background:#fff';
+    var so=function(k,todos,ops){ return '<select data-ocq="'+k+'" aria-label="'+todos+'" style="'+sty+'"><option value="">'+todos+'</option>'+ops.map(function(o){ return '<option value="'+E(o[0])+'"'+(ocQ[k]===o[0]?' selected':'')+'>'+E(o[1])+'</option>'; }).join('')+'</select>'; };
+    var di=function(k,rot){ return '<label style="flex:1 1 30%;display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)">'+rot+'<input type="date" data-ocq="'+k+'" value="'+E(ocQ[k])+'" style="flex:1;min-width:0;padding:6px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:.82rem;background:#fff"></label>'; };
+    var nOri=function(p){ return tudo.filter(function(x){ return (x.origem_papel||'')===p; }).length; };
+    var nResol=tudo.filter(function(x){ return !!x.resolvido_em; }).length, filtrado=!!(ocQ.ori||ocQ.pes||ocQ.sit||ocQ.d1||ocQ.d2);
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px">'+so('ori','Quem registrou: todos',[['aluno','Aluno ('+nOri('aluno')+')'],['coordenacao','Coordenação ('+nOri('coordenacao')+')'],['responsavel','Pais ('+nOri('responsavel')+')'],['professor','Professor ('+nOri('professor')+')']])
+      +so('pes','Pessoa: todas',Object.keys(nomes).sort(az).map(function(n){ return [n,n]; }))+so('sit','Situação: todas',[['n','Não resolvidas ('+(tudo.length-nResol)+')'],['r','Resolvidas ('+nResol+')']])
+      +di('d1','Período de')+di('d2','até')+'</div>'
+      +'<div class="escdim" style="margin:0 0 6px"><b>'+l.length+'</b> de '+tudo.length+' ocorrências'+(filtrado?' · <button type="button" class="esclink" data-ea="ocqlimpa">limpar filtros</button>':'')+'</div>';
+    if(!l.length) return h+'<div class="escvazio">Nenhuma ocorrência'+(filtrado||ocFil?' com esses filtros':' registrada')+'.</div>';
+    return h+tbHTML('Todas as ocorrências da escola',['Data e hora','De onde','Tipo','Origem (quem registrou)','Destino','O que aconteceu','Ciência','Resolvida'],l.map(function(x){
       var tp=OTIPO[x.tipo]||OCPTIPO[x.tipo]||E(x.tipo), pa=ocPapel(x.origem_papel);
       var de=x.fonte==='aluno'?'<b>'+E(x.destino)+'</b>'+(x.turma?'<br><small class="escdim">'+E(x.turma)+'</small>':''):'<b>'+E(x.destino)+'</b>';
       var ci=x.fonte==='aluno'?(x.ciente_em?'✔ '+E(x.ciente_nome||'')+'<br><small class="escdim">'+ocDH(x.ciente_em)+'</small>':'<b style="color:#b3261e">⏳ sem confirmação</b>'):(x.ciente_nome?E(x.ciente_nome):'<span class="escdim">—</span>');
-      return {cls:x.fonte==='aluno'&&!x.ciente_em?'falta':'',c:[ocDH(x.quando,x.dia),OCFONTE[x.fonte]||'',tp,E(x.origem)+(pa?'<br><small class="escdim">'+pa+'</small>':''),de,linkify(x.texto||''),ci]}; })); }
+      return {cls:x.fonte==='aluno'&&!x.ciente_em?'falta':'',c:[ocDH(x.quando,x.dia),OCFONTE[x.fonte]||'',tp,E(x.origem)+(pa?'<br><small class="escdim">'+pa+'</small>':''),de,linkify(x.texto||''),ci,ocResHTML(x)]}; })); }
+  function ocResHTML(x){ if(x.ref===undefined||x.ref===null) return '<span class="escdim">—</span>'; var at='data-ea="ocres" data-f="'+E(x.fonte)+'" data-ref="'+E(x.ref)+'"';
+    return x.resolvido_em?'<b style="color:#1e7a3c">✔ Resolvida</b><br><small class="escdim">'+ocDH(x.resolvido_em)+(x.resolvido_por?'<br>'+E(x.resolvido_por):'')+'</small><br><button type="button" class="esclink" '+at+' data-v="0">Reabrir</button>'
+      :'<button type="button" class="escbtn2" '+at+' data-v="1" title="Marca esta ocorrência como resolvida.">✔ Resolvida</button>'; }
   function ocorrHTML(m,titulo){ if(m&&m.papel==='coordenacao'){ var cb=(titulo?'<h2 class="esch2">'+titulo+'</h2>':'')+'<button type="button" class="escbtn escadd" data-ea="ocnova">＋ Registrar ocorrência</button> <button type="button" class="escbtn2" data-ea="ocrel">📑 Confirmações</button>', t=ocTodasHTML(m,cb); if(t!==null) return t; }
     var c=xCarrega('ocorr',m.escola.id,'ocorrencias_lista',{p_escola:m.escola.id}); if(!xOk(c)) return '';
     var l=(c.d||[]).filter(function(x){ return ocMeu(m,x); }), eq=m.papel==='coordenacao'||m.papel==='professor';
@@ -16362,6 +16379,9 @@ if ('serviceWorker' in navigator) {
     if(a==='ocnova'){ ocNova(null,b.getAttribute('data-t')); return true; }
     if(a==='numab'){ numAbre(b.getAttribute('data-v')); return true; }
     if(a==='ocfil'){ ocFil=b.getAttribute('data-v')||''; desenhar(); return true; }
+    if(a==='ocqlimpa'){ ocQ={ori:'',pes:'',sit:'',d1:'',d2:''}; ocFil=''; desenhar(); return true; }
+    if(a==='ocres'){ var rf=b.getAttribute('data-f'), rn=+b.getAttribute('data-ref'), rv=b.getAttribute('data-v')==='1', mm=atual(); if(!mm) return true; b.disabled=true;
+      rpc('ocorrencia_resolver',{p_escola:mm.escola.id,p_fonte:rf,p_ref:rn,p_resolvido:rv}).then(function(){ var c=X.octd[mm.escola.id]; if(c&&c.d) c.d.forEach(function(x){ if(x.fonte===rf&&+x.ref===rn){ x.resolvido_em=rv?new Date().toISOString():null; x.resolvido_por=rv?(mm.nome||'coordenação'):null; } }); aviso(rv?'Ocorrência marcada como resolvida':'Ocorrência reaberta'); desenhar(); },function(er){ b.disabled=false; aviso((er&&er.message)||'Não consegui salvar'); }); return true; }
     if(a==='occiente'){ rpc('ocorrencia_ciente',{p_id:+id}).then(function(){ aviso('✔ Ciência registrada'); X.ocorr={}; X.octd={}; desenhar(); },function(e){ aviso(novErro(e)); }); return true; }
     return false;
   }
