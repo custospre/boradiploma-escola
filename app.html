@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v582', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v583', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8361,6 +8361,8 @@ if ('serviceWorker' in navigator) {
     var oc=xCarrega('octd',id,'ocorrencias_escola',{p_escola:id});
     var nO=xOk(oc)?(oc.d||[]).length:'…', nNR=xOk(oc)?(oc.d||[]).filter(function(x){ return !x.resolvido_em; }).length:0;   // 14/12/2026: todas as ocorrências, não só as de 30 dias
     var sd=stDados(m), nE=sd?((sd.resumo||{}).evadido||0):'…';
+    X.risc=X.risc||{}; var rc=X.risc[id]; if(!rc){ rc=X.risc[id]={carregando:true}; rpc('evasao_risco',{p_escola:id,p_dias:90}).then(function(d){ X.risc[id]={d:d}; },function(){ X.risc[id]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
+    var nR=rc.erro?'–':xOk(rc)?riscoCalc(rc.d).length:'…';   // 14/12/2026: o quadro mostra os alunos em risco de evasão
     var nP=confCache(m).filter(function(x){ return !x.feito_em&&x.vencido; }).length;
     X.atrT=X.atrT||{}; X.atrC=X.atrC||{}; var ct=X.atrT[id], cc=X.atrC[id];
     if(!ct){ ct=X.atrT[id]={carregando:true}; rpc('tarefas_prof_dados',{p_escola:id,p_papel:m.papel}).then(function(d){ X.atrT[id]={d:d}; },function(){ X.atrT[id]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
@@ -8369,9 +8371,9 @@ if ('serviceWorker' in navigator) {
     var cd=function(att,n,t,tt){ return '<button type="button" class="escnumb" '+att+' title="'+tt+'"><b>'+n+'</b>'+t+'</button>'; };
     return '<div class="escnums escnums5">'
       +cd('data-ea="ocrel" data-sit="v"',nP,'avisos aos alunos','Autorizações, avisos e ocorrências que os pais ainda não confirmaram há mais de 24 h (um número por aluno): abre a lista')
-      +cd('data-ea="numab" data-v="evasao"',nE,'evasão','Alunos evadidos: abre a Situação dos alunos')
       +cd('data-ea="numab" data-v="ocorr"',nO,'ocorrências','Todas as ocorrências registradas'+(xOk(oc)?' ('+nNR+' ainda não resolvidas)':'')+': abre o quadro de ocorrências')
       +cd('data-ea="eqatraso"',nA,'pendências pedagógicas','Tarefas dos professores atrasadas e chamadas sem liberar: abre a lista com filtros por professor, tipo de item e data')
+      +cd('data-ea="rscabrir"',nR,'risco de evasão','Alunos com sinais de que podem deixar a escola (faltas, notas, tarefas): abre a lista para agir antes. Já evadidos: '+nE)
       +cd('data-ea="numab" data-v="subst"',nS,'substituições','Aulas dadas por substituto neste mês: abre a Substituição de professores')
       +'</div>'; }
   function telaCoord(m){
@@ -16216,6 +16218,41 @@ if ('serviceWorker' in navigator) {
     return h;
   }
   // 14/12/2026: pedido do dono: o botão Prazos abre só a lista de itens em atraso (sem o Quadro de Avisos e Prazos), com filtro por professor, tipo de item e data
+  // 14/12/2026: pedido do dono: o quadro de evasão mostra a quantidade e QUAIS alunos estão entrando nos critérios, para a coordenação agir antes
+  function riscoCalc(d){ return ((d&&d.lista)||[]).filter(function(x){ return x.nivel==='alto'||+x.pct_faltas>=15||+x.seguidas>=3; }); }
+  function riscoMotivos(x){ var r=[]; if(+x.pct_faltas>=10) r.push('🚫 '+x.faltas+' faltas em '+x.aulas+' aulas ('+x.pct_faltas+'%)'); if(+x.seguidas>=3) r.push('📅 '+x.seguidas+' dias seguidos só com falta');
+    if(x.nunca_entrou) r.push('📱 nunca entrou no app'); else if(x.ultimo_acesso){ var dd=Math.floor((Date.now()-new Date(x.ultimo_acesso).getTime())/864e5); if(dd>=10) r.push('📱 sem entrar no app há '+dd+' dias'); }
+    if(x.media!==null&&x.media!==undefined&&+x.media<6) r.push('📉 média do ano '+nf(x.media)); if(+x.caiu>=1) r.push('⬇️ média caiu '+nf(x.caiu)); if(+x.atrasadas>=1) r.push('📝 '+x.atrasadas+(+x.atrasadas===1?' tarefa atrasada':' tarefas atrasadas'));
+    if(!x.nunca_entrou&&+x.estudo_min===0) r.push('📖 sem estudo no app'); return r; }
+  var RSC=null;
+  function rscFecha(){ var o=document.getElementById('rscQuadro'); if(o) o.hidden=true; RSC=null; }
+  function rscAbrir(m){ if(!m) return; var q=RSC={m:m,t:'',n:'',d:null,ok:false,erro:''}; rscMostra();
+    rpc('evasao_risco',{p_escola:m.escola.id,p_dias:90}).then(function(d){ if(RSC!==q) return; q.d=d; q.ok=true; X.risc=X.risc||{}; X.risc[m.escola.id]={d:d}; rscMostra(); },function(e){ if(RSC!==q) return; q.erro=novErro(e); q.ok=true; rscMostra(); }); }
+  function rscHTML(){ var q=RSC; if(!q.ok) return '<div class="przvz">Carregando…</div>'; if(q.erro) return '<div class="przvz">⚠️ '+E(q.erro)+'</div>';
+    var L=riscoCalc(q.d), ids=fichaAlunos(q.m), sd=stDados(q.m), nE=sd?((sd.resumo||{}).evadido||0):null, NV={alto:'🔴 Alto',medio:'🟠 Médio',baixo:'🟡 Baixo'};
+    var az=function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); }, tur={}; L.forEach(function(x){ if(x.turma) tur[x.turma]=1; });
+    var sty='flex:1 1 45%;min-width:0;padding:7px 6px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:.82rem;background:#fff';
+    var F=L.filter(function(x){ return (!q.t||x.turma===q.t)&&(!q.n||x.nivel===q.n); });
+    var h='<p class="escdim" style="margin:0 0 8px">Só a coordenação vê. Entram aqui os alunos com <b>risco alto</b> de evasão, ou com <b>15% de faltas ou mais</b> nos últimos 90 dias, ou <b>3 ou mais dias seguidos</b> só com falta. Os pontos de risco somam faltas, faltas seguidas, falta de acesso ao app, média baixa, queda de média, tarefas atrasadas e falta de estudo no app. Quanto antes a coordenação conversar com a família, melhor.</p>'
+      +(nE!==null?'<p style="margin:0 0 8px">🎓 Já evadidos: <b>'+nE+'</b> · <button type="button" class="esclink" data-rscsit="1">ver a Situação dos alunos</button></p>':'')
+      +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px"><select data-rscsel="t" aria-label="Todas as turmas" style="'+sty+'"><option value="">Todas as turmas</option>'+Object.keys(tur).sort(az).map(function(t){ return '<option value="'+E(t)+'"'+(q.t===t?' selected':'')+'>'+E(t)+'</option>'; }).join('')+'</select>'
+      +'<select data-rscsel="n" aria-label="Todos os níveis" style="'+sty+'"><option value="">Todos os níveis</option>'+[['alto','🔴 Alto'],['medio','🟠 Médio']].map(function(o){ return '<option value="'+o[0]+'"'+(q.n===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
+      +'<div class="przvz" style="margin:0 0 6px"><b>'+L.length+'</b> '+(L.length===1?'aluno em risco de evasão':'alunos em risco de evasão')+(F.length!==L.length?' · mostrando <b>'+F.length+'</b>':'')+'</div>';
+    if(!F.length) return h+'<div class="przvz">'+(L.length?'Nenhum aluno com esses filtros.':'Nenhum aluno com sinais de evasão agora. 👏')+'</div>';
+    return h+tbHTML('Risco de evasão',['Aluno','Turma','Risco','Sinais'],F.map(function(x){ var f=ids.filter(function(y){ return y.nome===x.nome&&(!y.turma||y.turma===x.turma); })[0];
+      return ['<button type="button" class="esclink tblk" data-rscficha="'+E(x.nome)+'" data-t="'+E(f&&f.tid||'')+'" title="Abrir a ficha de '+E(x.nome)+'"><b>'+E(x.nome)+'</b></button>',E(x.turma||''),(NV[x.nivel]||'')+'<br><small class="escdim">'+x.pontos+' pontos</small>',riscoMotivos(x).map(E).join('<br>')||'–']; }),true); }
+  function rscMostra(){ if(!RSC) return; if(window.bdPrzCss) window.bdPrzCss();
+    var o=document.getElementById('rscQuadro');
+    if(!o){ o=document.createElement('div'); o.id='rscQuadro'; o.className='modal'; o.hidden=true;
+      o.innerHTML='<div class="box"><div class="mhead prazohead"><span>🚸 Risco de evasão</span><img id="rscLogo" alt="" hidden></div><div class="mbody" id="rscBody"></div><div class="mfoot"><button type="button" class="act" id="rscFechar">Fechar</button></div></div>';
+      document.body.appendChild(o);
+      o.addEventListener('click',function(e){ if(e.target===o||e.target.closest('#rscFechar')){ rscFecha(); return; } if(!RSC) return; var b;
+        if((b=e.target.closest('[data-rscficha]'))){ var nm=b.getAttribute('data-rscficha'), tid=b.getAttribute('data-t'); rscFecha(); fichaAbrir(nm,tid); return; }
+        if(e.target.closest('[data-rscsit]')){ rscFecha(); numIr('k:xstat'); return; } });
+      o.addEventListener('change',function(e){ var sl=e.target.closest&&e.target.closest('[data-rscsel]'); if(!sl||!RSC) return; RSC[sl.getAttribute('data-rscsel')]=sl.value; rscMostra(); });
+      document.addEventListener('keydown',function(e){ if(!o.hidden&&e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); rscFecha(); } },true); }
+    var lg=marcaDe(RSC.m.escola.id).logo, im=o.querySelector('#rscLogo'); if(lg){ if(im.getAttribute('src')!==lg) im.src=lg; im.hidden=false; } else im.hidden=true;
+    o.querySelector('#rscBody').innerHTML=rscHTML(); o.hidden=false; }
   var ATR=null;
   function atrFecha(){ var o=document.getElementById('atrQuadro'); if(o) o.hidden=true; ATR=null; }
   function atrAbrir(m){ if(!m) return; var id=m.escola.id; var q=ATR={m:m,fp:'',ft:'',d1:'',d2:'',t:null,c:null,ok:false}; atrMostra();
@@ -16815,6 +16852,7 @@ if ('serviceWorker' in navigator) {
       var qq=new Date(dg.quando), rr=window.bdAgendaAdd?window.bdAgendaAdd({titulo:dg.titulo,data:qq.getFullYear()+'-'+('0'+(qq.getMonth()+1)).slice(-2)+'-'+('0'+qq.getDate()).slice(-2),hora:('0'+qq.getHours()).slice(-2)+':'+('0'+qq.getMinutes()).slice(-2),obs:'Destaque da escola'}):'erro';
       aviso(rr==='ok'?'📅 Guardado na sua agenda pessoal (com aviso 1 hora antes)':(rr==='ja'?'Já está na sua agenda':'Não consegui guardar na agenda')); return; }
     if(a==='eqquadro'){ window.bdDoIndice=false; eqAbrir(false,atual()); return; }
+    if(a==='rscabrir'){ window.bdDoIndice=false; rscAbrir(atual()); return; }
     if(a==='eqatraso'){ window.bdDoIndice=false; atrAbrir(atual()); return; }
     if(a==='przab'){ var mq=atual(); if(mq&&eqEquipe(mq.papel)) eqAbrir(false,mq); else if(window.bdAbrirPrazos) window.bdAbrirPrazos(); return; }
     if(a==='dstsalvar'){ destSalvar(m); return; }
