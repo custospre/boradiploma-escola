@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v578', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v579', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8168,8 +8168,8 @@ if ('serviceWorker' in navigator) {
   (function(){ var st=document.createElement('style'); st.textContent='.escavhub{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;grid-column:1/-1}'; document.head.appendChild(st); })();
   function avPagina(){ if(!box) return; var v=box.querySelector(':scope>.escavpg'); if(v) v.remove(); [].forEach.call(box.querySelectorAll('.avvolta'),function(e){ e.remove(); }); var m=atual(); if(!avPag||!m||avPag!==m.membro_id||m.bloqueado||precisaTermo(m)) return;
     var eq=m.papel==='professor'||m.papel==='coordenacao', hd=box.querySelector(':scope>.eschead'); if(!hd) return;
-    if(foco){ var vb=box.querySelector('.escfocobar [data-ea="sair"]'); if(vb) vb.textContent='← Voltar aos Avisos e recados';
-      else { var nb=document.createElement('div'); nb.className='escfocobar'; nb.innerHTML='<button type="button" class="escbtn2" data-ea="sair" data-avfoco="1" title="Voltar aos botões (tecla Esc)">← Voltar aos Avisos e recados</button>'; hd.after(nb); } return; }
+    if(foco){ var vb=box.querySelector('.escfocobar [data-ea="sair"]'); if(vb) vb.textContent='← Voltar';
+      else { var nb=document.createElement('div'); nb.className='escfocobar'; nb.innerHTML='<button type="button" class="escbtn2" data-ea="sair" data-avfoco="1" title="Voltar aos botões (tecla Esc)">← Voltar</button>'; hd.after(nb); } return; }
     if(m.papel==='professor'&&profPag) return;
     var cel, msg, qd;
     if(eq){ var co=m.papel==='coordenacao', nv=co&&GRUPOS['g:avrec'][1].some(function(k){ return box.querySelector(':scope>.escsec>.escgh[data-k="'+k+'"] .escnovas'); });
@@ -8221,7 +8221,7 @@ if ('serviceWorker' in navigator) {
       (function(){ var px=estP&&estP.querySelector('.coordsfl'); if(!px) return; var novos=false;
         gesRest.forEach(function(d){ var tk=d.getAttribute('data-tk'); if(px.querySelector('[data-sfaba="'+tk+'"]')) return; var b=document.createElement('button'); b.type='button'; b.className='escturbt'; b.setAttribute('data-sfaba',tk); b.setAttribute('data-sfk','cq'); b.title='Mostra os botões desta coluna'; b.textContent=tx0(d).trim(); px.appendChild(b); novos=true; });
         if(novos) [].slice.call(px.children).sort(function(x,y){ return chv3(x.textContent).localeCompare(chv3(y.textContent),'pt',{sensitivity:'base'}); }).forEach(function(b){ px.appendChild(b); }); })();
-      var sub=ABA.cq||''; var subOk=top==='ges'?gesRest:top==='inf'?infD:[]; if(sub&&!subOk.some(function(d){ return d.getAttribute('data-tk')===sub; })) sub='';
+      var sub=ABA.cq||''; var subOk=top==='ges'?gesRest:top==='inf'?infD:[]; if(sub&&!subOk.some(function(d){ return d.getAttribute('data-tk')===sub; })&&!(top==='inf'&&sub==='avrec')) sub='';
       var subD=sub?ds.filter(function(d){ return d.getAttribute('data-tk')===sub; })[0]:null;
       var prim=top==='ges'?(subD||estP):top==='inf'?subD:null, rest=top==='inf'?infD:[];   // 14/12/2026: no Informativo nada abre sozinho; Cadastro e acessos virou um botão ao lado de Comunicação
       // 13/12/2026: pedido do dono: "Receber no celular o resumo do dia" fica dentro de Configurações
@@ -8242,8 +8242,13 @@ if ('serviceWorker' in navigator) {
         if(top==='ges'&&subD) r1.appendChild(mk(tx0(subD).trim(),'escbtn',{'data-sfaba':sub,'data-sfk':'cq',title:'Toque para voltar à lista de botões'},''));
         if(host) host.appendChild(r1); else bar.appendChild(r1);
         if(top==='inf'){ var it=rest.map(function(d){ var tx=((d.querySelector('summary b')||{}).textContent||'').trim(), tk=d.getAttribute('data-tk'); if(d===infP) tx='Cadastro e acessos'; return {t:tx,b:mk(tx,sub===tk?'escbtn':'escbtn2',{'data-sfaba':tk,'data-sfk':'cq',title:'Mostra os botões desta coluna'},nv(d))}; });
-          if(hb) it.push({t:'Avisos e recados',b:mk('Avisos e recados','escbtn2',{'data-ea':'hubabre',title:hb.title||''},hn.trim())});
-          if(it.length){ var r2=document.createElement('div'); r2.className='sfrow sfgrid'; it.sort(function(x,y){ return chv3(x.t).localeCompare(chv3(y.t),'pt',{sensitivity:'base'}); }).forEach(function(i){ r2.appendChild(i.b); }); bar.appendChild(r2); } } }
+          if(hb) it.push({t:'Avisos e recados',b:mk('Avisos e recados',sub==='avrec'?'escbtn':'escbtn2',{'data-sfaba':'avrec','data-sfk':'cq',title:hb.title||''},hn.trim())});
+          if(it.length){ var r2=document.createElement('div'); r2.className='sfrow sfgrid'; it.sort(function(x,y){ return chv3(x.t).localeCompare(chv3(y.t),'pt',{sensitivity:'base'}); }).forEach(function(i){ r2.appendChild(i.b); }); bar.appendChild(r2); }
+          // 14/12/2026: pedido do dono: Avisos e recados abre embaixo (sem nova tela), como Cadastro e acessos
+          if(hb&&sub==='avrec'){ var r3=document.createElement('div'); r3.className='sfrow sfgrid'; var nvm=GRUPOS['g:avrec']&&GRUPOS['g:avrec'][1].some(function(k){ return box.querySelector(':scope>.escsec>.escgh[data-k="'+k+'"] .escnovas'); });
+            r3.appendChild(mk('🔔 Avisos no celular','escbtn2',{'data-ea':'coordpag','data-a':'k:avcel',title:'Liga os avisos neste aparelho e manda um teste.'},''));
+            r3.appendChild(mk('💬 Mensagens','escbtn2',{'data-ea':'coordpag','data-a':'g:avrec',title:'Avisos da escola, Fale com a escola, Linha direta e Disque-denúncia.'},nvm?'novidade':''));
+            r3.appendChild(mk('📋 Quadro de prazos','escbtn2',{'data-ea':'eqquadro',title:'Avisos, pendências, agenda e prazos num lugar só.'},'')); bar.appendChild(r3); } } }
       ds.forEach(function(d){ var on=!!top&&(d===prim||(top==='inf'&&d.getAttribute('data-tk')===sub)); d.classList.toggle('sfativo',on); if(d.open!==on) d.open=on; }); }
     function umBase(q){ var ds=[].filter.call(q.children,function(c){ return c.tagName==='DETAILS'&&/^(cq_|psf_)/.test(c.getAttribute('data-tk')||''); }); if(ds.length<2) return;
       var key=ds[0].getAttribute('data-tk').split('_')[0]; if(key==='cq'){ umCoord(q,ds); return; } var ativo=ABA[key]||''; if(ativo&&!ds.some(function(d){ return d.getAttribute('data-tk')===ativo; })) ativo='';
@@ -8284,7 +8289,7 @@ if ('serviceWorker' in navigator) {
     function agenda(){ if(pend) return; pend=true; requestAnimationFrame(tudo); }
     if(window.MutationObserver) new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true});
     document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sfaba]'); if(!b) return; var k=b.getAttribute('data-sfk'), tk=b.getAttribute('data-sfaba');
-      if(avPag&&k==='cqtop'){ avPag=null; window.bdDoIndice=false; ABA[k]=tk; ABA.cq=''; desenhar(); window.scrollTo(0,0); tudo(); return; }   // 14/12/2026: na página Avisos e recados, os botões do alto voltam para a tela da Coordenação já no lado escolhido
+      if(k==='cqtop'&&(avPag||foco||coordPag)){ avPag=null; foco=null; coordPag=false; window.bdDoIndice=false; ABA[k]=tk; ABA.cq=''; desenhar(); window.scrollTo(0,0); tudo(); return; }   // 14/12/2026: na página Avisos e recados, os botões do alto voltam para a tela da Coordenação já no lado escolhido
       ABA[k]=(ABA[k]===tk?'':tk); tudo(); });
   })();
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-minhaturma]'); if(!b) return; e.preventDefault(); var d=document.querySelector('#escBox details[data-tk="al_turma"]'); if(!d) return; if(d.classList.contains('escoculto')){ d.classList.remove('escoculto'); d.open=true; d.scrollIntoView({behavior:'smooth',block:'nearest'}); } else d.classList.add('escoculto'); });
@@ -10309,7 +10314,29 @@ if ('serviceWorker' in navigator) {
     var d=document.createElement('div'); d.className='coordq escpaismenu'; d.style.margin='0 0 12px'; d.setAttribute('data-pal',al?'aluno':'pais');
     d.innerHTML=avHub(hubN?' <b class="escnovas">novo</b>':'')+Object.keys(col).filter(function(k){ return col[k].length; }).map(function(k){ return sfGrupo('psf_'+k.replace(/[^0-9A-Za-zÀ-ÿ]+/g,''),E(k),col[k].sort(function(a,b){ return nome(a[0]).localeCompare(nome(b[0]),'pt',{sensitivity:'base'}); }).map(function(x){ return x[1]; }).join('')); }).join('');
     var card=box.querySelector(':scope>.esccard'); box.insertBefore(d,card&&(card.compareDocumentPosition(secs[0])&Node.DOCUMENT_POSITION_FOLLOWING)?card:secs[0]); }
-  function aplicaFoco(){ if(!box) return; var bar=box.querySelector('.escfocobar'); if(bar) bar.remove();
+  // 14/12/2026: pedido do dono: na Coordenação o ← Voltar fica na linha do alto, antes de "Início"
+  function cabVolta(){ if(!box) return; var m=atual(); if(!m||m.papel!=='coordenacao') return; var hd=box.querySelector(':scope>.eschead'), sb=hd&&hd.querySelector('.escsub'); if(!sb) return;
+    var bar=box.querySelector('.escfocobar'), vb=bar&&bar.querySelector(':scope>button[data-ea="sair"]'); if(!vb) return;
+    vb.classList.add('vtTop','avvolta'); hd.insertBefore(vb,sb); if(!bar.children.length&&!bar.textContent.trim()) bar.remove(); else if(bar.parentNode===hd) hd.after(bar); }
+  // 14/12/2026: pedido do dono: na tela Mensagens (Avisos e recados da Coordenação) as linhas viram botões; nome e quantidade juntos, explicação no balão
+  (function(){ var st=document.createElement('style'); st.textContent='#escBox.avrecmode>.escsec>.escgh{display:none}#escBox.avrecmode>.escsec:not(.open){display:none}#escBox.avrecmode>.escsec.open>.escgb{padding-top:12px}.avrecq{font-weight:400;font-size:.78rem;color:var(--muted)}.avrecq .escnovas{font-weight:700}.sfalu .sfrow.sfgrid button.escbtn .avrecq{color:#fff}.sfalu .avrecwrap{margin:0 0 10px}'; document.head.appendChild(st); })();
+  function avrecBotoes(){ if(!box) return; var old=box.querySelector(':scope>.avrecwrap'), m=atual();
+    var secs=(m&&m.papel==='coordenacao'&&foco==='g:avrec')?[].filter.call(box.querySelectorAll(':scope>.escsec'),function(x){ return !x.classList.contains('escoculto')&&x.querySelector(':scope>.escgh'); }):[];
+    if(!secs.length){ if(old) old.remove(); box.classList.remove('avrecmode'); return; }
+    var sig=secs.map(function(x){ var g=x.querySelector(':scope>.escgh'); return g.getAttribute('data-k')+(x.classList.contains('open')?'*':'')+g.textContent; }).join('|');
+    if(old&&old.getAttribute('data-sig')===sig){ box.classList.add('avrecmode'); return; }
+    if(old) old.remove();
+    var w=document.createElement('div'); w.className='sfalu avrecwrap'; w.setAttribute('data-sig',sig); var r=document.createElement('div'); r.className='sfrow sfgrid'; w.appendChild(r);
+    secs.forEach(function(x){ var g=x.querySelector(':scope>.escgh'), c=g.querySelector('.esccount'), cl=g.cloneNode(true); [].forEach.call(cl.querySelectorAll('.esccar,.esccount'),function(e){ e.remove(); });
+      var b=document.createElement('button'); b.type='button'; b.className=x.classList.contains('open')?'escbtn':'escbtn2'; b.setAttribute('data-avrec',g.getAttribute('data-k'));
+      b.title=[g.getAttribute('title')||'',c?c.textContent.trim():''].filter(Boolean).join(' — ');
+      b.innerHTML='<span>'+E(cl.textContent.trim())+(c?' <span class="avrecq">· '+c.innerHTML+'</span>':'')+'</span>'; r.appendChild(b); });
+    secs[0].before(w); box.classList.add('avrecmode'); }
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-avrec]'); if(!b||!box) return; var k=b.getAttribute('data-avrec'), alvo=null;
+    [].forEach.call(box.querySelectorAll(':scope>.escsec'),function(x){ var g=x.querySelector(':scope>.escgh'); if(!g) return; var kk=g.getAttribute('data-k'); if(kk===k) alvo=x; else if(x.classList.contains('open')){ aberto[kk]=false; x.classList.remove('open'); } });
+    if(alvo){ var ak=alvo.querySelector(':scope>.escgh').getAttribute('data-k'); aberto[ak]=!aberto[ak]; alvo.classList.toggle('open',aberto[ak]); }
+    avrecBotoes(); });
+  function aplicaFoco(){ if(!box) return; [].forEach.call(box.querySelectorAll('.avvolta'),function(e){ e.remove(); }); var bar=box.querySelector('.escfocobar'); if(bar) bar.remove();
     var mn=box.querySelector(':scope>.escpaismenu'); if(mn) mn.remove();
     [].forEach.call(box.querySelectorAll(':scope>.escoculto'),function(e){ e.classList.remove('escoculto'); });
     if(!foco){ focoAplic=''; menuPais(); }
@@ -10394,7 +10421,7 @@ if ('serviceWorker' in navigator) {
     if(pendSel&&dados.length){ var ix=-1; dados.forEach(function(m,i){ if(m.membro_id===pendSel) ix=i; }); pendSel=null; if(ix>=0&&ix!==sel){ sel=ix; desenhar(); return; } }
     ordenaSecoes(); var el=box&&box.querySelector('#escRelBox'), m=atual(); var rk=m&&(m.membro_id||m.escola.id); if(el&&m&&relDados[rk]&&relDados[rk].d&&window.BDRelatorios){ if(relEl&&relEl._rl) el._rl=relEl._rl; if(relAba){ el._rl=el._rl||{aba:'geral',esc:'*',disc:'',mes:0,modo:'graf',ord:'',per:'',med:'',evd:30}; el._rl.aba=relAba; el._rl.med=''; if(relAba==='evasao') el._rl.modo='tab'; relAba=''; } window.BDRelatorios.desenhar(el,relDados[rk].d,m.papel==='professor'?'Minhas turmas'+(m.materia?' · '+m.materia:''):m.escola.nome); relEl=el; } }
   var relEl=null, relAba='';
-  var _posD=posDesenho; posDesenho=function(){ _posD.apply(this,arguments); try{ mapaPartes(); }catch(_){} try{ aplicaFoco(); }catch(_){} try{ coordArruma(); }catch(_){} try{ avPagina(); }catch(_){} try{ abrePendente(); }catch(_){} if(foco){ if(pendAlvo){ pendAlvo=null; window.scrollTo(0,0); } } else vaiAlvo(); };
+  var _posD=posDesenho; posDesenho=function(){ _posD.apply(this,arguments); try{ mapaPartes(); }catch(_){} try{ aplicaFoco(); }catch(_){} try{ coordArruma(); }catch(_){} try{ avPagina(); }catch(_){} try{ cabVolta(); }catch(_){} try{ avrecBotoes(); }catch(_){} try{ abrePendente(); }catch(_){} if(foco){ if(pendAlvo){ pendAlvo=null; window.scrollTo(0,0); } } else vaiAlvo(); };
   var _posR=posDesenho; posDesenho=function(){ _posR.apply(this,arguments); try{ rkOrdArma(); }catch(_){} };
 
   // ---------- 📝 notas oficiais (professor lança na matéria dele; coordenação em qualquer matéria) ----------
