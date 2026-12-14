@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v574', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v575', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8345,11 +8345,26 @@ if ('serviceWorker' in navigator) {
     w.querySelector('#numHoje').addEventListener('click',function(){ var h=hojeISO(); muda(h,h); });
     w.querySelector('#numSem').addEventListener('click',function(){ var d=new Date(), wd=(d.getDay()+6)%7; d.setDate(d.getDate()-wd); var f=function(x){ return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2); }, a=f(d); d.setDate(d.getDate()+6); muda(a,f(d)); });
     if(!(xOk(ag)&&xOk(oc))&&!((ag&&ag.erro)&&(oc&&oc.erro))){ var n=0, t=setInterval(function(){ n++; var a2=X.agenda[m.escola.id], o2=X.octd[m.escola.id]; if(((xOk(a2)||(a2&&a2.erro))&&(xOk(o2)||(o2&&o2.erro)))||n>40){ clearInterval(t); if(document.getElementById('numLis')) numPeriodo(atual()); } },200); } }
+  // 13/12/2026: pedido do dono: os cartões de números da Coordenação viram Evasão, Ocorrências, Pendências e Substituições (ordem alfabética), logo abaixo do Voltar
+  function numQuatro(m){ var id=m.escola.id, hoje=hojeISO(), ini=hoje.slice(0,8)+'01';
+    X.nsub=X.nsub||{}; var cs=X.nsub[id]; if(!cs){ cs=X.nsub[id]={carregando:true}; rpc('substituicoes_relatorio',{p_escola:id,p_ini:ini,p_fim:hoje}).then(function(l){ X.nsub[id]={d:l||[]}; },function(){ X.nsub[id]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); }
+    var nS=xOk(cs)?cs.d.length:'…';
+    var oc=xCarrega('octd',id,'ocorrencias_escola',{p_escola:id}), lim=new Date(); lim.setDate(lim.getDate()-30);
+    var nO=xOk(oc)?(oc.d||[]).filter(function(x){ return new Date(x.quando)>=lim; }).length:'…';
+    var sd=stDados(m), nE=sd?((sd.resumo||{}).evadido||0):'…';
+    var nP=confCache(m).filter(function(x){ return !x.feito_em&&x.vencido; }).length;
+    var cd=function(att,n,t,tt){ return '<button type="button" class="escnumb" '+att+' title="'+tt+'"><b>'+n+'</b>'+t+'</button>'; };
+    return '<div class="escnums escnums4">'
+      +cd('data-ea="numab" data-v="evasao"',nE,'evasão','Alunos evadidos: abre a Situação dos alunos')
+      +cd('data-ea="numab" data-v="ocorr"',nO,'ocorrências','Ocorrências dos últimos 30 dias: abre o quadro de ocorrências')
+      +cd('data-ea="ocrel" data-sit="v"',nP,'pendências','Envios sem confirmação há mais de 24 h: abre a lista')
+      +cd('data-ea="numab" data-v="subst"',nS,'substituições','Aulas dadas por substituto neste mês: abre a Substituição de professores')
+      +'</div>'; }
   function telaCoord(m){
     var tur=m.turmas||[], mem=m.membros||[];
     function de(p){ return mem.filter(function(x){ return x.papel===p; }); }
     var al=de('aluno'), rs=de('responsavel'), pr=de('professor'), co=de('coordenacao');
-    var h='';   // 13/12/2026: pedido do dono: os cartões de números saíram da tela da Coordenação
+    var h=numQuatro(m);
     h+=rdHTML(m);
     h+=secao('xficha','👤 Ficha do aluno','notas, frequência, simulados…',fichaBuscaHTML(m));
     h+=avHub();
