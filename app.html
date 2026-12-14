@@ -6426,7 +6426,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v579', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v580', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8371,7 +8371,7 @@ if ('serviceWorker' in navigator) {
       +cd('data-ea="numab" data-v="evasao"',nE,'evasão','Alunos evadidos: abre a Situação dos alunos')
       +cd('data-ea="numab" data-v="ocorr"',nO,'ocorrências','Ocorrências dos últimos 30 dias: abre o quadro de ocorrências')
       +cd('data-ea="ocrel" data-sit="v"',nP,'pendências','Envios sem confirmação há mais de 24 h: abre a lista')
-      +cd('data-ea="eqatraso"',nA,'prazos','Itens em atraso (tarefas dos professores, chamadas sem liberar e envios sem confirmação): abre o Quadro de Prazos com filtros por professor, prazo e tipo')
+      +cd('data-ea="eqatraso"',nA,'prazos','Itens em atraso (tarefas dos professores, chamadas sem liberar e envios sem confirmação): abre a lista com filtros por professor, tipo de item e data')
       +cd('data-ea="numab" data-v="subst"',nS,'substituições','Aulas dadas por substituto neste mês: abre a Substituição de professores')
       +'</div>'; }
   function telaCoord(m){
@@ -10319,16 +10319,16 @@ if ('serviceWorker' in navigator) {
     var bar=box.querySelector('.escfocobar'), vb=bar&&bar.querySelector(':scope>button[data-ea="sair"]'); if(!vb) return;
     vb.classList.add('vtTop','avvolta'); hd.insertBefore(vb,sb); if(!bar.children.length&&!bar.textContent.trim()) bar.remove(); else if(bar.parentNode===hd) hd.after(bar); }
   // 14/12/2026: pedido do dono: na tela Mensagens (Avisos e recados da Coordenação) as linhas viram botões; nome e quantidade juntos, explicação no balão
-  (function(){ var st=document.createElement('style'); st.textContent='#escBox.avrecmode>.escsec>.escgh{display:none}#escBox.avrecmode>.escsec:not(.open){display:none}#escBox.avrecmode>.escsec.open>.escgb{padding-top:12px}.avrecq{font-weight:400;font-size:.78rem;color:var(--muted)}.avrecq .escnovas{font-weight:700}.sfalu .sfrow.sfgrid button.escbtn .avrecq{color:#fff}.sfalu .avrecwrap{margin:0 0 10px}'; document.head.appendChild(st); })();
+  (function(){ var st=document.createElement('style'); st.textContent='#escBox.avrecmode>.escsec>.escgh{display:none}#escBox.avrecmode>.escsec:not(.open){display:none}#escBox.avrecmode>.escsec.open>.escgb{padding-top:12px}.avrecq{font-weight:400;font-size:.78rem;color:var(--muted)}.avrecq .escnovas{font-weight:700}.escturbt.avon{background:var(--accent);color:#fff;border-color:var(--accent)}.escturbt.avon .avrecq,.escturbt.avon .avrecq .escnovas{color:#fff}.coordsfl.avrecwrap{margin:0 0 10px}'; document.head.appendChild(st); })();
   function avrecBotoes(){ if(!box) return; var old=box.querySelector(':scope>.avrecwrap'), m=atual();
     var secs=(m&&m.papel==='coordenacao'&&foco==='g:avrec')?[].filter.call(box.querySelectorAll(':scope>.escsec'),function(x){ return !x.classList.contains('escoculto')&&x.querySelector(':scope>.escgh'); }):[];
     if(!secs.length){ if(old) old.remove(); box.classList.remove('avrecmode'); return; }
     var sig=secs.map(function(x){ var g=x.querySelector(':scope>.escgh'); return g.getAttribute('data-k')+(x.classList.contains('open')?'*':'')+g.textContent; }).join('|');
     if(old&&old.getAttribute('data-sig')===sig){ box.classList.add('avrecmode'); return; }
     if(old) old.remove();
-    var w=document.createElement('div'); w.className='sfalu avrecwrap'; w.setAttribute('data-sig',sig); var r=document.createElement('div'); r.className='sfrow sfgrid'; w.appendChild(r);
+    var w=document.createElement('div'); w.className='coordsfl avrecwrap'; w.setAttribute('data-sig',sig); var r=w;
     secs.forEach(function(x){ var g=x.querySelector(':scope>.escgh'), c=g.querySelector('.esccount'), cl=g.cloneNode(true); [].forEach.call(cl.querySelectorAll('.esccar,.esccount'),function(e){ e.remove(); });
-      var b=document.createElement('button'); b.type='button'; b.className=x.classList.contains('open')?'escbtn':'escbtn2'; b.setAttribute('data-avrec',g.getAttribute('data-k'));
+      var b=document.createElement('button'); b.type='button'; b.className='escturbt'+(x.classList.contains('open')?' avon':''); b.setAttribute('data-avrec',g.getAttribute('data-k'));
       b.title=[g.getAttribute('title')||'',c?c.textContent.trim():''].filter(Boolean).join(' — ');
       b.innerHTML='<span>'+E(cl.textContent.trim())+(c?' <span class="avrecq">· '+c.innerHTML+'</span>':'')+'</span>'; r.appendChild(b); });
     secs[0].before(w); box.classList.add('avrecmode'); }
@@ -16112,11 +16112,11 @@ if ('serviceWorker' in navigator) {
   function atrMonta(m,t,cham){
     var id=m.escola.id, L=[], TP={autorizacao:'Autorização',aviso:'Aviso aos pais',ocorrencia:'Ocorrência'};
     ((t&&t.professores)||[]).forEach(function(p){ tpItens(t,p.id).forEach(function(i){ if(i.s!=='atrasada') return;
-      L.push({tipo:'Tarefa do professor',prof:p.nome||'Não informado',dias:Math.max(1,-diasAte(i.x.fim)),tit:i.t.titulo||'',sub:'prazo era '+eqDM(i.x.fim),ir:'k:xtarefas'}); }); });
+      L.push({tipo:'Tarefa do professor',prof:p.nome||'Não informado',dias:Math.max(1,-diasAte(i.x.fim)),data:String(i.x.fim).slice(0,10),tit:i.t.titulo||'',sub:'prazo era '+eqDM(i.x.fim),ir:'k:xtarefas'}); }); });
     (cham||[]).filter(function(c){ return c.escola_id===id&&c.data&&diasAte(String(c.data).slice(0,10))<0; }).forEach(function(c){
-      L.push({tipo:'Chamada sem liberar',prof:'Não informado',dias:-diasAte(String(c.data).slice(0,10)),tit:'Chamada de '+(c.turma||'')+(c.materia?' · '+c.materia:''),sub:'aula de '+eqDM(c.data),ir:'k:chpend'}); });
+      L.push({tipo:'Chamada sem liberar',prof:'Não informado',dias:-diasAte(String(c.data).slice(0,10)),data:String(c.data).slice(0,10),tit:'Chamada de '+(c.turma||'')+(c.materia?' · '+c.materia:''),sub:'aula de '+eqDM(c.data),ir:'k:chpend'}); });
     var g={}; confCache(m).forEach(function(x){ if(x.feito_em||!x.vencido) return; var k=x.tipo+'|'+x.item, o=g[k];
-      if(!o) o=g[k]={tipo:TP[x.tipo]||x.tipo||'Envio',prof:x.autor||'Não informado',dias:Math.max(1,ocRelDias(x)-1),tit:x.titulo||'',n:0,ir:''}; o.n++; });
+      if(!o) o=g[k]={tipo:TP[x.tipo]||x.tipo||'Envio',prof:x.autor||'Não informado',dias:Math.max(1,ocRelDias(x)-1),data:(function(){ var d=new Date(new Date(x.em).getTime()+864e5); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); })(),tit:x.titulo||'',n:0,ir:''}; o.n++; });
     Object.keys(g).forEach(function(k){ var o=g[k]; o.sub=o.n+(o.n===1?' aluno ainda não confirmou':' alunos ainda não confirmaram'); L.push(o); });
     L.sort(function(a,b){ return b.dias-a.dias||String(a.tit).localeCompare(String(b.tit),'pt',{sensitivity:'base'}); });
     return L;
@@ -16201,6 +16201,38 @@ if ('serviceWorker' in navigator) {
       h+=grupo('prazos',q.m.papel==='professor'?'🗓️ Meus prazos':'🗓️ Prazos da escola',l.length,l.map(function(i){ return i.h; }).join('')||vz('Nada marcado nos próximos 30 dias.')); }
     return h;
   }
+  // 14/12/2026: pedido do dono: o botão Prazos abre só a lista de itens em atraso (sem o Quadro de Avisos e Prazos), com filtro por professor, tipo de item e data
+  var ATR=null;
+  function atrFecha(){ var o=document.getElementById('atrQuadro'); if(o) o.hidden=true; ATR=null; }
+  function atrAbrir(m){ if(!m) return; var id=m.escola.id; var q=ATR={m:m,fp:'',ft:'',d1:'',d2:'',t:null,c:null,ok:false}; atrMostra();
+    Promise.all([rpc('tarefas_prof_dados',{p_escola:id,p_papel:m.papel}).then(function(d){ return d; },function(){ return null; }),rpc('chamadas_pendentes').then(function(d){ return d; },function(){ return null; }),
+      confDados(m).then(function(d){ X.conf=X.conf||{}; X.conf[id]={d:d}; return 1; },function(){ return 0; })]).then(function(r){ if(ATR!==q) return; q.t=r[0]; q.c=r[1]; q.ok=true; atrMostra(); }); }
+  function atrHTML(){ var q=ATR; if(!q.ok) return '<div class="przvz">Carregando…</div>';
+    var AL=atrMonta(q.m,q.t,q.c), fp=q.fp, ft=q.ft, d1=q.d1, d2=q.d2, az=function(a,b){ return a.localeCompare(b,'pt',{sensitivity:'base'}); }, cnt=function(f){ return AL.filter(f).length; };
+    var pr={}, tp={}; AL.forEach(function(i){ pr[i.prof]=1; tp[i.tipo]=1; });
+    var sty='flex:1 1 45%;min-width:0;padding:7px 6px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:.82rem;background:#fff';
+    function sel(att,val,todos,ops){ return '<select data-atrsel="'+att+'" aria-label="'+todos+'" style="'+sty+'"><option value="">'+todos+'</option>'+ops.map(function(o){ return '<option value="'+E(o[0])+'"'+(val===o[0]?' selected':'')+'>'+E(o[1])+'</option>'; }).join('')+'</select>'; }
+    function dt(att,val,rot){ return '<label style="flex:1 1 45%;display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)">'+rot+'<input type="date" data-atrsel="'+att+'" value="'+E(val)+'" style="flex:1;min-width:0;padding:6px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;font-size:.82rem;background:#fff"></label>'; }
+    var oP=Object.keys(pr).sort(az).map(function(n){ return [n,n+' ('+cnt(function(i){ return i.prof===n; })+')']; }), oT=Object.keys(tp).sort(az).map(function(n){ return [n,n+' ('+cnt(function(i){ return i.tipo===n; })+')']; });
+    var AF=AL.filter(function(i){ return (!fp||i.prof===fp)&&(!ft||i.tipo===ft)&&(!d1||i.data>=d1)&&(!d2||i.data<=d2); });
+    var h='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">'+sel('fp',fp,'Todos os professores',oP)+sel('ft',ft,'Todos os tipos de item',oT)+dt('d1',d1,'Data de')+dt('d2',d2,'até')+'</div>';
+    h+='<div class="przvz" style="margin:0 0 6px"><b>'+AL.length+'</b> '+(AL.length===1?'item em atraso':'itens em atraso')+(AF.length!==AL.length?' · mostrando <b>'+AF.length+'</b>':'')+((fp||ft||d1||d2)?' · <button type="button" class="esclink" data-atrlimpa="1">limpar filtros</button>':'')+'</div>';
+    h+=AF.length?AF.map(function(i){ return '<div class="prz przav soon"'+(i.ir?' data-eqir="'+i.ir+'"':'')+'><div>⏰ '+E(i.tit)+'<small>'+E([i.tipo,i.prof,i.sub].filter(Boolean).join(' · '))+(i.ir?' · toque para ver':'')+'</small></div><div class="pwhen">'+eqDM(i.data)+' · '+i.dias+(i.dias===1?' dia':' dias')+'</div></div>'; }).join(''):'<div class="przvz">'+(AL.length?'Nenhum item com esses filtros.':'Nada em atraso. 👏')+'</div>';
+    return h; }
+  function atrMostra(){ if(!ATR) return; if(window.bdPrzCss) window.bdPrzCss();
+    var o=document.getElementById('atrQuadro');
+    if(!o){ o=document.createElement('div'); o.id='atrQuadro'; o.className='modal'; o.hidden=true;
+      o.innerHTML='<div class="box"><div class="mhead prazohead"><span>⏰ Itens em atraso</span><img id="atrLogo" alt="" hidden></div><div class="mbody" id="atrBody"></div><div class="mfoot"><button type="button" class="act" id="atrFechar">Fechar</button></div></div>';
+      document.body.appendChild(o);
+      o.addEventListener('click',function(e){ if(e.target===o||e.target.closest('#atrFechar')){ atrFecha(); return; } if(!ATR) return; var b;
+        if(e.target.closest('[data-atrlimpa]')){ ATR.fp=''; ATR.ft=''; ATR.d1=''; ATR.d2=''; }
+        else if((b=e.target.closest('[data-eqir]'))){ var ir=b.getAttribute('data-eqir'), me=ATR.m.membro_id; atrFecha(); if(ir&&window.bdEscolaIr) window.bdEscolaIr(me,ir); return; }
+        else return;
+        atrMostra(); });
+      o.addEventListener('change',function(e){ var sl=e.target.closest&&e.target.closest('[data-atrsel]'); if(!sl||!ATR) return; ATR[sl.getAttribute('data-atrsel')]=sl.value; atrMostra(); });
+      document.addEventListener('keydown',function(e){ if(!o.hidden&&e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); atrFecha(); } },true); }
+    var lg=marcaDe(ATR.m.escola.id).logo, im=o.querySelector('#atrLogo'); if(lg){ if(im.getAttribute('src')!==lg) im.src=lg; im.hidden=false; } else im.hidden=true;
+    o.querySelector('#atrBody').innerHTML=atrHTML(); o.hidden=false; }
   function eqFecha(){ var o=document.getElementById('eqQuadro'); if(o) o.hidden=true; EQ=null; }
   function eqMostra(){
     if(!EQ) return;
@@ -16767,7 +16799,7 @@ if ('serviceWorker' in navigator) {
       var qq=new Date(dg.quando), rr=window.bdAgendaAdd?window.bdAgendaAdd({titulo:dg.titulo,data:qq.getFullYear()+'-'+('0'+(qq.getMonth()+1)).slice(-2)+'-'+('0'+qq.getDate()).slice(-2),hora:('0'+qq.getHours()).slice(-2)+':'+('0'+qq.getMinutes()).slice(-2),obs:'Destaque da escola'}):'erro';
       aviso(rr==='ok'?'📅 Guardado na sua agenda pessoal (com aviso 1 hora antes)':(rr==='ja'?'Já está na sua agenda':'Não consegui guardar na agenda')); return; }
     if(a==='eqquadro'){ window.bdDoIndice=false; eqAbrir(false,atual()); return; }
-    if(a==='eqatraso'){ window.bdDoIndice=false; eqFi='atraso'; eqAbrir(false,atual()); return; }
+    if(a==='eqatraso'){ window.bdDoIndice=false; atrAbrir(atual()); return; }
     if(a==='przab'){ var mq=atual(); if(mq&&eqEquipe(mq.papel)) eqAbrir(false,mq); else if(window.bdAbrirPrazos) window.bdAbrirPrazos(); return; }
     if(a==='dstsalvar'){ destSalvar(m); return; }
     if(a==='dstimg'){ destImagem(m); return; }
