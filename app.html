@@ -6428,7 +6428,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v608', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v609', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -16477,17 +16477,21 @@ if ('serviceWorker' in navigator) {
       function(e){ SCS[k]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); },function(e){ SCS[k]={erro:novErro(e)}; if(!ocupado()) desenhar(); }); return c; }
   // 17/12/2026: pedido do dono: o aluno e o professor veem o PRÓPRIO score e uns números só deles (vem da "foto" guardada pelo servidor: score_meu)
   var SCM={};
-  function scMeuCarrega(m){ var k=m.escola.id, c=SCM[k]; if(c) return c; c=SCM[k]={carregando:true};
-    rpc('score_meu',{p_escola:k}).then(function(r){ SCM[k]={r:r||null}; },function(){ SCM[k]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); return c; }
-  function scMeuLinha(m){ var c=SCM[m.escola.id]; if(!c||!c.r||!c.r.foto) return null; var r=c.r, niv=r.papel==='aluno'?'aluno':'prof', cfg=scCfgDe(r.config), x=scNota(r.foto,cfg.niveis[niv],niv);
+  // 15/12/2026: conta com os dois papéis (aluno e professor): cada acesso mostra os números do PRÓPRIO papel (a chave leva o papel)
+  function scMeuChave(m){ return m.escola.id+'|'+(m.papel==='aluno'?'aluno':'professor'); }
+  function scMeuCarrega(m){ var k=scMeuChave(m), c=SCM[k]; if(c) return c; c=SCM[k]={carregando:true}; var papel=m.papel==='aluno'?'aluno':'professor';
+    rpc('score_meu',{p_escola:m.escola.id,p_papel:papel}).then(null,function(){ return rpc('score_meu',{p_escola:m.escola.id}); })   // servidor antigo (sem p_papel): usa a função de antes
+      .then(function(r){ SCM[k]={r:r||null}; },function(){ SCM[k]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); return c; }
+  function scMeuLinha(m){ var c=SCM[scMeuChave(m)]; if(!c||!c.r||!c.r.foto) return null; var r=c.r, niv=r.papel==='aluno'?'aluno':'prof', cfg=scCfgDe(r.config), x=scNota(r.foto,cfg.niveis[niv],niv);
     return {r:r.foto,id:r.foto.id,nome:r.foto.nome,sub:'',nota:x.nota,partes:x.partes,fx:scFaixa(x.nota,cfg.faixas),niv:niv,cfg:cfg,dias:r.dias,atualizado:r.atualizado}; }
   function meusNumeros(m){ if(!m||!m.escola||(m.papel!=='aluno'&&m.papel!=='professor')||m.bloqueado) return '';
     var c=scMeuCarrega(m); if(c.carregando||c.erro||!c.r) return ''; scCss();
-    var l=scMeuLinha(m), cor=l&&l.nota!=null?l.fx.cor:'#6b7280', rg=function(a){ var n=parseInt(cor.replace('#',''),16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'; };
+    var l=scMeuLinha(m); if(l&&((m.papel==='aluno')!==(c.r.papel==='aluno'))) l=null;   // foto de outro papel (servidor antigo): não mostra números trocados
+    var cor=l&&l.nota!=null?l.fx.cor:'#6b7280', rg=function(a){ var n=parseInt(cor.replace('#',''),16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'; };
     var tt=l?'Sua nota de 0 a 100 nos últimos '+(l.dias||90)+' dias. Toque para ver como ela foi formada.':'O seu score aparece aqui depois que a escola abrir o painel.';
     var sc='<button type="button" class="escnumb scpulso" style="--scg:'+rg(.32)+';background:'+rg(.10)+';border-color:'+rg(.35)+'" data-ea="meuscore" title="'+tt+'"><b><span style="color:'+cor+'">'+(l&&l.nota!=null?l.nota:'–')+'</span></b>meu score</button>';
     var f=l?l.r:{}, nm=function(v){ return '<div><b>'+v[0]+'</b>'+v[1]+'</div>'; }, itens;
-    if(c.r.papel==='aluno') itens=[['frequência',f.freq==null?'–':Math.round(f.freq)+'%'],['média geral',f.media==null?'–':bdN2(f.media)],['tarefas atrasadas',l?(+f.atrasadas||0):'–']];
+    if(m.papel==='aluno') itens=[['frequência',f.freq==null?'–':Math.round(f.freq)+'%'],['média geral',f.media==null?'–':bdN2(f.media)],['tarefas atrasadas',l?(+f.atrasadas||0):'–']];
     else itens=[['chamadas sem liberar',l?(+f.chamadas_abertas||0):'–'],['tarefas atrasadas',l?(+f.tarefas_atrasadas||0):'–'],['turmas',l?(+f.turmas||0):'–']];
     var tiles=itens.map(function(v){ return '<div title="'+(l?'Dos últimos '+(l.dias||90)+' dias.':'')+'">'+nm([v[1],v[0]])+'</div>'; });
     var todos=[{t:'meu score',h:sc}].concat(itens.map(function(v,i){ return {t:v[0],h:tiles[i].replace('<div title="','<div class="escnumi" title="').replace(/^<div class="escnumi" title="([^"]*)"><div><b>/,'<div title="$1"><b>').replace(/<\/div><\/div>$/,'</div>')}; }));
