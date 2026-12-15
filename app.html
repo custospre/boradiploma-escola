@@ -6427,7 +6427,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v596', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v597', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -14495,21 +14495,17 @@ if ('serviceWorker' in navigator) {
   var CS_AN='alunos';
   function csAnalise(m){ var s=scCarrega(m); if(!s||s.carregando) return '<div class="escdim">Carregando a análise…</div>';
     if(s.erro) return '<div class="escvazio">⚠️ '+E(/score_|function|schema/i.test(s.erro)?'A análise usa o Score, que ainda não foi ativado no servidor (falta rodar o SQL score.sql).':s.erro)+'</div>';
-    scCss(); SC_FX=s.cfg.faixas; var sv=scVista(s), es=scEscola(sv), d=sv.dados||{}, F=SC_F;
-    var tur=(d.turmas||[]).slice().sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt',{numeric:true,sensitivity:'base'}); }), prs=(d.professores||[]).slice().sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}); });
-    var op=function(v,cur,t){ return '<option value="'+E(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+E(t)+'</option>'; };
-    var ab=[['alunos','🎒 Alunos'],['escola','🏫 Escola toda'],['profs','🧑‍🏫 Professores'],['turmas','👥 Turmas']];
-    var h='<div class="scabas">'+ab.map(function(x){ return '<button type="button" class="escbtn2'+(CS_AN===x[0]?' on':'')+'" data-ea="csan" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
-      +'<div class="scperg" style="margin:6px 0"><label>Turma <select data-scft><option value="">Todas as turmas</option>'+tur.map(function(t){ return op(t.id,F.turma,t.nome); }).join('')+'</select></label>'
-      +'<label>Professor <select data-scfprof><option value="">Todos os professores</option>'+prs.map(function(t){ return op(t.id,F.prof,t.nome); }).join('')+'</select></label></div>'
-      +scPerHTML(s,sv);
-    if(CS_AN==='escola') return h+scDetalhe(es,'escola',sv);
-    SC_MENU=false; return h+scTabela(sv,CS_AN==='turmas'?'turma':CS_AN==='alunos'?'aluno':'prof'); }
+    scCss(); SC_FX=s.cfg.faixas; var sv=scVista(s), lista=function(v){ return v==='alunos'||v==='profs'||v==='turmas'; };
+    var ab=[['alunos','🎒 Alunos'],['escola','🏫 Escola toda'],['per','📅 Período'+(sv.ini?': '+scBR(sv.ini).slice(0,5)+' a '+scBR(sv.fim).slice(0,5):'')+(SC_PER?' ▴':' ▾')],['profs','🧑‍🏫 Professores'],['turmas','👥 Turmas']];
+    var h='<div class="scabas">'+ab.map(function(x){ var pe=x[0]==='per'; return '<button type="button" class="escbtn2'+(pe?(SC_PER||sv.ini?' on':''):(CS_AN===x[0]?' on':''))+'" data-ea="'+(pe?'csper':'csan')+'" data-v="'+x[0]+'">'+x[1]+(lista(x[0])?(CS_AN===x[0]&&SC_MENU?' ▴':' ▾'):'')+'</button>'; }).join('')+'</div>'
+      +scPerHTML(s,sv,true);
+    if(CS_AN==='escola') return h+scDetalhe(scEscola(sv),'escola',sv);
+    return h+scTabela(sv,CS_AN==='turmas'?'turma':CS_AN==='alunos'?'aluno':'prof'); }
   function csHTML(m){ var l=csLista(m); if(!l){ var cc=X.cons[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL conselho_classe.sql).':cc.erro):'Carregando…')+'</div>'; }
     var h='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="csnovo">➕ Abrir conselho de classe</button></p>';
     h+=l.length?tbHTML('Conselhos de classe',['Turma','Bimestre','Data','Situação','Alunos com decisão',''],l.map(function(x){ return [E(x.turma),x.bimestre+'º',String(x.data).split('-').reverse().join('/'),x.status==='aberta'?'Em aberto':'Encerrado',x.decididos,'<button type="button" class="esclink" data-ea="csabrir" data-t="'+x.turma_id+'" data-b="'+x.bimestre+'">Abrir</button>']; })):'<div class="escdim" style="padding:4px 2px">Nenhum conselho aberto ainda.</div>';
     h+='<p class="escdim" style="font-size:.78rem;margin:8px 0 0">O app monta a pauta com as notas, faltas e casos de busca ativa. A decisão de aprovação segue o regimento da escola e fica na ata.</p>';
-    return h+'<h4 style="margin:16px 0 4px">📊 Análise de todos — resultado final</h4><p class="escdim" style="font-size:.82rem;margin:0 0 6px">Escolha a turma e o professor. Toque numa linha para ver como a nota foi formada.</p>'+csAnalise(m); }
+    return h+'<h4 style="margin:16px 0 6px">📊 Análise de todos</h4>'+csAnalise(m); }
   function csNovo(m){ var tur=eqTurmas(m); if(!tur.length){ aviso('Cadastre uma turma primeiro.'); return; }
     var w=janela('🗂 Abrir conselho de classe',campo('Turma','<select id="csT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tur[0].id)+'</select>')+campo('Bimestre','<select id="csB">'+opts([['1','1º bimestre'],['2','2º bimestre'],['3','3º bimestre'],['4','4º bimestre']],'1')+'</select>')+campo('Data da reunião','<input type="date" id="csD" value="'+hojeISO()+'">')+campo('Média de aprovação da escola','<input type="number" id="csM" step="0.5" min="0" max="10" value="6">')
       +'<p class="escdim" style="font-size:.8rem">A média só serve para destacar as matérias abaixo dela na pauta.</p>','<button type="button" class="escbtn" data-ok>Abrir</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
@@ -14562,7 +14558,8 @@ if ('serviceWorker' in navigator) {
       +'<p style="font-size:10px;color:#777;margin:16px 0 0">Documento gerado pelo BoraDiploma Escola a partir dos registros da escola. A decisão de aprovação ou reprovação segue o regimento da instituição.</p>';
     aviso('Montando o PDF…'); window.bdHtmlPdf(h,false).then(function(pdf){ window.bdLerPdf(pdf,'Ata conselho '+d.turma+' '+d.bimestre+'o bimestre.pdf'); },function(){ aviso('Não consegui montar o PDF. Confira a internet e tente de novo.'); }); }
   function csClique(a,b,id,m){
-    if(a==='csan'){ CS_AN=b.getAttribute('data-v'); SC_MENU=false; desenhar(); return true; }
+    if(a==='csan'){ var v=b.getAttribute('data-v'), li=(v==='alunos'||v==='profs'||v==='turmas'); if(v===CS_AN&&li) SC_MENU=!SC_MENU; else { CS_AN=v; SC_MENU=li; } SC_PER=false; desenhar(); return true; }
+    if(a==='csper'){ SC_PER=!SC_PER; SC_MENU=false; desenhar(); return true; }
     if(a==='csnovo'){ csNovo(m); return true; }
     if(a==='csabrir'){ csPauta(b.getAttribute('data-t'),+b.getAttribute('data-b')); return true; }
     return false; }
@@ -16584,11 +16581,12 @@ if ('serviceWorker' in navigator) {
   function scISO(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function scVista(s){ var o={}, k, ch=scChave(); for(k in s) o[k]=s[k]; o.dias=(s.dados&&+s.dados.dias)||s.cfg.dias; o.ini=''; o.fim='';
     if(ch&&s.por&&s.por[ch]){ o.dados=s.por[ch]; o.dias=+o.dados.dias||0; o.ini=SC_INI; o.fim=SC_FIM; } return o; }
-  function scPerHTML(s,sv){ var ch=scChave(), hj=new Date(), d0=new Date(); d0.setDate(d0.getDate()-s.cfg.dias+1);
+  function scPerHTML(s,sv,curto){ var ch=scChave(), hj=new Date(), d0=new Date(); d0.setDate(d0.getDate()-s.cfg.dias+1);
     var vi=SC_INI||scISO(d0), vf=SC_FIM||scISO(hj), h='';
     if(SC_PER) h+='<div class="scmenu scperp"><div class="scperg"><label>Data inicial <input type="date" data-scini max="'+scISO(hj)+'" value="'+vi+'"></label><label>Data final <input type="date" data-scfim max="'+scISO(hj)+'" value="'+vf+'"></label></div>'
       +'<div class="scperb"><button type="button" class="escbtn2 on" data-ea="scxper">Aplicar</button><button type="button" class="escbtn2" data-ea="scxperpad">Voltar ao padrão ('+s.cfg.dias+' dias)</button></div></div>';
     if(ch&&s.porCarrega===ch) h+='<div class="escdim">Carregando o período…</div>';
+    if(curto) return h;
     return h+'<div class="escdim" style="margin-bottom:8px">'+(sv.ini?'De '+scBR(sv.ini)+' até '+scBR(sv.fim)+' ('+sv.dias+' dia'+(sv.dias===1?'':'s')+')':'Últimos '+sv.dias+' dias')+' · 🟢 '+s.cfg.faixas.verde+'+ · 🟡 '+s.cfg.faixas.amarelo+'+ · 🔴 abaixo · <b>visível só para a coordenação</b></div>'; }
   function scSecao(m){ return secao('xscore','⭐ Score','escola, turmas, alunos e professores',aberto.xscore?scHTML(m):'<div class="escdim">Carregando…</div>'); }
   function scClique(a,b,m){ if(!m) return false; var s=SCS[m.escola.id];
