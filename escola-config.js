@@ -10,7 +10,7 @@ window.BD_ESC = {
   nome: 'BoraDiploma Escola',
   marcaHTML: 'Bora<b>Diploma</b>',
   subtitulo: 'Escola',
-  slogan: 'App do estudante',
+  slogan: 'O app da gestão escolar eficaz',
   tipo: 'escola',
   cor: '#1f4e8c',
   corEscura: '#9cc0ef',
