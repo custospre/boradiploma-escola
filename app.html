@@ -5015,6 +5015,7 @@ body:has(#view-note:not([hidden])) .bar-in{background:#fff;border-bottom:1px sol
   // 05/12/2026: presença por matéria na Agenda, com cores conforme chega perto do limite de 75% (LDB, art. 24, VI)
   var agFreqD=null, agFreqEm=0;
   function agFreqRender(force){ var el=document.getElementById('agFreq'); if(!el) return;
+    el.innerHTML=''; return;   // 17/12/2026: pedido do dono: tirar "Minhas presenças" da Agenda pessoal (o código abaixo fica guardado, sem uso)
     if(!window.bdMinhaFreq){ el.innerHTML=''; return; }
     if(!force&&agFreqD&&Date.now()-agFreqEm<300000){ agFreqDesenha(el); return; }
     if(!agFreqD) el.innerHTML='';
@@ -6427,7 +6428,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v606', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v608', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -8446,7 +8447,7 @@ if ('serviceWorker' in navigator) {
     var t=m.turma, h='<details class="esccard esctural" data-tk="al_turma"'+(aberto.al_turma===true?' open':'')+'><summary>🎒 Minha turma: '+(t?E(t.nome)+(t.turno?' · '+E(t.turno):''):'ainda sem turma')+' <span class="escdim">· '+(m.professores||[]).length+((m.professores||[]).length===1?' professor':' professores')+'</span></summary>';
     // 03/12/2026: a lista de colegas saiu do acesso do aluno (nomes de outros alunos ficam só para professor e coordenação)
     h+='<p class="escdim" style="margin-top:10px">Professores</p><ul class="esclist">'+((m.professores||[]).map(function(p){ return '<li>'+E(p.nome)+(p.materia?' <span class="escdim">· '+E(p.materia)+'</span>':'')+'</li>'; }).join('')||'<li class="escdim">nenhum ainda</li>')+'</ul></details>';
-    return sanfonarBlocos(h+avisosHTML(m)+tarefasHTML(m)+aulasHTML(m)+redacoesHTML(m)+quadroHTML(m)+extAluno(m)+pqAlunoHTML(m)+minhasNotasHTML(m)+minhaFreqHTML(m)+'<h2 class="esch2">⏱ Meu tempo de estudo</h2><div class="esccard"><p class="escdim">Quanto você estudou no app, dia a dia, e a média da turma.</p><button type="button" class="escbtn" data-ea="pnestudo" title="Abre o seu relatório de estudo.">Ver o meu tempo de estudo</button></div>'+simHTML(m)+tutorHTML()+matsHTML(m)+diarioBotao(m)+gruposHTML(m,'turma')+relatosHTML(m)+segAparelhoHTML());
+    return sanfonarBlocos(meusNumeros(m)+h+avisosHTML(m)+tarefasHTML(m)+aulasHTML(m)+redacoesHTML(m)+quadroHTML(m)+extAluno(m)+pqAlunoHTML(m)+minhasNotasHTML(m)+minhaFreqHTML(m)+'<h2 class="esch2">⏱ Meu tempo de estudo</h2><div class="esccard"><p class="escdim">Quanto você estudou no app, dia a dia, e a média da turma.</p><button type="button" class="escbtn" data-ea="pnestudo" title="Abre o seu relatório de estudo.">Ver o meu tempo de estudo</button></div>'+simHTML(m)+tutorHTML()+matsHTML(m)+diarioBotao(m)+gruposHTML(m,'turma')+relatosHTML(m)+segAparelhoHTML());
   }
   // ---------- pais: provas, trabalhos e agenda da escola do filho (o que ele anota no app dele) ----------
   var filhoRes={};
@@ -8679,7 +8680,7 @@ if ('serviceWorker' in navigator) {
     if(foco&&(!pendSel||pendSel===m.membro_id)){ var pa=profAlvo(foco); if(pa){ if(pa==='tar') tpFechaTudo(); if(foco.indexOf('k:subst')>=0) aberto.subst=true; profDe=profDeProx||''; profDeProx=''; window.bdProfVolta=null; profPag=pa; profPagT='*'; foco=null; pendAlvo=null; } }
     if(profPag&&PROFPAG[profPag]) return profPagHTML(m);
     // 07/12/2026: a tela inicial só chama; turmas e substituições ficam na página "Minhas turmas"
-    var h='<button type="button" class="escbtn" data-ea="profpag" data-p="tur" data-t="*" style="width:100%;margin:0 0 10px" title="Suas turmas, os botões de cada uma e as substituições.">📚 Minhas turmas</button>'
+    var h=meusNumeros(m)+'<button type="button" class="escbtn" data-ea="profpag" data-p="tur" data-t="*" style="width:100%;margin:0 0 10px" title="Suas turmas, os botões de cada uma e as substituições.">📚 Minhas turmas</button>'
       +'<button type="button" class="escbtn" data-ea="profpag" data-p="inf" data-t="*" style="width:100%;margin:0 0 10px" title="Mensagens, avisos enviados, quadro de prazos, agenda, ocorrências e tudo para consultar.">📰 Informativo</button>'   // 11/12/2026: pedido do dono: a página Avisos e recados do professor saiu; tudo ficou no Informativo
       +ocAlertaHTML(m)+tpAlerta(m);
     var sg=segAparelhoHTML(); if(!aberto.avcel&&!/avcel/.test(foco||'')) sg=sg.replace(avCelHTML(),'');
@@ -16474,6 +16475,27 @@ if ('serviceWorker' in navigator) {
   function scCarrega(m){ var k=m.escola.id, c=SCS[k]; if(c) return c; c=SCS[k]={carregando:true};
     rpc('score_config_ler',{p_escola:k}).then(function(cf){ var cfg=scCfgDe(cf&&cf.config); return rpc('score_dados',{p_escola:k,p_dias:cfg.dias}).then(function(d){ SCS[k]={cfg:cfg,liberar:(cf&&cf.liberar)||{},hist:(cf&&cf.hist)||[],atualizado:cf&&cf.atualizado,por:cf&&cf.por,dados:d||{},ed:null}; }); },
       function(e){ SCS[k]={erro:novErro(e)}; }).then(function(){ if(!ocupado()) desenhar(); },function(e){ SCS[k]={erro:novErro(e)}; if(!ocupado()) desenhar(); }); return c; }
+  // 17/12/2026: pedido do dono: o aluno e o professor veem o PRÓPRIO score e uns números só deles (vem da "foto" guardada pelo servidor: score_meu)
+  var SCM={};
+  function scMeuCarrega(m){ var k=m.escola.id, c=SCM[k]; if(c) return c; c=SCM[k]={carregando:true};
+    rpc('score_meu',{p_escola:k}).then(function(r){ SCM[k]={r:r||null}; },function(){ SCM[k]={erro:true}; }).then(function(){ if(!ocupado()) desenhar(); }); return c; }
+  function scMeuLinha(m){ var c=SCM[m.escola.id]; if(!c||!c.r||!c.r.foto) return null; var r=c.r, niv=r.papel==='aluno'?'aluno':'prof', cfg=scCfgDe(r.config), x=scNota(r.foto,cfg.niveis[niv],niv);
+    return {r:r.foto,id:r.foto.id,nome:r.foto.nome,sub:'',nota:x.nota,partes:x.partes,fx:scFaixa(x.nota,cfg.faixas),niv:niv,cfg:cfg,dias:r.dias,atualizado:r.atualizado}; }
+  function meusNumeros(m){ if(!m||!m.escola||(m.papel!=='aluno'&&m.papel!=='professor')||m.bloqueado) return '';
+    var c=scMeuCarrega(m); if(c.carregando||c.erro||!c.r) return ''; scCss();
+    var l=scMeuLinha(m), cor=l&&l.nota!=null?l.fx.cor:'#6b7280', rg=function(a){ var n=parseInt(cor.replace('#',''),16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'; };
+    var tt=l?'Sua nota de 0 a 100 nos últimos '+(l.dias||90)+' dias. Toque para ver como ela foi formada.':'O seu score aparece aqui depois que a escola abrir o painel.';
+    var sc='<button type="button" class="escnumb scpulso" style="--scg:'+rg(.32)+';background:'+rg(.10)+';border-color:'+rg(.35)+'" data-ea="meuscore" title="'+tt+'"><b><span style="color:'+cor+'">'+(l&&l.nota!=null?l.nota:'–')+'</span></b>meu score</button>';
+    var f=l?l.r:{}, nm=function(v){ return '<div><b>'+v[0]+'</b>'+v[1]+'</div>'; }, itens;
+    if(c.r.papel==='aluno') itens=[['frequência',f.freq==null?'–':Math.round(f.freq)+'%'],['média geral',f.media==null?'–':bdN2(f.media)],['tarefas atrasadas',l?(+f.atrasadas||0):'–']];
+    else itens=[['chamadas sem liberar',l?(+f.chamadas_abertas||0):'–'],['tarefas atrasadas',l?(+f.tarefas_atrasadas||0):'–'],['turmas',l?(+f.turmas||0):'–']];
+    var tiles=itens.map(function(v){ return '<div title="'+(l?'Dos últimos '+(l.dias||90)+' dias.':'')+'">'+nm([v[1],v[0]])+'</div>'; });
+    var todos=[{t:'meu score',h:sc}].concat(itens.map(function(v,i){ return {t:v[0],h:tiles[i].replace('<div title="','<div class="escnumi" title="').replace(/^<div class="escnumi" title="([^"]*)"><div><b>/,'<div title="$1"><b>').replace(/<\/div><\/div>$/,'</div>')}; }));
+    todos.sort(function(a,b){ return a.t.localeCompare(b.t,'pt',{sensitivity:'base'}); });
+    return '<div class="escnums escnums4">'+todos.map(function(x){ return x.h; }).join('')+'</div>'; }
+  function meuScoreAbre(m){ var l=m&&scMeuLinha(m); if(!l){ aviso('O seu score ainda não foi calculado. Ele aparece depois que a escola abrir o painel.'); return; } scCss();
+    var det=scDetalhe(l,l.niv,{cfg:l.cfg,dados:{}}).replace(/risco de evasão/gi,'sinais de alerta');
+    janela('⭐ Meu score','<p class="escdim" style="margin-top:0">Só você vê este score. Ele é calculado com os últimos '+(l.dias||90)+' dias'+(l.atualizado?' · atualizado em '+E(new Date(l.atualizado).toLocaleDateString('pt-BR')):'')+'.</p>'+det,'<button type="button" class="escbtn2" data-x>Fechar</button>'); }
   // nota de 0 a 100: média ponderada dos critérios ligados; critério sem dados sai da conta e os pesos se reequilibram
   function scNota(vals,cfgN,nivel){ var partes=[], tw=0; SC_CR[nivel].forEach(function(x){ var c=cfgN[x[0]]; if(!c||!c.on||!(c.peso>0)) return; var v=vals[x[0]]; partes.push({k:x[0],t:x[1],peso:c.peso,v:(v==null||v===''||isNaN(+v))?null:+v}); if(partes[partes.length-1].v!==null) tw+=c.peso; });
     var soma=0; partes.forEach(function(p){ if(p.v===null) return; p.pn=p.peso*100/tw; soma+=p.pn*p.v/100; p.perda=p.pn*(100-p.v)/100; });
@@ -16741,6 +16763,7 @@ if ('serviceWorker' in navigator) {
     if(a==='grsalvar'){ gradeSalvar(); return true; }
     if(a==='ocnova'){ ocNova(null,b.getAttribute('data-t')); return true; }
     if(a==='numab'){ numAbre(b.getAttribute('data-v')); return true; }
+    if(a==='meuscore'){ meuScoreAbre(atual()); return true; }
     if(a==='ocfil'){ ocFil=b.getAttribute('data-v')||''; desenhar(); return true; }
     if(a==='ocqlimpa'){ ocQ={ori:'',pes:'',sit:'',d1:'',d2:''}; ocFil=''; desenhar(); return true; }
     if(a==='ocres'){ var rf=b.getAttribute('data-f'), rn=+b.getAttribute('data-ref'), rv=b.getAttribute('data-v')==='1', mm=atual(); if(!mm) return true; b.disabled=true;
