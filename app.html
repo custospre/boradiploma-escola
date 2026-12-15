@@ -6427,7 +6427,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v594', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v596', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -14491,23 +14491,51 @@ if ('serviceWorker' in navigator) {
   function csLista(m){ var c=xCarrega('cons',m.escola.id,'conselho_lista',{p_escola:m.escola.id}); return xOk(c)?(c.d||[]):null; }
   function csConta(m){ var l=csLista(m); if(!l) return 'carregando…'; var a=l.filter(function(x){ return x.status==='aberta'; }).length; return l.length?l.length+' conselho'+(l.length===1?'':'s')+(a?' · '+a+' em aberto':''):'nenhum ainda'; }
   function csSecao(m){ return secao('xcons','🗂 Conselho de Classe',aberto.xcons?csConta(m):'pauta, decisões e ata por turma e bimestre',aberto.xcons?csHTML(m):'<div class="escdim">Abra para ver.</div>'); }
+  // 16/12/2026: análise de todos dentro do Conselho de Classe (usa os mesmos números e a mesma conta do ⭐ Score)
+  var CS_AN='alunos';
+  function csAnalise(m){ var s=scCarrega(m); if(!s||s.carregando) return '<div class="escdim">Carregando a análise…</div>';
+    if(s.erro) return '<div class="escvazio">⚠️ '+E(/score_|function|schema/i.test(s.erro)?'A análise usa o Score, que ainda não foi ativado no servidor (falta rodar o SQL score.sql).':s.erro)+'</div>';
+    scCss(); SC_FX=s.cfg.faixas; var sv=scVista(s), es=scEscola(sv), d=sv.dados||{}, F=SC_F;
+    var tur=(d.turmas||[]).slice().sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt',{numeric:true,sensitivity:'base'}); }), prs=(d.professores||[]).slice().sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}); });
+    var op=function(v,cur,t){ return '<option value="'+E(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+E(t)+'</option>'; };
+    var ab=[['alunos','🎒 Alunos'],['escola','🏫 Escola toda'],['profs','🧑‍🏫 Professores'],['turmas','👥 Turmas']];
+    var h='<div class="scabas">'+ab.map(function(x){ return '<button type="button" class="escbtn2'+(CS_AN===x[0]?' on':'')+'" data-ea="csan" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
+      +'<div class="scperg" style="margin:6px 0"><label>Turma <select data-scft><option value="">Todas as turmas</option>'+tur.map(function(t){ return op(t.id,F.turma,t.nome); }).join('')+'</select></label>'
+      +'<label>Professor <select data-scfprof><option value="">Todos os professores</option>'+prs.map(function(t){ return op(t.id,F.prof,t.nome); }).join('')+'</select></label></div>'
+      +scPerHTML(s,sv);
+    if(CS_AN==='escola') return h+scDetalhe(es,'escola',sv);
+    SC_MENU=false; return h+scTabela(sv,CS_AN==='turmas'?'turma':CS_AN==='alunos'?'aluno':'prof'); }
   function csHTML(m){ var l=csLista(m); if(!l){ var cc=X.cons[m.escola.id]; return '<div class="escdim">'+(cc&&cc.erro?E(/Could not find|schema cache|ativada/.test(cc.erro)?'Esta função ainda não foi ativada no servidor (falta rodar o SQL conselho_classe.sql).':cc.erro):'Carregando…')+'</div>'; }
     var h='<p style="margin:0 0 8px"><button type="button" class="escbtn" data-ea="csnovo">➕ Abrir conselho de classe</button></p>';
     h+=l.length?tbHTML('Conselhos de classe',['Turma','Bimestre','Data','Situação','Alunos com decisão',''],l.map(function(x){ return [E(x.turma),x.bimestre+'º',String(x.data).split('-').reverse().join('/'),x.status==='aberta'?'Em aberto':'Encerrado',x.decididos,'<button type="button" class="esclink" data-ea="csabrir" data-t="'+x.turma_id+'" data-b="'+x.bimestre+'">Abrir</button>']; })):'<div class="escdim" style="padding:4px 2px">Nenhum conselho aberto ainda.</div>';
-    return h+'<p class="escdim" style="font-size:.78rem;margin:8px 0 0">O app monta a pauta com as notas, faltas e casos de busca ativa. A decisão de aprovação segue o regimento da escola e fica na ata.</p>'; }
+    h+='<p class="escdim" style="font-size:.78rem;margin:8px 0 0">O app monta a pauta com as notas, faltas e casos de busca ativa. A decisão de aprovação segue o regimento da escola e fica na ata.</p>';
+    return h+'<h4 style="margin:16px 0 4px">📊 Análise de todos — resultado final</h4><p class="escdim" style="font-size:.82rem;margin:0 0 6px">Escolha a turma e o professor. Toque numa linha para ver como a nota foi formada.</p>'+csAnalise(m); }
   function csNovo(m){ var tur=eqTurmas(m); if(!tur.length){ aviso('Cadastre uma turma primeiro.'); return; }
     var w=janela('🗂 Abrir conselho de classe',campo('Turma','<select id="csT">'+opts(tur.map(function(t){ return [t.id,t.nome]; }),tur[0].id)+'</select>')+campo('Bimestre','<select id="csB">'+opts([['1','1º bimestre'],['2','2º bimestre'],['3','3º bimestre'],['4','4º bimestre']],'1')+'</select>')+campo('Data da reunião','<input type="date" id="csD" value="'+hojeISO()+'">')+campo('Média de aprovação da escola','<input type="number" id="csM" step="0.5" min="0" max="10" value="6">')
       +'<p class="escdim" style="font-size:.8rem">A média só serve para destacar as matérias abaixo dela na pauta.</p>','<button type="button" class="escbtn" data-ok>Abrir</button><button type="button" class="escbtn2" data-x>Cancelar</button>');
     ligar(w,function(){ var t=w.querySelector('#csT').value, b=+w.querySelector('#csB').value;
       return rpc('conselho_abrir',{p_turma:t,p_bim:b,p_data:w.querySelector('#csD').value||null,p_media:+w.querySelector('#csM').value||6}).then(function(){ X.cons={}; setTimeout(function(){ csPauta(t,b); },300); },function(e){ throw new Error(novErro(e)); }); }); }
   function csPauta(tid,bim){ rpc('conselho_dados',{p_turma:tid,p_bim:bim}).then(function(d){ csJanela(tid,bim,d); },function(e){ aviso(novErro(e)); }); }
+  // 16/12/2026: toque no número para ver como ele foi formado (servidor\conselho_explica.sql manda notas, datas das faltas e o caso)
+  function csExplica(a,k,r,bim){ var nf1=function(x){ return String(Math.round(x*10)/10).replace('.',','); }, br=function(d){ return String(d||'').slice(0,10).split('-').reverse().join('/'); }, nt=a.notas, lim=r&&r.media!=null?+r.media:6, h='';
+    if(k==='media'||k==='abaixo'){
+      if(!nt) return 'Para mostrar a conta, falta rodar o SQL <b>conselho_explica.sql</b> no Supabase.';
+      if(!nt.length) return 'Nenhuma nota do '+bim+'º Bimestre foi lançada para este aluno.';
+      var ln=nt.map(function(n){ var ab=+n.nota10<lim; return '<li'+(k==='abaixo'&&!ab?' style="opacity:.5"':'')+'>'+E(n.materia)+': nota '+nf1(+n.nota)+' de '+nf1(+n.max)+' → na escala de 0 a 10 = <b'+(ab?' style="color:#c0392b"':'')+'>'+nf1(+n.nota10)+'</b>'+(ab?' (abaixo de '+nf1(lim)+')':'')+'</li>'; }).join('');
+      if(k==='abaixo'){ var ab=nt.filter(function(n){ return +n.nota10<lim; }); return '<b>Abaixo da média</b> = notas do '+bim+'º Bimestre menores que a média de aprovação desta reunião ('+nf1(lim)+'). Cada nota é levada para a escala de 0 a 10 (nota ÷ nota máxima × 10).<ul>'+ln+'</ul>'+(ab.length?ab.length+' de '+nt.length+' nota'+(nt.length===1?'':'s')+' abaixo.':'Nenhuma nota abaixo de '+nf1(lim)+'.'); }
+      var soma=nt.reduce(function(x,n){ return x+ +n.nota10; },0); return '<b>Média do '+bim+'º Bimestre</b> = soma das notas do bimestre (escala de 0 a 10) ÷ quantidade de notas.<ul>'+ln+'</ul>Soma ÷ quantidade = '+nf1(soma)+' ÷ '+nt.length+' = <b>'+nf1(soma/nt.length)+'</b>'+(a.media_geral!=null&&Math.abs(soma/nt.length-a.media_geral)>0.06?' (o servidor arredondou para '+nf1(a.media_geral)+')':''); }
+    if(k==='freq'){ var au=+a.aulas||0, fa=+a.faltas||0; if(!au) return 'Ainda não há aula com chamada liberada neste ano para este aluno.';
+      var dts=a.datas_faltas; return '<b>Frequência do ano</b> = aulas em que o aluno esteve presente ÷ aulas dadas, de 1º de janeiro até hoje (só contam chamadas já liberadas).<br>Aulas dadas: <b>'+au+'</b> · faltas: <b>'+fa+'</b> · presenças: <b>'+(au-fa)+'</b><br>Conta: ('+au+' − '+fa+') ÷ '+au+' = <b>'+Math.round(100*(au-fa)/au)+'%</b>'+(dts&&dts.length?'<br>Dias de falta: '+dts.map(br).join(', ')+(fa>dts.length?' … (mostrando as '+dts.length+' mais recentes)':''):(dts?'':'')); }
+    if(k==='busca'){ var c=a.caso; return '<b>Busca ativa</b>: o aluno tem um caso de infrequência '+(c?(c.status==='notificado'?'já notificado ao Conselho Tutelar':'aberto'):'aberto ou notificado')+(c&&c.aberto_em?' desde '+br(c.aberto_em):'')+(c&&c.gatilho?'.<br>Motivo da abertura: '+E(c.gatilho):'')+'.<br>Os detalhes ficam em <b>🚸 Infrequência e busca ativa</b>.'; }
+    return ''; }
   function csJanela(tid,bim,d){ var r=d.reuniao; if(!r){ aviso('Abra o conselho primeiro.'); return; } var enc=r.status!=='aberta';
     var lin=(d.alunos||[]).map(function(a){ var pct=a.aulas?Math.round(100*(a.aulas-a.faltas)/a.aulas):null;
-      return '<tr><td><b>'+E(a.nome)+'</b></td><td>'+(a.media_geral==null?'–':String(a.media_geral).replace('.',','))+'</td><td>'+((a.abaixo||[]).length?(a.abaixo||[]).map(function(x){ return '<span style="color:#c0392b">'+E(x.materia)+' ('+String(x.nota).replace('.',',')+')</span>'; }).join('<br>'):'<span class="escdim">nenhuma</span>')+'</td><td>'+(pct==null?'–':pct+'%<br><span class="escdim">'+a.faltas+' falta'+(a.faltas===1?'':'s')+'</span>')+(a.busca_ativa?'<br><span style="color:#c0392b">🚸 busca ativa</span>':'')+'</td>'
+      var cl=function(k,tx){ return '<button type="button" class="cslink" data-cs="expl" data-k="'+k+'" data-a="'+a.id+'" title="Toque para ver como foi formado">'+tx+'</button>'; };
+      return '<tr data-csa="'+a.id+'"><td><b>'+E(a.nome)+'</b></td><td>'+cl('media',a.media_geral==null?'–':String(a.media_geral).replace('.',','))+'</td><td>'+((a.abaixo||[]).length?(a.abaixo||[]).map(function(x){ return cl('abaixo','<span style="color:#c0392b">'+E(x.materia)+' ('+String(x.nota).replace('.',',')+')</span>'); }).join('<br>'):cl('abaixo','<span class="escdim">nenhuma</span>'))+'</td><td>'+cl('freq',(pct==null?'–':pct+'%<br><span class="escdim">'+a.faltas+' falta'+(a.faltas===1?'':'s')+'</span>'))+(a.busca_ativa?'<br>'+cl('busca','<span style="color:#c0392b">🚸 busca ativa</span>'):'')+'</td>'
         +'<td><select data-cs="dec" data-a="'+a.id+'"'+(enc?' disabled':'')+'>'+opts(CS_DEC,a.decisao||'')+'</select><br><input type="text" data-cs="obs" data-a="'+a.id+'" maxlength="300" placeholder="observação" value="'+E(a.obs||'')+'"'+(enc?' disabled':'')+' style="width:100%;margin-top:3px"></td></tr>'; }).join('');
     var h='<p style="margin:0 0 6px"><b>'+E(d.turma)+' · '+bim+'º bimestre</b> · reunião de '+String(r.data).split('-').reverse().join('/')+' · média de aprovação '+String(r.media).replace('.',',')+' · <b>'+(enc?'Encerrado':'Em aberto')+'</b></p>'
       +'<div class="esctab tbq"><table><thead><tr><th>Aluno</th><th>Média do bimestre</th><th>Abaixo da média</th><th>Frequência do ano</th><th>Decisão do conselho</th></tr></thead><tbody>'+(lin||'<tr><td colspan="5">Nenhum aluno ativo na turma.</td></tr>')+'</tbody></table></div>'
-      +'<h4 style="margin:10px 0 3px">📝 Ata da reunião</h4><textarea id="csAta" rows="5" maxlength="4000" style="width:100%"'+(enc?' disabled':'')+' placeholder="Quem participou, decisões gerais, encaminhamentos e, se for o caso, deliberações de aprovação segundo o regimento.">'+E(r.ata||'')+'</textarea>';
+      +'<p class="escdim" style="margin:6px 0 0">👆 Toque em qualquer número (média, notas abaixo, frequência) para ver como ele foi formado.</p><h4 style="margin:10px 0 3px">📝 Ata da reunião</h4><textarea id="csAta" rows="5" maxlength="4000" style="width:100%"'+(enc?' disabled':'')+' placeholder="Quem participou, decisões gerais, encaminhamentos e, se for o caso, deliberações de aprovação segundo o regimento.">'+E(r.ata||'')+'</textarea>';
     var bt=enc?'<button type="button" class="escbtn" data-cs="pdf">📄 Ata em PDF</button><button type="button" class="escbtn2" data-cs="reabrir">Reabrir</button><button type="button" class="escbtn2" data-x>Fechar</button>'
       :'<button type="button" class="escbtn" data-cs="encerrar">✅ Encerrar conselho</button><button type="button" class="escbtn2" data-cs="salvar">Salvar ata</button><button type="button" class="escbtn2" data-cs="pdf">📄 Rascunho em PDF</button><button type="button" class="escbtn2" data-x>Fechar</button>';
     var w=janela('🗂 Conselho de Classe',h,bt); var box=w.querySelector('.escmbox'); if(box) box.style.maxWidth='980px';
@@ -14515,7 +14543,10 @@ if ('serviceWorker' in navigator) {
     function ata(){ var e=w.querySelector('#csAta'); return e?e.value:''; }
     function dec(a){ var s=w.querySelector('select[data-cs="dec"][data-a="'+a+'"]'), o=w.querySelector('input[data-cs="obs"][data-a="'+a+'"]'); return rpc('conselho_decidir',{p_reuniao:+r.id,p_aluno:a,p_decisao:s.value,p_obs:o.value||null}).then(function(){ aviso('✔ Registrado'); },function(e){ aviso(novErro(e)); }); }
     w.addEventListener('change',function(e){ var t=e.target; if(t.getAttribute&&t.getAttribute('data-cs')){ dec(t.getAttribute('data-a')); } });
+    if(!document.getElementById('csCss')){ var cst=document.createElement('style'); cst.id='csCss'; cst.textContent='.cslink{background:none;border:0;border-bottom:1px dashed #1e4f9c;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.cslink:hover{background:#eef3fb}.csx td{background:#f4f7fc;font-size:.88rem;line-height:1.5;padding:8px 12px}.csx ul{margin:4px 0 6px 18px;padding:0}'; document.head.appendChild(cst); }
     w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button[data-cs]'); if(!b) return; var a=b.getAttribute('data-cs');
+      if(a==='expl'){ var tr=b.closest('tr'), nx=tr.nextElementSibling, k=b.getAttribute('data-k'); if(nx&&nx.classList.contains('csx')){ var mesmo=nx.getAttribute('data-k')===k; nx.parentNode.removeChild(nx); if(mesmo) return; }
+        var al=(d.alunos||[]).filter(function(x){ return String(x.id)===b.getAttribute('data-a'); })[0]; if(!al) return; var nr=document.createElement('tr'); nr.className='csx'; nr.setAttribute('data-k',k); nr.innerHTML='<td colspan="5"><b>'+E(al.nome)+'</b> — '+csExplica(al,k,r,bim)+'</td>'; tr.parentNode.insertBefore(nr,tr.nextSibling); return; }
       if(a==='salvar') rpc('conselho_ata',{p_reuniao:+r.id,p_ata:ata(),p_estado:'salvar'}).then(function(){ aviso('✔ Ata salva'); },function(er){ aviso(novErro(er)); });
       else if(a==='encerrar'){ if(confirm('Encerrar o conselho? Depois disso as decisões ficam travadas (dá para reabrir).')) rpc('conselho_ata',{p_reuniao:+r.id,p_ata:ata(),p_estado:'encerrar'}).then(function(){ aviso('✔ Conselho encerrado'); csPauta(tid,bim); },function(er){ aviso(novErro(er)); }); }
       else if(a==='reabrir') rpc('conselho_ata',{p_reuniao:+r.id,p_ata:'',p_estado:'reabrir'}).then(function(){ csPauta(tid,bim); },function(er){ aviso(novErro(er)); });
@@ -14531,6 +14562,7 @@ if ('serviceWorker' in navigator) {
       +'<p style="font-size:10px;color:#777;margin:16px 0 0">Documento gerado pelo BoraDiploma Escola a partir dos registros da escola. A decisão de aprovação ou reprovação segue o regimento da instituição.</p>';
     aviso('Montando o PDF…'); window.bdHtmlPdf(h,false).then(function(pdf){ window.bdLerPdf(pdf,'Ata conselho '+d.turma+' '+d.bimestre+'o bimestre.pdf'); },function(){ aviso('Não consegui montar o PDF. Confira a internet e tente de novo.'); }); }
   function csClique(a,b,id,m){
+    if(a==='csan'){ CS_AN=b.getAttribute('data-v'); SC_MENU=false; desenhar(); return true; }
     if(a==='csnovo'){ csNovo(m); return true; }
     if(a==='csabrir'){ csPauta(b.getAttribute('data-t'),+b.getAttribute('data-b')); return true; }
     return false; }
