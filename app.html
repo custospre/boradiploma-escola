@@ -6428,7 +6428,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v609', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v610', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -11160,7 +11160,7 @@ if ('serviceWorker' in navigator) {
     var mats=Object.keys(por).sort(function(x,y){ return x.localeCompare(y); });
     var dez=function(n){ return +n.nota/(+n.nota_max||10)*10; }, cor=function(v){ return v<6?'bl-red':(v<7?'bl-ama':'bl-ok'); };
     var med={}; mats.forEach(function(k){ var vs=por[k].map(dez); med[k]=vs.reduce(function(p,c){ return p+c; },0)/vs.length; });
-    var todas=mats.map(function(k){ return med[k]; }), geral=todas.reduce(function(p,c){ return p+c; },0)/(todas.length||1);
+    var todas=mats.map(function(k){ return med[k]; }), geral=l.map(dez).reduce(function(p,c){ return p+c; },0)/(l.length||1);   // 15/12/2026 (auditoria): a média geral é a de todas as notas lançadas, igual ao cartão do topo e ao Score do servidor (antes era a média das médias das matérias e os dois números podiam diferir)
     var melhor=mats.slice().sort(function(a,b){ return med[b]-med[a]; })[0], abaixo=mats.filter(function(k){ return med[k]<6; }).length;
     var h='<div class="blres">'
       +'<div class="bltile"><small>Média geral</small><b class="'+cor(geral)+'">'+nf(geral)+'</b></div>'
