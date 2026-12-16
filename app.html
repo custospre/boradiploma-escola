@@ -6428,7 +6428,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (e) { console.log('SW falhou', e); });
     // 01/12/2026: avisa quando há versão nova publicada (ao abrir, ao voltar ao app e a cada 10 min)
     (function(){
-      var BD_V='bdescola-v610', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
+      var BD_V='bdescola-v611', avisado=false;   // 06/12/2026: versão deste arquivo (igual ao CACHE do sw.js; subir os dois juntos). Se o sw.js publicado for mais novo, avisa SEMPRE, mesmo quando o app abriu já velho
       function le(){ return fetch('sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=t.match(/bdescola-v\d+/); return m?m[0]:null; }).catch(function(){ return null; }); }
       function confere(){ if(avisado||!navigator.onLine) return; le().then(function(v){ if(!v||avisado) return; if(v!==BD_V) mostra(); }); }
       function mostra(){
@@ -16488,7 +16488,7 @@ if ('serviceWorker' in navigator) {
     var c=scMeuCarrega(m); if(c.carregando||c.erro||!c.r) return ''; scCss();
     var l=scMeuLinha(m); if(l&&((m.papel==='aluno')!==(c.r.papel==='aluno'))) l=null;   // foto de outro papel (servidor antigo): não mostra números trocados
     var cor=l&&l.nota!=null?l.fx.cor:'#6b7280', rg=function(a){ var n=parseInt(cor.replace('#',''),16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'; };
-    var tt=l?'Sua nota de 0 a 100 nos últimos '+(l.dias||90)+' dias. Toque para ver como ela foi formada.':'O seu score aparece aqui depois que a escola abrir o painel.';
+    var tt=l?'Sua nota de 0 a 100 nos últimos '+(l.dias||90)+' dias. Toque para ver como ela foi formada.':'O seu score é calculado todo dia de manhã.';
     var sc='<button type="button" class="escnumb scpulso" style="--scg:'+rg(.32)+';background:'+rg(.10)+';border-color:'+rg(.35)+'" data-ea="meuscore" title="'+tt+'"><b><span style="color:'+cor+'">'+(l&&l.nota!=null?l.nota:'–')+'</span></b>meu score</button>';
     var f=l?l.r:{}, nm=function(v){ return '<div><b>'+v[0]+'</b>'+v[1]+'</div>'; }, itens;
     if(m.papel==='aluno') itens=[['frequência',f.freq==null?'–':Math.round(f.freq)+'%'],['média geral',f.media==null?'–':bdN2(f.media)],['tarefas atrasadas',l?(+f.atrasadas||0):'–']];
@@ -16496,8 +16496,9 @@ if ('serviceWorker' in navigator) {
     var tiles=itens.map(function(v){ return '<div title="'+(l?'Dos últimos '+(l.dias||90)+' dias.':'')+'">'+nm([v[1],v[0]])+'</div>'; });
     var todos=[{t:'meu score',h:sc}].concat(itens.map(function(v,i){ return {t:v[0],h:tiles[i].replace('<div title="','<div class="escnumi" title="').replace(/^<div class="escnumi" title="([^"]*)"><div><b>/,'<div title="$1"><b>').replace(/<\/div><\/div>$/,'</div>')}; }));
     todos.sort(function(a,b){ return a.t.localeCompare(b.t,'pt',{sensitivity:'base'}); });
-    return '<div class="escnums escnums4">'+todos.map(function(x){ return x.h; }).join('')+'</div>'; }
-  function meuScoreAbre(m){ var l=m&&scMeuLinha(m); if(!l){ aviso('O seu score ainda não foi calculado. Ele aparece depois que a escola abrir o painel.'); return; } scCss();
+    var qd=l&&l.atualizado?'<p class="escdim" style="font-size:.78rem;margin:-2px 0 10px">Números de '+dataHora(l.atualizado)+' · últimos '+(l.dias||90)+' dias.</p>':'';   // 15/12/2026 (auditoria): diz de quando são e qual o período
+    return '<div class="escnums escnums4">'+todos.map(function(x){ return x.h; }).join('')+'</div>'+qd; }
+  function meuScoreAbre(m){ var l=m&&scMeuLinha(m); if(!l){ aviso('O seu score ainda não foi calculado. Ele é atualizado todo dia de manhã.'); return; } scCss();
     var det=scDetalhe(l,l.niv,{cfg:l.cfg,dados:{}}).replace(/risco de evasão/gi,'sinais de alerta');
     janela('⭐ Meu score','<p class="escdim" style="margin-top:0">Só você vê este score. Ele é calculado com os últimos '+(l.dias||90)+' dias'+(l.atualizado?' · atualizado em '+E(new Date(l.atualizado).toLocaleDateString('pt-BR')):'')+'.</p>'+det,'<button type="button" class="escbtn2" data-x>Fechar</button>'); }
   // nota de 0 a 100: média ponderada dos critérios ligados; critério sem dados sai da conta e os pesos se reequilibram
