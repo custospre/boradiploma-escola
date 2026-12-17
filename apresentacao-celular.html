@@ -63,7 +63,7 @@ function vai(i){n=Math.max(0,Math.min(s.length-1,i));s.forEach(function(x,k){x.c
  document.getElementById('volta').disabled=n===0;document.getElementById('segue').disabled=n===s.length-1;
  document.getElementById('conta').textContent=(n+1)+' / '+s.length;history.replaceState(null,'','#'+(n+1))}
 function ajusta(){var z=Math.min(innerWidth/1080,innerHeight/1920);p.style.transform='translate(-50%,-50%) scale('+z+')';
- if(innerWidth>=800&&innerWidth>innerHeight*1.1&&!window.SO_PE){location.replace('apresentacao.html'+location.hash)}}
+ if(innerWidth>innerHeight*1.1&&!window.SO_PE){location.replace('apresentacao.html'+location.hash)}}
 addEventListener('resize',ajusta);ajusta();
 document.getElementById('volta').addEventListener('click',function(e){e.stopPropagation();vai(n-1)});
 document.getElementById('segue').addEventListener('click',function(e){e.stopPropagation();vai(n+1)});
